@@ -18,7 +18,25 @@ node --check "$tmp/assets/app.js"
   cp assets/icon.png res/drawable-nodpi-v4/kyryk_mary.png
   zip -q "$base" assets/index.html assets/app.js assets/home.css res/drawable-nodpi-v4/kyryk_mary.png
 )
-zipalign -f 4 "$tmp/$base" "$tmp/aligned.apk"
+cp Streak.java Test.java integrate.py streak.js night.webp day.webp "$tmp/"
+(
+  cd "$tmp"
+  curl -fsSL --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar -o apktool.jar
+  echo "56d59c524fc764263ba8d345754d8daf55b1887818b15cd3b594f555d249e2db  apktool.jar" | sha256sum -c -
+  java -jar apktool.jar d -p fw "$base" -o clean
+  python3 integrate.py
+  node --check clean/assets/app.js
+  android=$(find "$ANDROID_HOME/platforms" -name android.jar | sort -V | tail -1)
+  mkdir classes dex tests
+  javac --release 8 -cp "$android" -d classes Streak.java
+  javac --release 8 -cp "$android:classes" -d tests Test.java
+  java -ea -cp "$android:classes:tests" com.kyrykmry.learn.Test
+  d8 --min-api 24 --lib "$android" --output dex classes/com/kyrykmry/learn/*.class
+  java -jar apktool.jar b -p fw clean -o new.apk
+  cp dex/classes.dex classes2.dex
+  zip -q new.apk classes2.dex
+  zipalign -f 4 new.apk aligned.apk
+)
 # Use an ephemeral debug certificate on hosted runners.
 keytool -genkeypair -keystore "$tmp/debug.p12" -storepass android -alias debug \
   -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Kyryk Mary CI Debug"
