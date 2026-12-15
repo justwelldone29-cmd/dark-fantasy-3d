@@ -39,3 +39,24 @@ https://github.com/theraimzhanov/iron_lance/tree/f40db1a6af0607e2d7d36c4ae543869
 Alegreya © The Alegreya Project Authors, SIL OFL 1.1 • art/fonts/OFL.txt
 https://github.com/google/fonts/tree/main/ofl/alegreya
 Музыка — оригинальная синтезированная композиция для проекта.
+
+Бой 0.1.8
+Волк и кельтский лекарь (маг) с анимациями — Wildfire Games, 0 A.D.;
+CC BY-SA 3.0 • https://creativecommons.org/licenses/by-sa/3.0/
+https://www.wildfiregames.com/
+Экспорт GLB: https://huggingface.co/datasets/codepawl/0ad-art-glb
+У мага скрыты сетки оружия и дополнительного реквизита. Эти модели,
+их текстуры, анимации и изменённый GLB сохраняют лицензию CC BY-SA 3.0.
+Скелет — Quaternius, Animated Monster Pack, CC0.
+https://quaternius.com/packs/animatedmonster.html
+Экспорт GLB: https://github.com/ilrein/warptracker
+Звуковые фрагменты: Spring Spring (Synthesized Fire Sound Effect, CC0),
+HaelDB (Spell sounds, CC0), JaggedStone (Magic Spell SFX, CC0).
+https://opengameart.org/content/synthesized-fire-sound-effect
+https://opengameart.org/content/spell-sounds
+https://opengameart.org/content/magic-spell-sfx
+Визуальный референс — запись оригинального Skyrim:
+https://www.youtube.com/watch?v=_-e7r2oro0c
+Файлы, кадры и звук Bethesda в проект не включены.
+Текстура дыма для частиц — Kenney (CC0), через официальное демо Godot:
+https://github.com/godotengine/godot-demo-projects/tree/master/3d/particles/kenney

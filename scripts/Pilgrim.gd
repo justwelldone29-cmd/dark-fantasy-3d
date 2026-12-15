@@ -63,6 +63,8 @@ func rotate_view(motion: Vector2) -> void:
 	head.rotation.x = clampf(head.rotation.x-motion.y*.003,-.92,.9)
 
 func _input(e: InputEvent) -> void:
+	var battle: Node3D = get_parent().get_node_or_null("Magic")
+	if battle != null and battle.handle_input(e): return
 	if e is InputEventScreenTouch:
 		if e.pressed and not e.canceled:
 			if e.position.x<get_viewport().get_visible_rect().size.x*.5 and move_id<0:
@@ -100,6 +102,11 @@ func _play_motion(clip: String, blend: float) -> void:
 	animation.speed_scale = 1.0
 
 func _physics_process(dt: float) -> void:
+	var battle: Node3D = get_parent().get_node_or_null("Magic")
+	if battle != null and (battle.dead or battle.menu_open): return
+	if battle != null and battle.casting:
+		var aim := -view.global_basis.z
+		actor.rotation.y = rotate_toward(actor.rotation.y,atan2(aim.x,aim.z),dt*10.0)
 	var keys := Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),
 		int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
 	var stick := (steer+keys).limit_length()
@@ -130,7 +137,8 @@ func _physics_process(dt: float) -> void:
 			target_speed = 1.48 if keys.length_squared() > 0 else lerpf(.53,1.8,smoothstep(.08,RUN_THRESHOLD,amount))
 		var desired_yaw := atan2(heading.x,heading.z)
 		turn = angle_difference(actor.rotation.y,desired_yaw)
-		actor.rotation.y = rotate_toward(actor.rotation.y,desired_yaw,dt*12.8)
+		if battle == null or not battle.casting:
+			actor.rotation.y = rotate_toward(actor.rotation.y,desired_yaw,dt*12.8)
 	var bank := clampf(-turn*.39,-.21,.21)*smoothstep(1.7,5.2,travel.length())
 	actor.rotation.z = lerpf(actor.rotation.z,bank,1.0-exp(-dt*11.0))
 	var acceleration := 64.0 if burst>0.0 else 31.0

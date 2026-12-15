@@ -1,10 +1,12 @@
 extends Node3D
 const Spruce = preload("res://scripts/Spruce.gd")
+const Magic = preload("res://scripts/PassMagic.gd")
 var noise := FastNoiseLite.new()
 var rng := RandomNumberGenerator.new()
 var earth := ShaderMaterial.new()
 var rock: Mesh
 var lanterns := []
+var magic: Node3D
 
 func _ready() -> void:
 	if OS.has_feature("mobile"):
@@ -38,6 +40,9 @@ func _ready() -> void:
 	_forest()
 	_meadow()
 	_ruin()
+	magic = Magic.new()
+	magic.name = "Magic"
+	add_child(magic)
 	if DisplayServer.get_name() == "headless" or OS.get_cmdline_args().has("Dummy"): return
 	var music := AudioStreamPlayer.new()
 	music.stream = preload("res://art/vale.ogg")

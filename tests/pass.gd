@@ -15,6 +15,10 @@ func _run() -> void:
 	root.add_child(main)
 	current_scene = main
 	var hero := main.get_node("Pilgrim")
+	for mob in main.get_node("Magic").enemies:
+		mob.hp = 0.0
+		mob.collision_layer = 0
+		mob.set_physics_process(false)
 	for i in 12: await physics_frame
 	print("Scene ready in ",Time.get_ticks_msec()-start," ms")
 	check(hero.is_on_floor(),"spawn is on the path")
