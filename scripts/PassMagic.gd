@@ -693,7 +693,8 @@ func _update_ui() -> void:
 	enemy_label.visible = show_target
 	enemy_bar.visible = show_target
 	if show_target:
-		enemy_label.text = last_target.title+("   ·   Побеждён" if last_target.hp<=0 else last_target.status_suffix())
+		var result := "   ·   Побеждена" if last_target==world.guardian else "   ·   Побеждён"
+		enemy_label.text = last_target.title+(result if last_target.hp<=0 else last_target.status_suffix())
 		enemy_bar.value = 100.0*last_target.hp/last_target.capacity
 	var charge: float = spell.get("charge",0.0)
 	hint.text = ("Недостаточно маны" if recently_oom>0 else "Подготовка  %d%%" % int(charge_time/maxf(charge,.01)*100)) if (

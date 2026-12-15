@@ -70,3 +70,13 @@ Spell_Simple_Enter / Idle_Loop / Shoot / Exit из указанной выше �
 faxcorp, Electricity Game Sound Pack. Оба набора CC0, звуки переработаны:
 https://opengameart.org/content/electricity-sound-effects-0
 https://opengameart.org/content/electricity-game-sound-pack
+
+Морена, ведьма затмения • 0.1.12
+Old Lady — CDmir (2016), CC0 1.0
+https://opengameart.org/content/old-lady
+https://opengameart.org/sites/default/files/oldlady-v2.blend
+https://creativecommons.org/publicdomain/zero/1.0/
+Модель, основа скелета, карты цвета, нормалей и блеска. В версии для Вейры
+карта блеска преобразована в шероховатость, текстуры уменьшены.
+Новые шляпа, мантия, украшения, привязки и шесть анимаций для боя.
+Адаптированный art/keep/morana.glb также распространяется по CC0 1.0.

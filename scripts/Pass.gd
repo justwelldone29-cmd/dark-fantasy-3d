@@ -7,6 +7,8 @@ var earth := ShaderMaterial.new()
 var rock: Mesh
 var lanterns := []
 var magic: Node3D
+var court := Marker3D.new()
+var guardian: CharacterBody3D
 
 func _ready() -> void:
 	if OS.has_feature("mobile"):
@@ -43,6 +45,10 @@ func _ready() -> void:
 	magic = Magic.new()
 	magic.name = "Magic"
 	add_child(magic)
+	guardian = preload("res://scripts/Morana.gd").new()
+	guardian.name = "Morana"
+	magic.add_child(guardian)
+	guardian.setup(court,magic)
 	if DisplayServer.get_name() == "headless" or OS.get_cmdline_args().has("Dummy"): return
 	var music := AudioStreamPlayer.new()
 	music.stream = preload("res://art/vale.ogg")
@@ -250,6 +256,14 @@ func _ruin() -> void:
 	keep.scale *= .72
 	add_child(keep)
 	for mesh in keep.find_children("*","MeshInstance3D",true,false):
+		if mesh.name=="modular_fort_01_tower_round_005":
+			# Preserve the exact footprint as a spawn marker, not a blocking body.
+			court.name = "WitchCourt"
+			add_child(court)
+			court.global_transform = mesh.global_transform.orthonormalized()
+			court.position.y = altitude(court.position.x,court.position.z)
+			mesh.free()
+			continue
 		mesh.create_trimesh_collision()
 		for surface in mesh.mesh.get_surface_count():
 			mesh.mesh.surface_get_material(surface).albedo_color = Color(.55,.53,.49)
