@@ -1,6 +1,6 @@
 # Вейра · Мику · 0.1.3
 
-[Скачать APK](https://github.com/justwelldone29-cmd/dark-fantasy-3d/raw/refs/heads/builds/veira-android/Veira.apk) · [Бег сбоку](https://github.com/justwelldone29-cmd/dark-fantasy-3d/raw/refs/heads/builds/veira-android/Veira.mp4) · [Исходники сборки](https://github.com/justwelldone29-cmd/dark-fantasy-3d/tree/d1abe6ed568d55d2fd8d339bb1bca369b34ac13c) · [SHA-256](Veira.apk.sha256)
+[Скачать APK](https://github.com/justwelldone29-cmd/dark-fantasy-3d/raw/refs/heads/builds/veira-android/Veira.apk) · [Бег на перевале](https://github.com/justwelldone29-cmd/dark-fantasy-3d/raw/refs/heads/builds/veira-android/Pass.mp4) · [Бег сбоку](https://github.com/justwelldone29-cmd/dark-fantasy-3d/raw/refs/heads/builds/veira-android/Veira.mp4) · [Исходники сборки](https://github.com/justwelldone29-cmd/dark-fantasy-3d/tree/d1abe6ed568d55d2fd8d339bb1bca369b34ac13c) · [SHA-256](Veira.apk.sha256)
 
 Тестовая сборка для Android 7.0 и новее, ARM64, OpenGL ES 3.0. Для обновления откройте APK на телефоне. Подпись совпадает с версией 0.1.2.
 
