@@ -23,4 +23,4 @@ jobs:
         run: |
           source_commit=$(cat "$RUNNER_TEMP/veira-apk/release-parts/SOURCE_COMMIT")
           [[ "$source_commit" =~ ^[0-9a-f]{40}$ ]]
-          gh release create veira-magic-v0.1.11 --repo "$GITHUB_REPOSITORY" --target "$source_commit" --title "Veira Magic 0.1.11 · Ледяное копьё и луч" --latest=false --notes "Новые текстуры и анимации только для Icy Spear и Lightning Storm. Баланс и остальные заклинания сохранены. Тестовая сборка Android 7+, ARM64." Veira-Magic-0.1.11.apk
+          gh release create veira-magic-v0.1.11 --repo "$GITHUB_REPOSITORY" --target "$source_commit" --title "Veira Magic 0.1.11 · Лёд, молния и огонь" --latest=false --notes-file "$RUNNER_TEMP/veira-apk/release-parts/RELEASE_NOTES.md" Veira-Magic-0.1.11.apk
