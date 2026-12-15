@@ -32,3 +32,12 @@ https://kaylousberg.itch.io/kaykit-character-animations
 Клип перенесён на риг рыцаря через UAL и запечён в отдельную анимацию.
 
 Sword impact audio: original procedural synthesis for this project, CC0 1.0.
+
+Долина Вейры
+Kay Lousberg — Adventurers Character Pack, Medieval Hexagon Pack, Dungeon Remastered
+CC0 • https://github.com/KayKit-Game-Assets • изменены масштаб и оттенки.
+Fox — PixelMannen (CC0), анимации и риг tomkranis (CC BY 4.0),
+конвертация AsoboStudio и scurest (CC BY 4.0). Изменён масштаб.
+https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox
+Alegreya © The Alegreya Project Authors, SIL OFL 1.1 • assets/fonts/OFL.txt
+https://github.com/google/fonts/tree/main/ofl/alegreya
