@@ -3,11 +3,16 @@ const Spruce = preload("res://scripts/Spruce.gd")
 var noise := FastNoiseLite.new()
 var rng := RandomNumberGenerator.new()
 var earth := ShaderMaterial.new()
-var block := preload("res://art/pass/boulder_01.gltf").instantiate()
+var block := preload("res://art/pass/crag.glb").instantiate()
 var rock: Mesh
 var lanterns := []
 
 func _ready() -> void:
+	if OS.has_feature("mobile"):
+		var viewport := get_viewport()
+		viewport.scaling_3d_scale = minf(1.0,720.0 / maxf(1,viewport.get_window().size.y))
+		$Sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		$Sun.directional_shadow_max_distance = 36.0
 	rng.seed = 78242
 	noise.seed = 905
 	noise.frequency = .028
@@ -18,7 +23,7 @@ func _ready() -> void:
 		"powder":"pass/snow_02_diff_1k","powder_normal":"pass/snow_02_nor_gl_1k",
 		"powder_rough":"pass/snow_02_rough_1k","powder_height":"pass/snow_02_disp_1k",
 		"granite":"Rock058_1K-JPG_Color","rock_normal":"Rock058_1K-JPG_NormalGL",
-		"grit":"forrest_ground_01_diffuse_1k","grit_normal":"forrest_ground_01_nor_gl_1k"}
+		"grit":"pass/scree_diffuse","grit_normal":"pass/scree_nor_gl","grit_rough":"pass/scree_rough"}
 	for key in maps: earth.set_shader_parameter(key,load("res://art/"+maps[key]+".jpg"))
 	rock = block.find_children("*","MeshInstance3D",true,false)[0].mesh
 	block.free()
@@ -33,7 +38,7 @@ func _ready() -> void:
 	_forest()
 	_meadow()
 	_ruin()
-	if DisplayServer.get_name() == "headless": return
+	if DisplayServer.get_name() == "headless" or OS.get_cmdline_args().has("Dummy"): return
 	var music := AudioStreamPlayer.new()
 	music.stream = preload("res://art/vale.ogg")
 	music.volume_db = -18
@@ -41,7 +46,9 @@ func _ready() -> void:
 	music.play()
 
 func trail(z: float) -> float:
-	return 2.3*sin(z*.135)-z*.18
+	# Match the bend in ground.gdshader to the axis of the gatehouse.
+	var approach := 13.08-(z+51.65)*.255
+	return lerpf(2.3*sin(z*.135)-z*.18,approach,smoothstep(35,51,-z))
 
 func altitude(x: float,z: float) -> float:
 	var d := absf(x-trail(z))
@@ -52,14 +59,17 @@ func altitude(x: float,z: float) -> float:
 	var near := (-z*.066+sin(z*.19)*.36)+n*(.25+slope*10)
 	near += (.27+slope*1.35)*noise2+noise.get_noise_2d(24*x,24*z)*.064
 	near += smoothstep(4,38,d)*(7+9*n)+smoothstep(15,76,d)*15
-	var base := p.distance_to(Vector2(17,-67))
-	near = lerpf(near,6.1,1.0-smoothstep(18,29,base))
 	var high := smoothstep(57,147,p.length())
+	if high == 0.0 and z > -26: return near
 	var crags := 15.0+(.72-absf(n))*42+noise2*3
 	for peak in [Vector3(-100,88,-169),Vector3(-35,105,-206),Vector3(24,68,-178),Vector3(137,105,-179),Vector3(-153,126,-30),Vector3(147,92,55),Vector3(25,107,185),Vector3(-99,90,138)]:
 		var dist := p.distance_to(Vector2(peak.x,peak.z))
 		crags = maxf(crags,peak.y-dist*.91+13*n+4*noise2)
-	return lerpf(near,crags,high)
+	if z > -26 or z < -108 or absf(x-17) > 40: return lerpf(near,crags,high)
+	var fort := (p-Vector2(17,-67)).rotated(-.25).abs()
+	var earthwork := maxf(fort.x,fort.y)
+	var yard := 6.1+.08*noise2+.15*n
+	return lerpf(yard,lerpf(near,crags,high),smoothstep(21.5,31,earthwork))
 
 func _terrain(x0: int,z0: int,w: int,h: int,step: float,solid: bool) -> void:
 	var nx := roundi(w/step)
@@ -102,6 +112,23 @@ func _terrain(x0: int,z0: int,w: int,h: int,step: float,solid: bool) -> void:
 	else: part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _ridge() -> void:
+	var lithic := StandardMaterial3D.new()
+	lithic.albedo_texture = preload("res://art/Rock058_1K-JPG_Color.jpg")
+	lithic.normal_enabled = true
+	lithic.normal_texture = preload("res://art/Rock058_1K-JPG_NormalGL.jpg")
+	lithic.roughness_texture = preload("res://art/Rock058_1K-JPG_Roughness.jpg")
+	lithic.uv1_triplanar = true
+	lithic.uv1_world_triplanar = true
+	lithic.uv1_scale = Vector3.ONE*.43
+	lithic.albedo_color = Color(.58,.58,.57)
+	rock.surface_set_material(0,lithic)
+	var lods: Array[Mesh] = []
+	for packed in [preload("res://art/pass/stone.glb"),preload("res://art/pass/ridge.glb")]:
+		var source: Node = packed.instantiate()
+		var shape_mesh: Mesh = source.find_children("*","MeshInstance3D",true,false)[0].mesh
+		shape_mesh.surface_set_material(0,lithic)
+		lods.append(shape_mesh)
+		source.free()
 	var gravel: Array[Transform3D] = []
 	for i in 160:
 		var z := rng.randf_range(-43,30)
@@ -110,16 +137,22 @@ func _ridge() -> void:
 		if absf(x-trail(z)) < 1.35: size *= .31
 		var point := Vector3(x,altitude(x,z)-size*.39,z)
 		gravel.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(size,size*.64,size)),point))
-	_batch(rock,gravel,24)
+	_batch(lods[0],gravel,38)
+	for j in 160:
+		var z := rng.randf_range(-18,10)
+		var x := trail(z)+rng.randf_range(-2.2,2.2)
+		var s := rng.randf_range(.045,.23)
+		gravel.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(s,s*.52,s)),Vector3(x,altitude(x,z)-.03,z)))
+	_batch(lods[0],gravel.slice(160),32)
 	var rock_shape := rock.create_convex_shape(true,true)
-	for i in 58:
+	for i in 92:
 		var z := rng.randf_range(-76,43)
 		var offset := rng.randf_range(3.2,38)
 		var x := trail(z)+offset*(-1 if i%2 else 1)
 		var scale_value := minf(offset*.46,rng.randf_range(1.0,9))
 		if absf(x-17)<22 and z < -47: continue
 		var crag := MeshInstance3D.new()
-		crag.mesh = rock
+		crag.mesh = rock if Vector2(x,z).length() < 15 else lods[1]
 		crag.rotation = Vector3(rng.randf_range(-.5,.4),rng.randf()*TAU,rng.randf_range(-.5,.4))
 		crag.scale = Vector3(scale_value,scale_value*rng.randf_range(.7,1.64),scale_value)
 		crag.position = Vector3(x,altitude(x,z)-scale_value*.27,z)
@@ -137,7 +170,7 @@ func _forest() -> void:
 	for i in 510:
 		var z := rng.randf_range(-126,87)
 		var x := rng.randf_range(-91,91)
-		if absf(x-trail(z))<6 or Vector2(x-17,z+67).length()<23: continue
+		if absf(x-trail(z))<6 or Vector2(x-17,z+67).length()<28: continue
 		if absf(x)<6 and z>0 and z<6: continue
 		positions.append(Vector3(x,rng.randf_range(.46,1.46),z))
 	for variant in 3:
@@ -167,23 +200,30 @@ func _meadow() -> void:
 		var meshes := source.find_children("*","MeshInstance3D",true,false)
 		var small: bool = filename=="grass_medium_01"
 		for j in 3:
-			var transforms: Array[Transform3D] = []
+			var strips := {}
 			var mesh: Mesh = meshes[j].mesh
 			var mat := mesh.surface_get_material(0) as StandardMaterial3D
-			mat.albedo_color = Color(.83,.64,.41)
+			mat.albedo_color = Color(.88,.77,.53)
+			mat.backlight_enabled = true
+			mat.backlight = Color(.23,.18,.12)
 			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-			mat.alpha_scissor_threshold = .43
-			for i in (260 if small else 70):
+			mat.alpha_scissor_threshold = .26
+			for i in (175 if small else 48):
 				var z := rng.randf_range(-34,19)
 				var x := trail(z)+rng.randf_range(1.35,12)*(-1 if i%2 else 1)
 				if noise.get_noise_2d(5*x,5*z)<-.26: continue
-				var scale_value := rng.randf_range(1.3,2.7)
+				var scale_value := rng.randf_range(1.3,2.7) if small else rng.randf_range(.85,1.56)
 				var point := Vector3(x,altitude(x,z)-.045,z)
 				var b := Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*scale_value)
 				var box := mesh.get_aabb()
-				transforms.append(Transform3D(b,point-b*Vector3(box.get_center().x,box.position.y,box.get_center().z)))
-			_batch(mesh,transforms,37,false)
+				var strip := floori(z/9.0)
+				if not strips.has(strip):
+					var batch: Array[Transform3D] = []
+					strips[strip] = batch
+				strips[strip].append(Transform3D(b,point-b*Vector3(box.get_center().x,box.position.y,box.get_center().z)))
+			for strip in strips:
+				_batch(mesh,strips[strip],19 if small else 28,false)
 		source.free()
 
 func _batch(mesh: Mesh, transforms: Array[Transform3D], limit: float, shadow := true) -> void:
@@ -204,15 +244,34 @@ func _ruin() -> void:
 	keep.rotation.y = -.25
 	keep.scale *= .72
 	add_child(keep)
-	for mesh in keep.find_children("*","MeshInstance3D",true,false): mesh.create_trimesh_collision()
-	for p in [Vector2(2.42,-.8),Vector2(-1.9,-12),Vector2(8,-29)]:
+	for mesh in keep.find_children("*","MeshInstance3D",true,false):
+		mesh.create_trimesh_collision()
+		for surface in mesh.mesh.get_surface_count():
+			mesh.mesh.surface_get_material(surface).albedo_color = Color(.55,.53,.49)
+	for p in [Vector2(2.42,-.8),Vector2(-1.9,-12),Vector2(8,-29),
+			Vector2(10.2,-50.5),Vector2(15,-49.3),Vector2(21,-64)]:
 		var stump := preload("res://art/pass/tree_stump_01.gltf").instantiate()
 		stump.position = Vector3(p.x,altitude(p.x,p.y),p.y)
 		add_child(stump)
+		var post := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		shape.shape = CylinderShape3D.new()
+		shape.shape.radius = .27
+		shape.shape.height = .79
+		shape.position.y = .36
+		post.add_child(shape)
+		stump.add_child(post)
 		var lamp := preload("res://art/pass/wooden_lantern_01.gltf").instantiate()
 		lamp.position = stump.position+Vector3.UP*.34
 		lamp.rotation.y = -.42
 		add_child(lamp)
+		for glass in lamp.find_children("*","MeshInstance3D",true,false):
+			for i in glass.mesh.get_surface_count():
+				var pane: StandardMaterial3D = glass.mesh.surface_get_material(i)
+				if "glass" in pane.resource_name.to_lower():
+					pane.emission_enabled = true
+					pane.emission = Color(1,.48,.12)
+					pane.emission_energy_multiplier = 2.5
 		var flame := OmniLight3D.new()
 		flame.light_color=Color("ff993e")
 		flame.omni_range = 4.2

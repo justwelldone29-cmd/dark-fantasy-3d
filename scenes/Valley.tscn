@@ -10,7 +10,7 @@ sky_material = SubResource("cloud")
 [sub_resource type="Environment" id="light"]
 background_mode = 2
 sky = SubResource("sky")
-sky_rotation = Vector3(0, 0.65, 0)
+sky_rotation = Vector3(0, -1.31, 0)
 ambient_light_source = 2
 ambient_light_color = Color(0.73, 0.80, 0.88, 1)
 ambient_light_energy = 0.45
@@ -20,7 +20,7 @@ tonemap_exposure = 1.02
 fog_enabled = true
 fog_light_color = Color(0.67, 0.73, 0.77, 1)
 fog_light_energy = 0.92
-fog_density = 0.0045
+fog_density = 0.0052
 fog_sky_affect = 0.2
 adjustment_enabled = true
 adjustment_contrast = 1.08

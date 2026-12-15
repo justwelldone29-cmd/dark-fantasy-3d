@@ -25,23 +25,61 @@ func _run() -> void:
 		touch.pressed = true
 		touch.index = 0 if point.x<500 else 1
 		touch.position = point
-		hero._input(touch)
+		root.push_input(touch,true)
 		var drag := InputEventScreenDrag.new()
 		drag.index = touch.index
 		drag.relative = Vector2(0,-95) if point.x<500 else Vector2(25,-10)
 		drag.position = point+drag.relative
-		hero._input(drag)
+		root.push_input(drag,true)
 	print("viewport ",root.get_visible_rect()," steer ",hero.steer," orbit ",hero.head.rotation)
 	for i in 80: await physics_frame
 	print("position ",hero.position,hero.animation.current_animation)
 	check(hero.position.z < -3 and hero.is_on_floor(),"touch movement and terrain collision")
 	check(hero.animation.current_animation=="run","run motion")
 	check(hero.head.rotation.y<-.09,"independent camera swipe")
+	var stick := InputEventScreenDrag.new()
+	stick.index = 0
+	stick.position = hero.origin+Vector2(0,-68)
+	root.push_input(stick,true)
+	var before: Vector3 = hero.position
+	for i in 30: await physics_frame
+	check(hero.animation.current_animation=="walk" and hero.position.distance_to(before)>.45,"gentle touch walks")
+	# Stay on the marked path, steering only through viewport touch events.
+	var grounded := true
+	for i in 1150:
+		var z: float = hero.position.z
+		if z < -59: break
+		var forward := Vector3(main.trail(z-1.6)-hero.position.x,0,-1.6)
+		var heading := (Basis(Vector3.UP,-hero.head.rotation.y)*forward).normalized()
+		stick.position = hero.origin+Vector2(heading.x,heading.z)*130.
+		root.push_input(stick,true)
+		await physics_frame
+		grounded = grounded and hero.is_on_floor()
+	print("Courtyard position ",hero.position)
+	check(hero.position.z < -59 and grounded,"run up the trail and through the gate")
+	stick.position = hero.origin+Vector2(0,4)
+	root.push_input(stick,true)
+	for i in 5: await physics_frame
+	check(hero.animation.current_animation=="idle" and hero.get_real_velocity().length()<.01,"touch dead zone")
 	var touch := InputEventScreenTouch.new()
 	touch.index = 0
-	hero._input(touch)
+	root.push_input(touch,true)
 	for i in 15: await physics_frame
 	check(hero.steer.is_zero_approx() and hero.animation.current_animation=="idle","touch release")
-	check(main.lanterns.size()==3,"lantern lights")
+	touch.index = 1
+	root.push_input(touch,true)
+	check(hero.look_id == -1,"release camera")
+	hero.position = Vector3(0,main.altitude(0,46.6)+.91,46.6)
+	touch.index = 0
+	touch.pressed = true
+	touch.position = Vector2(150,290)
+	root.push_input(touch,true)
+	stick.position = touch.position+Vector2(0,125)
+	root.push_input(stick,true)
+	for i in 85: await physics_frame
+	check(hero.position.z > 46.9 and hero.position.z <= 47 and hero.is_on_floor(),"southern ridge blocks the drop")
+	hero.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check(hero.move_id == -1 and hero.steer==Vector2.ZERO,"focus loss releases the stick")
+	check(main.lanterns.size()==6,"lantern lights")
 	check(main.get_node("Sky").environment.sky.sky_material.panorama is Texture2D,"HDR sky")
 	quit(1 if failures>0 else 0)
