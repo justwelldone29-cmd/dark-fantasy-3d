@@ -369,46 +369,48 @@ def smooth(x):
 def foot_path(stride, high):
     # Keep the ball of the foot moving at ground speed through the heel rise.
     # After toe-off the heel folds towards the seat, then the knee leads the reach.
-    end = 0.261 if high else 0.305
-    reach = 0.337 if high else 0.301
+    end = 0.249 if high else 0.305
+    reach = 0.318 if high else 0.285
+    # Recover the heel early so the shin can unfold over a longer arc.
     z = CubicHermiteSpline(
-        [0, end, end + 0.108, 0.555, 0.735, 0.902, 1],
+        [0, end, end + 0.107, 0.53, 0.69, 0.889, 1],
         [
             reach,
             reach - end * stride,
-            -0.618 if high else -0.589,
-            -0.42 if high else -0.34,
-            0.116,
-            0.49 if high else 0.405,
+            -0.602 if high else -0.587,
+            -0.397 if high else -0.323,
+            0.07,
+            0.436 if high else 0.366,
             reach,
         ],
         [
             -stride,
             -stride,
             0,
-            3.13 if high else 2.45,
-            3.54 if high else 2.81,
+            2.72 if high else 2.28,
+            3.05 if high else 2.35,
             0,
             -stride,
         ],
     )
     lift = CubicHermiteSpline(
-        [0, end, 0.44, 0.561, 0.71, 0.847, 1],
+        [0, end, 0.435, 0.548, 0.68, 0.817, 0.946, 1],
         [
             0,
             0,
-            0.244 if high else 0.134,
-            0.396 if high else 0.288,
-            0.315 if high else 0.223,
-            0.163 if high else 0.12,
+            0.258 if high else 0.158,
+            0.372 if high else 0.285,
+            0.27 if high else 0.196,
+            0.135 if high else 0.102,
+            0.048 if high else 0.039,
             0,
         ],
-        [0, 0, 2.15 if high else 1.65, 0, -0.99, -1.26, 0],
+        [0, 0, 1.91 if high else 1.69, 0, -1.21, -0.71, -0.81, 0],
     )
     pitch = CubicHermiteSpline(
-        [0, 0.064, 0.12, end, 0.429, 0.597, 0.798, 0.92, 1],
-        [-0.045, 0, 0.04, 0.94, 1.37, 1.17, 0.357, -0.17, -0.045],
-        [1.32, 0, 1.8, 4.25, 0, -2.41, -6.5, 0, 1.32],
+        [0, 0.069, 0.129, end, 0.432, 0.571, 0.755, 0.915, 1],
+        [-0.028, 0, 0.047, 0.877, 1.31, 1.142, 0.44, -0.092, -0.028],
+        [0.72, 0, 1.6, 4.13, 0, -2.55, -4.93, 0, 0.72],
     )
     return z, lift, pitch, end
 
@@ -431,22 +433,21 @@ load_cycle = CubicSpline(
     bc_type="periodic",
 )
 
-# Independent elbow drive and forearm follow-through, in world space.
-# Phase zero is contact on the same side, with the elbow trailing.
+# The forearm hinges relative to the upper arm. Peak flexion trails
+# the forward swing, then the hand opens out on the backswing.
 pump_cycle = CubicSpline(
-    [0, 0.103, 0.226, 0.35, 0.456, 0.546, 0.671, 0.79, 0.907, 1],
-    # upper pitch, forearm pitch, inward sweep, wrist flexion
+    [0, 0.12, 0.25, 0.39, 0.495, 0.63, 0.75, 0.893, 1],
+    # upper pitch, elbow bend, inward sweep, wrist flexion
     [
-        [0.96, -0.41, 0.16, 0.05],
-        [0.56, -0.56, 0.10, -0.04],
-        [0.081, -1.13, 0.20, -0.13],
-        [-0.36, -1.929, 0.37, -0.103],
-        [-0.512, -2.262, 0.528, 0.043],
-        [-0.374, -2.296, 0.526, 0.104],
-        [0.014, -1.829, 0.33, 0.15],
-        [0.604, -1.112, 0.18, 0.11],
-        [1.078, -0.561, 0.184, 0.076],
-        [0.96, -0.41, 0.16, 0.05],
+        [0.846, 1.38, 0.15, 0.035],
+        [0.41, 1.377, 0.118, 0.005],
+        [-0.043, 1.486, 0.19, -0.053],
+        [-0.352, 1.622, 0.38, -0.045],
+        [-0.383, 1.711, 0.411, 0.01],
+        [-0.122, 1.696, 0.319, 0.066],
+        [0.393, 1.568, 0.164, 0.077],
+        [0.918, 1.384, 0.165, 0.058],
+        [0.846, 1.38, 0.15, 0.035],
     ],
     bc_type="periodic",
 )
@@ -476,12 +477,12 @@ def run_pose(r, f, high, launch):
     rise, dip, nod, shrug = load_cycle(f % 0.5)
     drive = np.cos(t + 0.57)
     weight = np.cos(t - 0.83)
-    lean = (0.69 if launch else 0.386 if high else 0.235) + dip
-    twist = (0.322 if high else 0.257) * np.cos(t + 0.271)
-    roll = 0.082 * np.sin(t + 0.357)
+    lean = (0.522 if launch else 0.325 if high else 0.195) + dip
+    twist = (0.243 if high else 0.201) * np.cos(t + 0.271)
+    roll = 0.052 * np.sin(t + 0.357)
     hip = [
         0.029 * weight,
-        (0.852 if launch else 0.886 if high else 0.913)
+        (0.873 if launch else 0.90 if high else 0.92)
         + (0.078 if high else 0.069) * rise,
         0.03 - 0.009 * np.sin(2 * t + 0.43),
     ]
@@ -506,20 +507,19 @@ def run_pose(r, f, high, launch):
     )
     for side, j in [(1, 20), (-1, 39)]:
         phase = (f + (0 if side > 0 else 0.5)) % 1.0
-        upper, lower, sweep, flex = pump_cycle(phase)
+        upper, bend, sweep, flex = pump_cycle(phase)
         back = np.cos(phase * 2 * np.pi + 0.4)
         r[j] = (
             r[40]
-            @ rotate("y", 0.103 * back * side)
+            @ rotate("y", 0.061 * back * side)
             @ rotate("z", side * (shrug - 0.08 * back))
         )
+        if high:
+            upper = upper * 1.128 + 0.036
+            bend += 0.055
         if launch:
-            upper = upper * 0.81 + 0.65
-            lower = lower * 0.87 + 0.53
-        elif high:
-            upper = upper * 1.13 + 0.033
-            lower = lower * 1.098 + 0.113
-        arm(r, side, upper, lower, sweep, flex, 0.258 + 0.11 * back)
+            upper += 0.20
+        arm(r, side, upper, upper - bend, sweep, flex, 0.21 + 0.057 * back)
     return hip
 
 
@@ -622,7 +622,10 @@ def motion(label, name, duration, N):
                     r[foot - 1] = heading @ rotate("x", angle * unroll)
                     ankle = bind[foot - 1] - bind[foot]
                     pivot = (heading - r[foot]) @ ankle
-                    goal[0] = side * (0.055 + 0.043 * np.sin(phase * np.pi) ** 2)
+                    swing = max(0.0, phase - toe_off) / (1 - toe_off)
+                    goal[0] = side * (
+                        0.061 + 0.025 * np.sin(swing * np.pi) ** 2
+                    ) + pivot[0] * (1 - unroll)
                     goal[2] = path_z(phase) + pivot[2] * (1 - unroll)
                     height = lift(phase)
                 else:

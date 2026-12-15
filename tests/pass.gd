@@ -124,12 +124,20 @@ func check_run(hero: CharacterBody3D,clip: String) -> void:
 	var head_heights: Array[float] = []
 	var hips: Array[float] = []
 	var stride: float = hero.STRIDES[clip] * player.current_animation_length
-	var plant_start := 0.0
+	var plant_start := Vector3.ZERO
+	var elbow := skeleton.find_bone("forearm_L")
+	var wrist := skeleton.find_bone("hand_L")
+	var knee := skeleton.find_bone("shin_L")
+	var thigh := skeleton.find_bone("thigh_L")
+	var elbow_angles: Array[float] = []
+	var knee_angles: Array[float] = []
 	var slide := 0.0
 	var counter_swing := true
 	var contacts := Vector2i.ZERO
 	for i in 120:
 		player.seek(i * player.current_animation_length / 120.0,true)
+		elbow_angles.append(flexion(skeleton,shoulders[0],elbow,wrist))
+		knee_angles.append(flexion(skeleton,thigh,knee,left))
 		hips.append(skeleton.get_bone_global_pose(pelvis).origin.y)
 		head_heights.append(skeleton.get_bone_global_pose(head).origin.y)
 		var difference := skeleton.get_bone_global_pose(left).origin.y - skeleton.get_bone_global_pose(right).origin.y
@@ -139,13 +147,14 @@ func check_run(hero: CharacterBody3D,clip: String) -> void:
 		var side := 0 if i < 60 else 1
 		var tick := i % 60
 		if tick == 0:
-			plant_start = skeleton.get_bone_global_pose(toes[side]).origin.z
+			plant_start = skeleton.get_bone_global_pose(toes[side]).origin
 			var near_z := skeleton.get_bone_global_pose(shoulders[side]).origin.z
 			var far_z := skeleton.get_bone_global_pose(shoulders[1-side]).origin.z
 			counter_swing = counter_swing and far_z - near_z > .055
 		if tick <= 28:
-			var toe_z := skeleton.get_bone_global_pose(toes[side]).origin.z
-			slide = maxf(slide,absf(toe_z + stride*tick/120.0 - plant_start))
+			var toe := skeleton.get_bone_global_pose(toes[side]).origin
+			var drift := toe - plant_start
+			slide = maxf(slide,Vector2(drift.x,drift.z + stride*tick/120.0).length())
 	var max_step := 0.0
 	for i in head_heights.size():
 		max_step = maxf(max_step,absf(head_heights[i]-head_heights[i-1]))
@@ -157,7 +166,16 @@ func check_run(hero: CharacterBody3D,clip: String) -> void:
 		check(hips[start]-hips[start+15] > .025 and hips[start+44]-hips[start+15] > .055,"load after contact and rise after push-off")
 	check(max_step < .007, "smooth head movement including the loop boundary")
 	check(contacts.x > 15 and contacts.y > 15, "both legs alternate in the run")
-	check(slide < .012,"toe remains planted within 12 mm at gameplay speed")
+	check(slide < .012,"planar toe slip within 12 mm at gameplay speed")
+	print(clip," elbow ",elbow_angles.min()," to ",elbow_angles.max(),", knee ",knee_angles.min()," to ",knee_angles.max())
+	check(elbow_angles.min() > 78 and elbow_angles.max() < 117 and elbow_angles.max()-elbow_angles.min() > 12,"elbow stays bent with a relaxed swing")
+	check(knee_angles.min() > 13 and knee_angles.max() < 135,"knee stays soft through reach and recovery")
 	check(counter_swing,"opposite shoulder leads at contact")
 	player.play("idle",0)
 	player.advance(0)
+
+func flexion(rig: Skeleton3D, a: int, b: int, c: int) -> float:
+	var joint := rig.get_bone_global_pose(b).origin
+	var upper := joint - rig.get_bone_global_pose(a).origin
+	var lower := rig.get_bone_global_pose(c).origin - joint
+	return rad_to_deg(upper.angle_to(lower))
