@@ -60,10 +60,15 @@ func _run() -> void:
 	focus = battle.enemies[0]
 	await wait_steps(14)
 	check(battle.enemies.size()==6 and battle.SPELLS.size()==10,"six enemies and ten spells on the existing pass")
-	var silhouette: AABB = focus.visual_bounds(focus.model)
-	check(silhouette.size.y>.38 and silhouette.size.y<.80 and
-		maxf(silhouette.size.x,silhouette.size.z)<1.32 and absf(silhouette.position.y+.305)<.17,
-		"wolf's deformed mesh stays small and its paws are near the floor of its hit box (%s)"%silhouette)
+	# Sample the same standing idle pose as setup; the first WAKE/run transition
+	# differs across the 4.5 and 4.7 mixers and can put one foot mid-stride.
+	var test_wolf: CharacterBody3D = battle.enemies[0]
+	test_wolf.animation.play("idle",0.0)
+	test_wolf.animation.seek(.05,true)
+	var silhouette: AABB = test_wolf.visual_bounds(test_wolf.model)
+	check(silhouette.size.y>.38 and silhouette.size.y<.77 and
+		maxf(silhouette.size.x,silhouette.size.z)<1.32 and absf(silhouette.position.y+.305)<.15,
+		"wolf's deformed idle mesh stays small and its paws are near the floor of its hit box (%s)"%silhouette)
 	for i in battle.enemies.size():
 		check(battle.enemies[i].animation!=null,"imported enemy model and clips "+str(i))
 	for index in 10:

@@ -211,7 +211,7 @@ func stream(a: Vector3, b: Vector3, colour: Color, element: String, intensity :=
 		var facing := Basis(Quaternion(Vector3.UP,dir))
 		var density := minf(length*.43,.48 if icy else .64)
 		stream_core.global_transform = Transform3D(facing.scaled_local(Vector3(density,length,density)),(a+b)*.5)
-		core_strength = .26 if icy else .58
+		core_strength = .40 if icy else .81
 		core_life = .138
 		stream_core.show()
 	for i in (11 if icy else 16):

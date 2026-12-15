@@ -47,9 +47,9 @@ func _run() -> void:
 			_press(KEY_0+index,true)
 			for j in 4: await record("profile-%d-%03d"%[index,j])
 			_press(KEY_F,true)
-			for j in 26: await record("profile-%d-%03d"%[index,4+j])
+			for j in 35: await record("profile-%d-%03d"%[index,4+j])
 			_press(KEY_F,false)
-			for j in 12: await record("profile-%d-%03d"%[index,30+j])
+			for j in 12: await record("profile-%d-%03d"%[index,39+j])
 			_place()
 			scout.rotation.y = -.88
 			await _wait(8)
