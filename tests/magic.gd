@@ -32,7 +32,7 @@ func touch(pos: Vector2, id: int, press: bool) -> void:
 
 func place(mob: CharacterBody3D, x: float, z: float) -> void:
 	mob.reset_enemy()
-	mob.global_position = Vector3(x,game.altitude(x,z)+(.50 if mob.kind==0 else .84),z)
+	mob.global_position = Vector3(x,game.altitude(x,z)+(.305 if mob.kind==0 else .84),z)
 	mob.set_physics_process(false)
 	mob.hp = 120.0
 
@@ -60,6 +60,10 @@ func _run() -> void:
 	focus = battle.enemies[0]
 	await wait_steps(14)
 	check(battle.enemies.size()==6 and battle.SPELLS.size()==10,"six enemies and ten spells on the existing pass")
+	var silhouette: AABB = focus.visual_bounds(focus.model)
+	check(silhouette.size.y>.38 and silhouette.size.y<.80 and
+		maxf(silhouette.size.x,silhouette.size.z)<1.32 and absf(silhouette.position.y+.305)<.17,
+		"wolf's deformed mesh stays small and its paws are near the floor of its hit box (%s)"%silhouette)
 	for i in battle.enemies.size():
 		check(battle.enemies[i].animation!=null,"imported enemy model and clips "+str(i))
 	for index in 10:
@@ -108,6 +112,28 @@ func _run() -> void:
 	var reduced: float = battle.mana
 	await wait_steps(80)
 	check(battle.mana>reduced,"mana recovers once casting stops")
+	await arrange()
+	key(KEY_4,true)
+	key(KEY_F,true)
+	await wait_steps(2)
+	key(KEY_F,false)
+	await wait_steps(38)
+	check(focus.hp<120.0 and battle.mana<100.0,"short touch/keyboard taps finish a bolt's wind-up")
+	await arrange()
+	key(KEY_9,true)
+	key(KEY_F,true)
+	await wait_steps(12)
+	key(KEY_F,false)
+	await wait_steps(75)
+	check(focus.hp==120.0 and battle.mana==100.0,"releasing a master cast during preparation aborts it without spending mana")
+	await arrange()
+	var mage: CharacterBody3D = battle.enemies[3]
+	place(mage,0.0,5.4)
+	battle.mage_shot(mage,hero.global_position)
+	check(battle.threats.size()==1 and battle.hp==100.0,"mage releases a projectile rather than instantly damaging the player")
+	hero.global_position.x += 1.8
+	await wait_steps(46)
+	check(battle.hp==100.0,"sidestepping the mage's aimed projectile avoids damage")
 	await arrange()
 	var wall := StaticBody3D.new()
 	var shape := CollisionShape3D.new()

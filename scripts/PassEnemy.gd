@@ -30,6 +30,7 @@ const RANGE := [1.23,1.54,12.0]
 const TELL := [.57,.71,.99]
 const WOLF_HEIGHT := .62
 const WOLF_LENGTH := 1.24
+static var idle_bounds := {}
 const PATHS := ["wolf","skeleton","mage"]
 
 func setup(which: int, start: Vector3, system: Node3D) -> void:
@@ -57,29 +58,59 @@ func setup(which: int, start: Vector3, system: Node3D) -> void:
 		mesh.mesh = CapsuleMesh.new()
 		model = mesh
 	add_child(model)
-	# Scale the imported models to the same grounded height as their hit boxes.
-	var bounds := visual_bounds(model)
-	if bounds.size.y > .001:
-		var height := WOLF_HEIGHT if kind==0 else 1.68
-		var fit := height/bounds.size.y
-		if kind == 0: fit = minf(fit,WOLF_LENGTH/maxf(bounds.size.z,bounds.size.x))
-		model.scale = Vector3.ONE*fit
-		model.position.y = -bounds.position.y*model.scale.y-shape.height*.5
 	var a := model.find_children("*","AnimationPlayer",true,false)
 	if not a.is_empty(): animation = a[0]
 	_play(["idle","Idle","Idle_Loop"], true)
+	if animation != null: animation.advance(.05)
+	# Mesh.get_aabb() gives bind-space dimensions. The imported wolf uses a
+	# scaled rig and inverse binds, so normalizing that AABB made it float and
+	# several times too tall. Measure the actual weighted idle geometry once.
+	if not idle_bounds.has(kind): idle_bounds[kind] = visual_bounds(model)
+	var bounds: AABB = idle_bounds[kind]
+	if bounds.size.y>.001:
+		var fit := (WOLF_HEIGHT if kind==0 else 1.68)/bounds.size.y
+		if kind==0: fit = minf(fit,WOLF_LENGTH/maxf(bounds.size.z,bounds.size.x))
+		model.scale *= fit
+		model.position.y = -shape.height*.5-(bounds.position.y-model.position.y)*fit
 
 func visual_bounds(root: Node3D) -> AABB:
 	var box := AABB()
 	var valid := false
+	var body_inverse := global_transform.affine_inverse()
 	var meshes := root.find_children("*","MeshInstance3D",true,false)
 	if root is MeshInstance3D: meshes.append(root)
 	for item in meshes:
 		var mesh := item as MeshInstance3D
-		if mesh.mesh == null: continue
-		var b := root.global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()
-		box = box.merge(b) if valid else b
-		valid = true
+		if mesh.mesh == null or not mesh.visible: continue
+		var mtx := body_inverse * mesh.global_transform
+		var skeleton := mesh.get_node_or_null(mesh.skeleton) as Skeleton3D if mesh.skin != null else null
+		if skeleton == null:
+			var b := mtx * mesh.get_aabb()
+			box = box.merge(b) if valid else b
+			valid = true
+			continue
+		var joints: Array[Transform3D] = []
+		for i in mesh.skin.get_bind_count():
+			var index := mesh.skin.get_bind_bone(i)
+			if index < 0: index = skeleton.find_bone(mesh.skin.get_bind_name(i))
+			joints.append(skeleton.get_bone_global_pose(index)*mesh.skin.get_bind_pose(i)
+				if index>=0 else Transform3D.IDENTITY)
+		for surface in mesh.mesh.get_surface_count():
+			var arrays := mesh.mesh.surface_get_arrays(surface)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var bones: Variant = arrays[Mesh.ARRAY_BONES]
+			var weights: Variant = arrays[Mesh.ARRAY_WEIGHTS]
+			var stride: int = (bones.size()/vertices.size()) if bones != null and not vertices.is_empty() else 0
+			for i in vertices.size():
+				var p := vertices[i]
+				if stride>0:
+					p = Vector3.ZERO
+					for j in stride:
+						var x := i*stride+j
+						if weights[x] > .00001: p += (joints[bones[x]]*vertices[i])*weights[x]
+				p = mtx*p
+				box = box.expand(p) if valid else AABB(p,Vector3.ZERO)
+				valid = true
 	return box
 
 func _play(names: Array, loop: bool) -> bool:

@@ -21,6 +21,9 @@ var ring_cursor := 0
 var light := OmniLight3D.new()
 var flash_left := 0.0
 var time := 0.0
+var stream_core := MeshInstance3D.new()
+var core_life := 0.0
+var core_strength := 0.0
 var sounds: Array[AudioStreamPlayer3D] = []
 var voice_cursor := 0
 const TEX = preload("res://art/combat/mist.png")
@@ -58,6 +61,21 @@ func _batch(mesh: MultiMesh, limit: int, ash: bool) -> void:
 func _ready() -> void:
 	_batch(smoke,SMOKE,true)
 	_batch(field,LIMIT,false)
+	var plume := CylinderMesh.new()
+	plume.height = 1.0
+	plume.top_radius = .85
+	plume.bottom_radius = .11
+	plume.radial_segments = 12
+	plume.rings = 4
+	plume.cap_top = false
+	plume.cap_bottom = false
+	stream_core.mesh = plume
+	var shimmer := ShaderMaterial.new()
+	shimmer.shader = preload("res://shaders/spell_stream.gdshader")
+	stream_core.material_override = shimmer
+	stream_core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(stream_core)
+	stream_core.hide()
 	var tube := CylinderMesh.new()
 	tube.radial_segments = 5
 	tube.rings = 1
@@ -185,6 +203,17 @@ func stream(a: Vector3, b: Vector3, colour: Color, element: String, intensity :=
 	var dir := (b-a).normalized()
 	var length := a.distance_to(b)
 	var icy := element=="frost"
+	if length>.12:
+		var period := (stream_core.material_override as ShaderMaterial)
+		period.set_shader_parameter("hot",colour)
+		period.set_shader_parameter("pale",Color(.87,.99,1) if icy else Color(1,.82,.39))
+		period.set_shader_parameter("noise_rate",17.0 if icy else 29.0)
+		var facing := Basis(Quaternion(Vector3.UP,dir))
+		var density := minf(length*.43,.48 if icy else .64)
+		stream_core.global_transform = Transform3D(facing.scaled_local(Vector3(density,length,density)),(a+b)*.5)
+		core_strength = .26 if icy else .58
+		core_life = .138
+		stream_core.show()
 	for i in (11 if icy else 16):
 		var t := (float(i)+randf())/(11.0 if icy else 16.0)
 		var offset := _spray(.7)
@@ -249,6 +278,13 @@ func _advance_batch(mesh: MultiMesh, data: Array[Dictionary], dt: float, ash: bo
 
 func update_battle_visuals(dt: float) -> void:
 	time += dt
+	if stream_core.visible:
+		core_life -= dt
+		if core_life<=0.0: stream_core.hide()
+		else:
+			var mat := stream_core.material_override as ShaderMaterial
+			mat.set_shader_parameter("visual_time",time)
+			mat.set_shader_parameter("opacity",core_strength*clampf(core_life/.06,0.0,1.0))
 	flash_left = maxf(0,flash_left-dt)
 	light.light_energy = minf(light.light_energy,flash_left*15.0)
 	for i in LINKS:

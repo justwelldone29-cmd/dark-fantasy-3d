@@ -9,6 +9,8 @@ var scout: CharacterBody3D
 var aim := Vector3.ZERO
 var path := "/tmp/veira-combat"
 var sequence := 0
+var one_shot := false
+var profile: Camera3D
 
 func _initialize() -> void: _run.call_deferred()
 
@@ -16,6 +18,8 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): path = a.trim_prefix("--out=")
 		if a=="--sequence": sequence = 1
+		if a=="--clip": sequence = 2
+		if a=="--one-shot": one_shot = true
 	DirAccess.make_dir_recursive_absolute(path)
 	world = load("res://scenes/Valley.tscn").instantiate()
 	root.add_child(world)
@@ -24,10 +28,33 @@ func _run() -> void:
 	battle = world.get_node("Magic")
 	steps_seed()
 	for j in 8: await process_frame
-	await record("00-valley")
+	if not one_shot: await record("00-valley")
 	_place()
 	for j in 8: await process_frame
-	await record("01-wolf-scale")
+	if not one_shot: await record("01-wolf-scale")
+	if sequence == 2:
+		# QA-only profile camera. Camera used by game input and targeting
+		# stays unchanged; shot just reveals arms normally behind the hair.
+		profile = Camera3D.new()
+		world.add_child(profile)
+		profile.fov = 43.0
+		profile.global_position = hero.global_position+Vector3(3.95,.38,1.72)
+		profile.look_at(hero.global_position+Vector3(.0,-.17,-1.10))
+		profile.make_current()
+		scout.rotation.y = -.88
+		await record("06-side-scale")
+		for index in [4,1,9]:
+			_press(KEY_0+index,true)
+			for j in 4: await record("profile-%d-%03d"%[index,j])
+			_press(KEY_F,true)
+			for j in 26: await record("profile-%d-%03d"%[index,4+j])
+			_press(KEY_F,false)
+			for j in 12: await record("profile-%d-%03d"%[index,30+j])
+			_place()
+			scout.rotation.y = -.88
+			await _wait(8)
+		quit()
+		return
 	_press(KEY_4,true)
 	_press(KEY_F,true)
 	for j in 4: await process_frame

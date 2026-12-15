@@ -166,7 +166,8 @@ func _physics_process(dt: float) -> void:
 	head.position.y = .62 + camera_height - position.y
 	var framing := smoothstep(2.8,5.8,pace)
 	view.fov = lerpf(view.fov,58.0+framing*4.0+2.0*burst/.28,1.0-exp(-dt*7.0))
-	var offset := 0.0 if first else lerpf(.78,.28,framing)
+	var casting_offset := .18 if battle != null and (battle.casting or battle.release_left>0.0) else 0.0
+	var offset := 0.0 if first else lerpf(.78,.28,framing)+casting_offset
 	$Orbit/Arm.position.x = lerpf($Orbit/Arm.position.x,offset,1.0-exp(-dt*7.0))
 	# The surrounding peaks are scenery outside the solid terrain tile.
 	position.x = clampf(position.x,WALKABLE.position.x,WALKABLE.end.x)

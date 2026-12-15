@@ -16,14 +16,14 @@ var joints := {}
 # Each entry is [right wind-up, right extension, left wind-up, left extension].
 # Coordinates are metres from the animated shoulder, in rig space (+Z forward).
 const KEYS := [
-	[Vector3(-.26,-.04,.15),Vector3(-.09,-.08,.40),Vector3(-.10,-.18,.16),Vector3(-.19,-.19,.20)], # Flames: sweep forward
-	[Vector3(-.14,.11,.14),Vector3(-.17,-.03,.39),Vector3(-.12,-.12,.15),Vector3(-.21,-.19,.18)], # Frostbite: unfurl
-	[Vector3(-.23,.14,.08),Vector3(-.06,.08,.40),Vector3(-.10,-.16,.13),Vector3(-.17,-.19,.16)], # Sparks: snap
-	[Vector3(-.27,.14,-.07),Vector3(-.07,.06,.43),Vector3(-.11,-.16,.15),Vector3(-.21,-.19,.18)], # Firebolt: throw
-	[Vector3(-.20,.20,-.08),Vector3(-.06,.10,.43),Vector3(-.14,-.12,.15),Vector3(-.20,-.18,.18)], # Ice Spike: jab
-	[Vector3(-.30,-.10,.10),Vector3(-.10,.07,.43),Vector3(-.24,-.07,.12),Vector3(-.04,-.10,.33)], # Fireball: cup and hurl
-	[Vector3(-.24,.15,-.06),Vector3(-.19,.10,.42),Vector3(-.18,-.07,.13),Vector3(-.08,.04,.30)], # Chain: sweeping lash
-	[Vector3(-.26,.24,-.04),Vector3(-.07,.11,.43),Vector3(-.13,-.11,.22),Vector3(-.19,-.09,.27)], # Spear: high draw
+	[Vector3(-.31,-.01,.14),Vector3(-.23,-.025,.36),Vector3(-.10,-.18,.16),Vector3(-.19,-.19,.20)], # Flames: sweep forward
+	[Vector3(-.22,.19,.12),Vector3(-.27,-.015,.33),Vector3(-.12,-.12,.15),Vector3(-.21,-.19,.18)], # Frostbite: unfurl
+	[Vector3(-.29,.19,.08),Vector3(-.21,.095,.35),Vector3(-.10,-.16,.13),Vector3(-.17,-.19,.16)], # Sparks: snap
+	[Vector3(-.34,.19,-.09),Vector3(-.24,.13,.34),Vector3(-.11,-.16,.15),Vector3(-.21,-.19,.18)], # Firebolt: throw
+	[Vector3(-.28,.25,-.08),Vector3(-.24,.13,.34),Vector3(-.14,-.12,.15),Vector3(-.20,-.18,.18)], # Ice Spike: jab
+	[Vector3(-.32,-.05,.10),Vector3(-.21,.145,.35),Vector3(-.24,-.07,.12),Vector3(-.04,-.10,.33)], # Fireball: cup and hurl
+	[Vector3(-.32,.22,-.06),Vector3(-.29,.13,.31),Vector3(-.18,-.07,.13),Vector3(-.08,.04,.30)], # Chain: sweeping lash
+	[Vector3(-.30,.26,-.04),Vector3(-.25,.17,.31),Vector3(-.13,-.11,.22),Vector3(-.19,-.09,.27)], # Spear: high draw
 	[Vector3(-.29,.29,.12),Vector3(-.40,-.08,.07),Vector3(-.29,.29,.12),Vector3(-.40,-.08,.07)], # Storm: overhead to outward
 	[Vector3(-.26,.12,.18),Vector3(.01,.02,.43),Vector3(-.26,.12,.18),Vector3(.01,.02,.43)], # Beam: hold both hands forward
 ]
@@ -67,8 +67,8 @@ func _process_modification() -> void:
 		for n in ["spine_002","spine_003","neck"]: joints[n] = rig.find_bone(n)
 	var s := ease(amount,.55)
 	var wide := gesture in [5,8,9]
-	var twist := 0.0 if wide else lerpf(.30,-.19,thrust)*load_pose
-	var lean := lerpf(-.15,.22,thrust)-recoil*.35
+	var twist := 0.0 if wide else lerpf(.40,-.24,thrust)*load_pose
+	var lean := lerpf(-.19,.23,thrust)-recoil*.35
 	_rotate(rig,joints.spine_002,Quaternion(Vector3.UP,twist*.44*s)*Quaternion(Vector3.RIGHT,lean*.48*s))
 	_rotate(rig,joints.spine_003,Quaternion(Vector3.UP,twist*.56*s)*Quaternion(Vector3.RIGHT,lean*.52*s))
 	_rotate(rig,joints.neck,Quaternion(Vector3.UP,-twist*.54*s)*Quaternion(Vector3.RIGHT,(aim_pitch*.32-lean*.46)*s))
