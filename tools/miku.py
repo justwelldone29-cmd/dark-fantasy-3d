@@ -478,17 +478,17 @@ def run_pose(r, f, high, launch):
     drive = np.cos(t + 0.57)
     weight = np.cos(t - 0.83)
     lean = (0.522 if launch else 0.325 if high else 0.195) + dip
-    twist = (0.243 if high else 0.201) * np.cos(t + 0.271)
-    roll = 0.052 * np.sin(t + 0.357)
+    twist = (0.375 if high else 0.325) * np.cos(t + 0.271)
+    roll = -0.056 * np.cos(t + 0.27)
     hip = [
-        0.029 * weight,
+        0.017 * weight,
         (0.873 if launch else 0.90 if high else 0.92)
         + (0.078 if high else 0.069) * rise,
         0.03 - 0.009 * np.sin(2 * t + 0.43),
     ]
     r[51] = (
         rotate("y", -drive * 0.18)
-        @ rotate("z", 0.065 * weight)
+        @ rotate("z", 0.038 * weight)
         @ rotate("x", lean * 0.36)
     )
     for i, portion in [(42, 0.41), (41, 0.83), (40, 1.10)]:
@@ -508,18 +508,36 @@ def run_pose(r, f, high, launch):
     for side, j in [(1, 20), (-1, 39)]:
         phase = (f + (0 if side > 0 else 0.5)) % 1.0
         upper, bend, sweep, flex = pump_cycle(phase)
-        back = np.cos(phase * 2 * np.pi + 0.4)
+        # The collarbone leads the elbow. Lift the advancing shoulder
+        # in world space so forward torso pitch cannot cancel the lift.
+        angle = phase * 2 * np.pi
+        back = np.cos(angle + 0.40)
+        lead = np.cos(angle + 0.62)
         r[j] = (
-            r[40]
-            @ rotate("y", 0.061 * back * side)
-            @ rotate("z", side * (shrug - 0.08 * back))
+            rotate("z", side * (shrug - (0.433 if high else 0.366) * back))
+            @ rotate("x", lean * 0.36)
+            @ rotate("y", twist + side * 0.297 * lead)
         )
+        # Fold up towards the chest, open on the downswing, sweep the
+        # elbow outside on the return. Hands trace a loop in front view.
+        upstroke = np.sin(angle)
+        upper -= 0.063 * (1 - back)
+        bend += 0.105 * upstroke - 0.043 * back
         if high:
             upper = upper * 1.128 + 0.036
             bend += 0.055
         if launch:
             upper += 0.20
-        arm(r, side, upper, upper - bend, sweep, flex, 0.21 + 0.057 * back)
+        flare = 0.327 + 0.144 * back - 0.085 * upstroke
+        arm(
+            r,
+            side,
+            upper,
+            upper - bend,
+            0.82 * sweep - 0.17 * max(back, 0) ** 2,
+            flex,
+            flare,
+        )
     return hip
 
 
@@ -614,7 +632,7 @@ def motion(label, name, duration, N):
             if advancing or braking:
                 if advancing:
                     angle = pitch(phase)
-                    heading = rotate("y", side * 0.065)
+                    heading = rotate("y", side * 0.023)
                     r[foot] = heading @ rotate("x", angle)
                     unroll = smooth((phase - toe_off) / 0.16) * smooth(
                         (1 - phase) / 0.116
@@ -624,7 +642,7 @@ def motion(label, name, duration, N):
                     pivot = (heading - r[foot]) @ ankle
                     swing = max(0.0, phase - toe_off) / (1 - toe_off)
                     goal[0] = side * (
-                        0.061 + 0.025 * np.sin(swing * np.pi) ** 2
+                        0.076 + 0.008 * np.sin(swing * np.pi) ** 2
                     ) + pivot[0] * (1 - unroll)
                     goal[2] = path_z(phase) + pivot[2] * (1 - unroll)
                     height = lift(phase)
@@ -656,14 +674,29 @@ def motion(label, name, duration, N):
             p = loc[thigh]
             d = unit(goal - p)
             pole = np.array([0.085 * side, 0.0, 1.0])
+            if advancing:
+                # A sagittal bend keeps the knee between the hip and ankle even
+                # at peak heel recovery, when the shin is almost horizontal.
+                pole = np.array([0.0, d[2], -d[1]])
             pole = unit(pole - d * (d @ pole))
             l1 = np.linalg.norm(bind[shin] - bind[thigh])
             l2 = np.linalg.norm(bind[foot] - bind[shin])
             length = min(l1 + l2 - 0.001, np.linalg.norm(goal - p))
             proj = (length**2 + l1 * l1 - l2 * l2) / (2 * length)
             knee = p + proj * d + pole * np.sqrt(max(0, l1 * l1 - proj * proj))
-            r[thigh] = between(loc[shin] - p, knee - p) @ r[thigh]
-            r[shin] = between(loc[foot] - loc[shin], p + length * d - knee) @ r[shin]
+            if advancing:
+                # Align the boot and thigh with the solved hinge. Retaining
+                # twist from the source gait turns the kneecap sideways.
+                for bone, direction in [
+                    (thigh, knee - p),
+                    (shin, p + length * d - knee),
+                ]:
+                    r[bone] = between(bind[bone - 1] - bind[bone], direction)
+            else:
+                r[thigh] = between(loc[shin] - p, knee - p) @ r[thigh]
+                r[shin] = (
+                    between(loc[foot] - loc[shin], p + length * d - knee) @ r[shin]
+                )
         loc = pos(r, hips[k])
         errors.append(min(floor_y(loc, r, j) for j in (44, 48)))
     print(

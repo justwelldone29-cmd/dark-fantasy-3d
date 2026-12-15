@@ -5,6 +5,8 @@ func _initialize() -> void: record.call_deferred()
 func record() -> void:
 	var orbit := OS.get_cmdline_user_args().has("--orbit")
 	var prefix := "orbit" if orbit else "profile"
+	if OS.get_cmdline_user_args().has("--front"): prefix = "front"
+	if OS.get_cmdline_user_args().has("--rear"): prefix = "rear"
 	var main := Node3D.new()
 	root.add_child(main)
 	var scene := preload("res://scenes/Valley.tscn").instantiate()
@@ -76,6 +78,8 @@ func record() -> void:
 		if orbit:
 			var angle := lerpf(.76,-.85,smoothstep(42,128,i))
 			cam.position = target + Vector3(-4.2, .51, 0).rotated(Vector3.UP,-angle)
+		if prefix == "front" or prefix == "rear":
+			cam.position = target + Vector3(0,.35,-4.25 if prefix == "front" else 4.25)
 		cam.look_at(target)
 		await RenderingServer.frame_post_draw
 		if root.get_texture().get_image().save_png("/tmp/%s-%03d.png"%[prefix,i])!=OK:

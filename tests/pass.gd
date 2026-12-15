@@ -133,11 +133,34 @@ func check_run(hero: CharacterBody3D,clip: String) -> void:
 	var knee_angles: Array[float] = []
 	var slide := 0.0
 	var counter_swing := true
+	var knee_offset := 0.0
+	var shoulder_tilt := 0.0
+	var wrist_inset := 0.0
+	var chest := skeleton.find_bone("spine_003")
+	var hand_heights: Array[float] = []
+	var hand_widths: Array[float] = []
+	var foot_offset := 0.0
+	var legs := [[thigh,knee,left],[skeleton.find_bone("thigh_R"),skeleton.find_bone("shin_R"),right]]
+	var hands := [wrist,skeleton.find_bone("hand_R")]
 	var contacts := Vector2i.ZERO
 	for i in 120:
 		player.seek(i * player.current_animation_length / 120.0,true)
 		elbow_angles.append(flexion(skeleton,shoulders[0],elbow,wrist))
 		knee_angles.append(flexion(skeleton,thigh,knee,left))
+		var a := skeleton.get_bone_global_pose(shoulders[0]).origin
+		var b := skeleton.get_bone_global_pose(shoulders[1]).origin
+		var relative := skeleton.get_bone_global_pose(wrist).origin - skeleton.get_bone_global_pose(chest).origin
+		hand_heights.append(relative.y)
+		hand_widths.append(relative.x)
+		shoulder_tilt = maxf(shoulder_tilt,absf(a.y-b.y))
+		for j in 2:
+			var hip_x := skeleton.get_bone_global_pose(legs[j][0]).origin.x
+			var knee_x := skeleton.get_bone_global_pose(legs[j][1]).origin.x
+			var ankle_x := skeleton.get_bone_global_pose(legs[j][2]).origin.x
+			knee_offset = maxf(knee_offset,absf(knee_x - (hip_x+ankle_x)*.5))
+			foot_offset = maxf(foot_offset,absf(skeleton.get_bone_global_pose(toes[j]).origin.x - ankle_x))
+			var hand_x := skeleton.get_bone_global_pose(hands[j]).origin.x
+			wrist_inset = maxf(wrist_inset,(skeleton.get_bone_global_pose(shoulders[j]).origin.x-hand_x)*(1 if j==0 else -1))
 		hips.append(skeleton.get_bone_global_pose(pelvis).origin.y)
 		head_heights.append(skeleton.get_bone_global_pose(head).origin.y)
 		var difference := skeleton.get_bone_global_pose(left).origin.y - skeleton.get_bone_global_pose(right).origin.y
@@ -150,7 +173,7 @@ func check_run(hero: CharacterBody3D,clip: String) -> void:
 			plant_start = skeleton.get_bone_global_pose(toes[side]).origin
 			var near_z := skeleton.get_bone_global_pose(shoulders[side]).origin.z
 			var far_z := skeleton.get_bone_global_pose(shoulders[1-side]).origin.z
-			counter_swing = counter_swing and far_z - near_z > .055
+			counter_swing = counter_swing and far_z - near_z > .085
 		if tick <= 28:
 			var toe := skeleton.get_bone_global_pose(toes[side]).origin
 			var drift := toe - plant_start
@@ -170,6 +193,13 @@ func check_run(hero: CharacterBody3D,clip: String) -> void:
 	print(clip," elbow ",elbow_angles.min()," to ",elbow_angles.max(),", knee ",knee_angles.min()," to ",knee_angles.max())
 	check(elbow_angles.min() > 78 and elbow_angles.max() < 117 and elbow_angles.max()-elbow_angles.min() > 12,"elbow stays bent with a relaxed swing")
 	check(knee_angles.min() > 13 and knee_angles.max() < 135,"knee stays soft through reach and recovery")
+	print(clip," alignment ",knee_offset," ",foot_offset," ",shoulder_tilt," ",wrist_inset)
+	check(knee_offset < .012 and foot_offset < .009,"knees track the hips and feet point forward")
+	check(shoulder_tilt > .032 and shoulder_tilt < .065 and wrist_inset < .04,"visible shoulder lift with controlled cross-body swing")
+	var arc: float = hand_heights.max() - hand_heights.min()
+	var width: float = hand_widths.max() - hand_widths.min()
+	print(clip," wrist arc relative to chest ",arc," by ",width)
+	check(arc > .27 and width > .105 and width < .16,"wrist moves up and inward relative to the chest")
 	check(counter_swing,"opposite shoulder leads at contact")
 	player.play("idle",0)
 	player.advance(0)
