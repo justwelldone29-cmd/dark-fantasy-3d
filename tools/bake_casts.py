@@ -359,7 +359,7 @@ def simplify(times,v):
     keep.append(len(v)-1)
     return np.column_stack((times[keep],np.ones(len(keep)),v[keep])).ravel()
 
-def save(godot):
+def save(godot, output="res://art/miku/casting.res"):
     lines=['[gd_resource type="AnimationLibrary" format=3]']
     index=[]
     for name,rows in CLIPS.items():
@@ -377,12 +377,12 @@ def save(godot):
         converter.write_text('''extends SceneTree
 func _initialize():
     var library = load(OS.get_cmdline_user_args()[0])
-    if not library or library.get_animation_list().size()!=10:
+    if not library or library.get_animation_list().size()!=int(OS.get_cmdline_user_args()[1]):
         quit(1)
         return
-    quit(ResourceSaver.save(library,"res://art/miku/casting.res",ResourceSaver.FLAG_COMPRESS))
+    quit(ResourceSaver.save(library,OS.get_cmdline_user_args()[2],ResourceSaver.FLAG_COMPRESS))
 ''')
-        subprocess.run([godot,"--headless","--path",".","-s",str(converter),"--",str(f)],check=True)
+        subprocess.run([godot,"--headless","--path",".","-s",str(converter),"--",str(f),str(len(CLIPS)),output],check=True)
 
 if __name__=="__main__":
     rig,rest,parent=read_rig()

@@ -5,6 +5,9 @@ const Ribbons = preload("res://scripts/SpellRibbons.gd")
 const Aura = preload("res://shaders/palm.gdshader")
 const Front = preload("res://shaders/fire_front.gdshader")
 const Plume = preload("res://shaders/spell_stream.gdshader")
+const SignatureFire = preload("res://scripts/SignatureFire.gd")
+const MasterBeam = preload("res://scripts/MasterBeam.gd")
+const Permafrost = preload("res://scripts/Permafrost.gd")
 const LIMIT := 176
 const SMOKE := 46
 var field := MultiMesh.new()
@@ -14,6 +17,10 @@ var haze: Array[Dictionary] = []
 var cursor := 0
 var haze_cursor := 0
 var strokes := Ribbons.new()
+var fire_signatures := SignatureFire.new()
+var master_beam := MasterBeam.new()
+var ice_focus := MeshInstance3D.new()
+var signature := ""
 var palms: Array[MeshInstance3D] = []
 var shells: Array[MeshInstance3D] = []
 var impacts: Array[Dictionary] = []
@@ -81,6 +88,11 @@ func _ready() -> void:
 	_batch(smoke,SMOKE,true)
 	_batch(field,LIMIT,false)
 	add_child(strokes)
+	add_child(fire_signatures)
+	add_child(master_beam)
+	ice_focus.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ice_focus)
+	ice_focus.hide()
 	var sheet := QuadMesh.new()
 	var jet := QuadMesh.new()
 	jet.subdivide_depth = 18
@@ -119,9 +131,12 @@ func sound(path: String, at: Vector3, pitch: float = 1.0, level := 0.0) -> void:
 	voice.volume_db = level+float({"hit":-8.5,"shock":-10.0,"frost":-4.0,"fire":-10.5}[clip])
 	voice.play()
 
-func prepare(element: String, colour: Color, dual: bool) -> void:
+func prepare(element: String, colour: Color, dual: bool, spell_name := "") -> void:
 	stop()
 	charging = true
+	signature = spell_name
+	if signature=="Icy Spear" and ice_focus.mesh==null: ice_focus.mesh=Permafrost.mesh()
+	strokes.master = signature=="Lightning Storm"
 	school = element
 	hue = colour
 	twin = dual
@@ -135,6 +150,10 @@ func stop() -> void:
 	channelling = false
 	strokes.electric = false
 	strokes.charging = false
+	strokes.master = false
+	master_beam.hide()
+	ice_focus.hide()
+	signature = ""
 	last_hand = Vector3.ZERO
 	last_off = Vector3.ZERO
 	strength = 0
@@ -144,6 +163,7 @@ func stop() -> void:
 func clear() -> void:
 	stop()
 	strokes.reset()
+	fire_signatures.clear()
 	for node in shells: node.hide()
 	for voice in sounds: voice.stop()
 	for bank in 2:
@@ -173,6 +193,17 @@ func attach(right: Vector3,left: Vector3) -> void:
 	if not charging and not channelling: return
 	_corona(palms[0],right,last_hand)
 	if twin: _corona(palms[1],left,last_off)
+	if signature=="Icy Spear" and strength>.16 and charging:
+		var dir := (right-left).normalized()
+		if dir.length_squared()<.01: dir = Vector3.FORWARD
+		var scale_i := smoothstep(.15,.94,strength)
+		ice_focus.global_position = right.lerp(left,.30)+Vector3.UP*(.11+.09*scale_i)
+		ice_focus.quaternion = Quaternion(Vector3.UP,(dir+.17*Vector3.UP).normalized())
+		ice_focus.scale = Vector3(.11,.66,.11)*maxf(.08,scale_i)
+		ice_focus.show()
+	if signature=="Lightning Storm":
+		master_beam.palm = right
+		master_beam.other_palm = left
 	last_hand = right
 	last_off = left
 	strokes.source = right
@@ -297,7 +328,15 @@ func stream(a: Vector3,b: Vector3,colour: Color,element: String,intensity := 1.0
 		strokes.target = b
 		strokes.source = a if last_hand==Vector3.ZERO else last_hand
 		strokes.support = a if last_off==Vector3.ZERO else last_off
-		flash(a,colour,intensity)
+		if signature=="Lightning Storm":
+			var view := get_viewport().get_camera_3d()
+			master_beam.contact=b
+			master_beam.palm=strokes.source
+			master_beam.other_palm=strokes.support
+			if last_off==Vector3.ZERO and view: master_beam.other_palm=a-view.global_basis.x*.48
+			master_beam.show()
+			flash(a,Color(.53,.71,1.),2.28)
+		else: flash(a,colour,intensity)
 		mote(b,_spray(),colour.lightened(.62),.38*intensity,.13)
 		return
 	freezing = element=="frost"
@@ -351,6 +390,7 @@ func _advance_batch(mesh: MultiMesh, data: Array[Dictionary], dt: float, ash: bo
 
 func update_battle_visuals(dt: float) -> void:
 	time += dt
+	fire_signatures.update(dt,self)
 	flash_left = maxf(0,flash_left-dt)
 	light.light_energy = minf(light.light_energy,flash_left*22.)
 	for i in shells.size():

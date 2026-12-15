@@ -11,6 +11,7 @@ var support := Vector3.ZERO
 var target := Vector3.ZERO
 var electric := false
 var joined := false
+var master := false
 var clock := 0.0
 var dirty := false
 var charging := false
@@ -79,6 +80,9 @@ func _current() -> void:
 	var tick := floorf(clock*22.)*5.45
 	var span := source.distance_to(target)
 	var reach := minf(span*.065,.45)
+	if master:
+		_master_forks(tick,span)
+		return
 	var core := source
 	if joined:
 		core = source.lerp(support,.5).lerp(target,minf(.5,.46/maxf(span,.01)))
@@ -94,6 +98,21 @@ func _current() -> void:
 		var s := tick+i*8.46
 		var finish := start.lerp(target,.22)+Vector3(cos(s),sin(s*1.6),sin(s))*reach*1.8
 		_arc(_jag(start,finish,5,reach*.49,s),Color(.66,.5,1,.88),.007)
+
+func _master_forks(tick: float,span: float) -> void:
+	var spread := minf(span*.11,.66)
+	var gather := source.lerp(support,.5).lerp(target,minf(.48,.30/maxf(.01,span)))
+	var blue := Color(.56,.69,1.,.91)
+	_arc(_jag(source,gather,5,.051,tick),blue,.019)
+	_arc(_jag(support,gather,5,.051,tick+3.3),blue,.019)
+	for i in 2:
+		_arc(_jag(gather,target,17,spread*.59,tick+1.5+i*9.1),Color(.45,.46,1.,.83),.011)
+	for i in 4:
+		var t := float(i+1)/6.
+		var at := gather.lerp(target,t)
+		var phase := tick+i*5.394
+		var branch := at.lerp(target,.19)+Vector3(cos(phase),sin(phase*.78),cos(phase*1.42))*spread
+		_arc(_jag(at,branch,7,spread*.38,phase),blue,.008)
 
 func _process(dt: float) -> void:
 	if lines.is_empty() and not electric and not charging and not dirty: return

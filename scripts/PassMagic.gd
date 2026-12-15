@@ -205,11 +205,19 @@ func _hand() -> Vector3:
 	var basis := camera.global_basis
 	return player.global_position+Vector3.UP*.43+basis.x*.27-basis.z*.45
 
+func _battle_hand() -> Vector3:
+	if pose != null and pose.has_pose and not player.first: return pose.physics_hand
+	return _hand()
+
 func _aim(distance: float) -> Dictionary:
-	var origin := _hand()
+	var origin := _battle_hand()
+	var visual := _hand()
 	if pose != null and not player.first and is_equal_approx(pose.clock,1.0):
-		origin = pose.contact()
-		if active_spell in [5,9]: origin = origin.lerp(pose.contact(true),.5)
+		origin = pose.contact(false,true)
+		visual = pose.contact()
+		if active_spell in [5,9]:
+			origin = origin.lerp(pose.contact(true,true),.5)
+			visual = visual.lerp(pose.contact(true),.5)
 	var view := _camera_point(distance)
 	var desired: Vector3 = view.point
 	var exact: Variant = view.target
@@ -226,7 +234,7 @@ func _aim(distance: float) -> Dictionary:
 				best = error
 	var end := origin + (desired-origin).normalized()*minf(distance,origin.distance_to(desired)+.3)
 	var hit := _ray(origin,end)
-	return {"start":origin, "point":hit.get("position",end), "target":hit.get("collider")}
+	return {"start":origin, "visual":visual, "point":hit.get("position",end), "target":hit.get("collider")}
 
 func _enemy(value: Variant) -> bool:
 	return value is CharacterBody3D and is_instance_valid(value) and value in enemies and value.hp>0
@@ -275,17 +283,23 @@ func _launch(spell: Dictionary, aim: Dictionary) -> void:
 	var effect := Projectile.new()
 	effect.configure(spell,direction)
 	add_child(effect)
-	effect.global_position = origin
+	if spell.name=="Icy Spear": effect.visual_offset=aim.visual-origin
+	effect.global_position = origin+effect.visual_offset
 	missiles.append({"spell":spell,"p":origin,"v":effect.speed,"left":spell.reach,"mesh":effect})
 
-func _impact(spell: Dictionary, at: Vector3, target: Variant, direction: Vector3) -> void:
+func _impact(spell: Dictionary, at: Vector3, target: Variant, direction: Vector3, normal := Vector3.ZERO) -> void:
 	var radius: float = spell.get("radius",0.0)
 	var colour: Color = COLOURS[spell.element]
 	if radius>0:
 		_hurt_area(at-direction*.13,radius,spell.dmg,spell.element,.48)
 	elif _enemy(target):
 		_hurt_enemy(target,spell.dmg,spell.element)
-	fx.impact(at,colour,spell.element,maxf(.7,radius),direction)
+	if spell.name=="Fireball":
+		fx.fire_signatures.fireball(at,direction,radius,normal,fx)
+	elif spell.name=="Icy Spear":
+		fx.impact(at,colour,spell.element,1.1,direction)
+	else:
+		fx.impact(at,colour,spell.element,maxf(.7,radius),direction)
 	_audio("hit",at,.73 if radius>0 else (1.48 if spell.element=="frost" else 1.18))
 	if radius>0.0: _audio("fire",at,.71)
 	elif spell.element=="frost": _audio("frost",at,1.34)
@@ -300,7 +314,7 @@ func _advance_missiles(dt: float) -> void:
 		# this physics tick. Include starting contacts to prevent tunnelling.
 		var hit := _ray(p.p,endpoint,FIGHT_MASK,[],true)
 		if not hit.is_empty():
-			_impact(p.spell,hit.position,hit.collider,step.normalized())
+			_impact(p.spell,hit.position,hit.collider,step.normalized(),hit.normal)
 			stop = true
 		elif stop and p.spell.has("radius"):
 			_impact(p.spell,endpoint,null,step.normalized())
@@ -342,7 +356,10 @@ func _nova(aim: Dictionary, spell: Dictionary) -> void:
 	var at := player.global_position
 	var c: Color = COLOURS.fire
 	_hurt_area(at,spell.reach,spell.dmg,"fire",.38)
-	fx.impact(at+Vector3.DOWN*.62,c,"fire",spell.reach,Vector3.UP)
+	var base := at+Vector3.DOWN*.62
+	fx.burst(base,c,1.4,"fire")
+	fx.flash(base,c,4.6)
+	fx.fire_signatures.nova(base,spell.reach,world)
 	_audio("hit",aim.start,.52)
 	_audio("fire",aim.start,.56)
 
@@ -361,8 +378,8 @@ func _use(dt: float) -> void:
 	var prev := charge_time
 	charge_time += dt
 	if prev==0.0:
-		fx.sound(element,_hand(),.67 if charge>.5 else .91,-5.)
-		fx.prepare(element,colour,spell.get("dual",false))
+		fx.sound(element,_battle_hand(),.67 if charge>.5 else .91,-5.)
+		fx.prepare(element,colour,spell.get("dual",false),spell.name)
 		if pose != null: pose.begin(spell.name,continuous)
 	if pose != null and prev<charge: pose.clock = minf(charge_time/charge,1.0)
 	if charge_time < charge:
@@ -393,7 +410,7 @@ func _use(dt: float) -> void:
 		release_left = .88 if mode=="nova" else .56
 		cooldown = .60 if mode=="nova" else .375
 		var aim := _aim(spell.reach)
-		fx.release(aim.start,colour,element,spell.get("dual",false))
+		fx.release(aim.visual if spell.name=="Icy Spear" else aim.start,colour,element,spell.get("dual",false))
 		_audio(element,aim.start,1.14 if charge<.45 else .78)
 		match mode:
 			"bolt": _launch(spell,aim)
