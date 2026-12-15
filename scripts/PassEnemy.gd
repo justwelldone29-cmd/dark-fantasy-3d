@@ -9,6 +9,11 @@ var burn := 0.0
 var frost := 0.0
 var cooldown := 0.0
 var windup := 0.0
+var windup_total := .5
+var tell_time := 0.0
+var locked_aim := Vector3.ZERO
+var status_time := 0.0
+var lunge := Vector3.ZERO
 var hit_stun := 0.0
 var aggressive := false
 var dead_time := 0.0
@@ -21,7 +26,10 @@ var battle: Node3D
 const TITLES := ["Серый волк","Скелет","Враждебный маг"]
 const HP := [44.0,66.0,76.0]
 const SPEED := [4.6,2.4,2.65]
-const RANGE := [1.50,1.58,12.0]
+const RANGE := [1.23,1.54,12.0]
+const TELL := [.57,.71,.99]
+const WOLF_HEIGHT := .62
+const WOLF_LENGTH := 1.24
 const PATHS := ["wolf","skeleton","mage"]
 
 func setup(which: int, start: Vector3, system: Node3D) -> void:
@@ -37,8 +45,8 @@ func setup(which: int, start: Vector3, system: Node3D) -> void:
 	collision_mask = 7
 	body = CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
-	shape.radius = .34 if kind == 0 else .30
-	shape.height = .96 if kind == 0 else 1.64
+	shape.radius = .245 if kind == 0 else .30
+	shape.height = .61 if kind == 0 else 1.64
 	body.shape = shape
 	add_child(body)
 	var path := "res://art/combat/%s.glb" % PATHS[kind]
@@ -52,8 +60,10 @@ func setup(which: int, start: Vector3, system: Node3D) -> void:
 	# Scale the imported models to the same grounded height as their hit boxes.
 	var bounds := visual_bounds(model)
 	if bounds.size.y > .001:
-		var height := .90 if kind==0 else 1.68
-		model.scale = Vector3.ONE*(height/bounds.size.y)
+		var height := WOLF_HEIGHT if kind==0 else 1.68
+		var fit := height/bounds.size.y
+		if kind == 0: fit = minf(fit,WOLF_LENGTH/maxf(bounds.size.z,bounds.size.x))
+		model.scale = Vector3.ONE*fit
 		model.position.y = -bounds.position.y*model.scale.y-shape.height*.5
 	var a := model.find_children("*","AnimationPlayer",true,false)
 	if not a.is_empty(): animation = a[0]
@@ -85,7 +95,21 @@ func _play(names: Array, loop: bool) -> bool:
 	return false
 
 func focus_point() -> Vector3:
-	return global_position + Vector3.UP*(.03 if kind==0 else .26)
+	return global_position + Vector3.UP*(.05 if kind==0 else .26)
+
+func _telegraph(progress: float, dt: float) -> void:
+	var fx: Node3D = battle.fx
+	tell_time += dt
+	if kind==0:
+		# Pause and crouch before the bite; no oversized snapping or scaling.
+		model.rotation.x = lerpf(0.0,-.16,smoothstep(.15,1.0,progress))
+	elif kind==1:
+		model.rotation.y = lerpf(0.0,-.36,smoothstep(0.0,1.0,progress))
+	elif tell_time > .065:
+		tell_time = 0.0
+		fx.prime(focus_point()+global_basis.z*.38+Vector3.UP*.13,Color(.25,.68,.94),"frost",progress)
+		if progress>.67 and randf()<.53:
+			fx.arc(focus_point(),focus_point().lerp(locked_aim,.27),Color(.37,.69,.91,.35),.014,6,.085)
 
 func status_suffix() -> String:
 	if burn > 0.0: return "   ·   Горение"
@@ -98,9 +122,9 @@ func take_hit(damage: float, element: String) -> void:
 	aggressive = true
 	if element == "fire": burn = maxf(burn,2.0)
 	if element == "frost": frost = maxf(frost,2.4)
-	if element == "shock" and damage >= 21.0:
-		hit_stun = .22
-		windup = 0.0
+	if damage >= 22.0:
+		hit_stun = .24 if element=="shock" else .13
+		if element=="shock": windup = 0.0
 	if hp <= 0.0: die()
 
 func die() -> void:
@@ -119,12 +143,15 @@ func reset_enemy() -> void:
 	windup = 0
 	hit_stun = 0
 	attack_hold = 0
+	tell_time = 0
+	status_time = 0
+	lunge = Vector3.ZERO
 	cooldown = 0
 	dead_time = 0
 	aggressive = false
 	collision_layer = 4
 	collision_mask = 7
-	model.rotation.z = 0
+	model.rotation = Vector3.ZERO
 	show()
 	_play(["idle"],true)
 
@@ -138,6 +165,11 @@ func _physics_process(dt: float) -> void:
 	if battle.dead or battle.menu_open:
 		velocity = Vector3.ZERO
 		return
+	status_time += dt
+	if (burn>0 or frost>0) and status_time>.17:
+		status_time = 0
+		battle.fx.mote(focus_point()+Vector3(randf_range(-.20,.20),randf_range(-.22,.16),randf_range(-.20,.20)),
+			Vector3.UP*.75 if burn>0 else Vector3.DOWN*.28, Color(1,.32,.045) if burn>0 else Color(.59,.87,1),.18,.37)
 	if burn > 0:
 		hp = maxf(0.0,hp-3.8*dt)
 		if hp <= 0: die(); return
@@ -155,18 +187,33 @@ func _physics_process(dt: float) -> void:
 	if distance > 29.0: aggressive = false; windup = 0
 	var desired := Vector3.ZERO
 	if aggressive and hit_stun <= 0:
-		if distance > .02:
+		if distance > .02 and (kind!=2 or windup<=0 or windup>windup_total*.48):
 			rotation.y = rotate_toward(rotation.y, atan2(flat.x,flat.z), 9*dt)
 		if windup > 0:
 			windup = maxf(0,windup-dt)
+			var progress := 1.0-windup/windup_total
+			if kind==2 and progress<.5: locked_aim = player.global_position
+			_telegraph(progress,dt)
 			if windup <= 0:
-				if distance <= RANGE[kind] and sees: battle.enemy_attack(self)
+				if kind==2:
+					battle.mage_shot(self,locked_aim)
+				else:
+					if distance <= RANGE[kind] and sees: battle.enemy_attack(self)
+					lunge = flat.normalized()*(3.25 if kind==0 else 1.5)
+					_play(["attack_melee","attack","punch"],false)
 				cooldown = 1.5 if kind==0 else (1.85 if kind==1 else 2.45)
-				attack_hold = .22
+				attack_hold = .25
+		elif attack_hold>0.0:
+			desired = lunge*attack_hold/.25
 		elif distance <= RANGE[kind] and sees and cooldown <= 0:
-			windup = .35 if kind == 0 else .62
-			if kind==2: _play(["heal","attack","punch"],false)
-			else: _play(["attack_melee","attack","punch"],false)
+			windup_total = TELL[kind]
+			windup = windup_total
+			tell_time = 0
+			locked_aim = player.global_position
+			if kind==2:
+				_play(["heal","attack"],false)
+				battle.fx.sound("frost",focus_point(),.68)
+			else: _play(["idle"],true)
 		elif not sees or distance > RANGE[kind]*.87:
 			desired = flat.normalized()*SPEED[kind]
 		elif kind==2 and distance<4.2:
@@ -177,6 +224,9 @@ func _physics_process(dt: float) -> void:
 		if back.length() > .55:
 			desired = back.normalized()*1.5
 			rotation.y = rotate_toward(rotation.y,atan2(desired.x,desired.z),dt*8)
+	if windup<=0.0:
+		model.rotation.x = move_toward(model.rotation.x,0.0,dt*1.6)
+		model.rotation.y = move_toward(model.rotation.y,0.0,dt*2.7)
 	if frost > 0: desired *= .48
 	velocity.x = move_toward(velocity.x,desired.x,dt*21)
 	velocity.z = move_toward(velocity.z,desired.z,dt*21)

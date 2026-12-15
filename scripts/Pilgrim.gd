@@ -104,7 +104,7 @@ func _play_motion(clip: String, blend: float) -> void:
 func _physics_process(dt: float) -> void:
 	var battle: Node3D = get_parent().get_node_or_null("Magic")
 	if battle != null and (battle.dead or battle.menu_open): return
-	if battle != null and battle.casting:
+	if battle != null and (battle.casting or battle.release_left>0.0):
 		var aim := -view.global_basis.z
 		actor.rotation.y = rotate_toward(actor.rotation.y,atan2(aim.x,aim.z),dt*10.0)
 	var keys := Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),
@@ -137,7 +137,7 @@ func _physics_process(dt: float) -> void:
 			target_speed = 1.48 if keys.length_squared() > 0 else lerpf(.53,1.8,smoothstep(.08,RUN_THRESHOLD,amount))
 		var desired_yaw := atan2(heading.x,heading.z)
 		turn = angle_difference(actor.rotation.y,desired_yaw)
-		if battle == null or not battle.casting:
+		if battle == null or not (battle.casting or battle.release_left>0.0):
 			actor.rotation.y = rotate_toward(actor.rotation.y,desired_yaw,dt*12.8)
 	var bank := clampf(-turn*.39,-.21,.21)*smoothstep(1.7,5.2,travel.length())
 	actor.rotation.z = lerpf(actor.rotation.z,bank,1.0-exp(-dt*11.0))
@@ -172,3 +172,20 @@ func _physics_process(dt: float) -> void:
 	position.x = clampf(position.x,WALKABLE.position.x,WALKABLE.end.x)
 	position.z = clampf(position.z,WALKABLE.position.y,WALKABLE.end.y)
 	if position.y < -15: position=Vector3(0,1,0)
+
+# Defeat owns the actor transform during the short collapse, not the camera
+# or the collision body. Respawn cancels it immediately and resets traversal.
+var fall_motion: Tween
+
+func fall() -> void:
+	if fall_motion != null: fall_motion.kill()
+	fall_motion = create_tween().set_parallel(true)
+	fall_motion.tween_property(actor,"rotation:z",1.56,.56).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	fall_motion.tween_property(actor,"position:y",-1.02,.58).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	animation.pause()
+
+func stand_up() -> void:
+	if fall_motion != null: fall_motion.kill()
+	actor.rotation = Vector3(0,PI,0)
+	actor.position = Vector3(0,-.90,0)
+	animation.play("idle")
