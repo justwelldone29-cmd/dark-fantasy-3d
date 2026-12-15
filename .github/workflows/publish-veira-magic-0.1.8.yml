@@ -1,0 +1,24 @@
+name: Publish Veira Magic 0.1.8
+on:
+  push:
+    branches: [staging/veira-magic-0.1.8]
+    paths: ['release-parts/**']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Fetch and verify the signed Android build
+        shell: bash
+        run: |
+          git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" "$RUNNER_TEMP/veira-apk"
+          cat "$RUNNER_TEMP"/veira-apk/release-parts/part-* > Veira-Magic-0.1.8.apk
+          echo "d2977b0676223296e122cad34130900dd5e5c0e072ae5aaa178c8a482f978336  Veira-Magic-0.1.8.apk" | sha256sum -c -
+      - name: Publish the verified APK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create veira-magic-v0.1.8 --repo "$GITHUB_REPOSITORY" --target aed4c34768d4b3920af1de0651b2cd010563e83b --title "Veira Magic 0.1.8" --latest=false --notes "Десять заклинаний и бои на Перевале Седых Скал. Тестовая сборка Android 7+, ARM64. Устанавливается отдельно от прежней версии." Veira-Magic-0.1.8.apk
