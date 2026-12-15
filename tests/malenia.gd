@@ -159,12 +159,21 @@ func _run() -> void:
 		var delta: Vector3 = d*7.
 		check(battle.world_clear(origin+Vector3.UP-delta,origin+Vector3.UP+delta),
 			"no tower collision across the former footprint")
-	var surface: StandardMaterial3D = boss.rig.find_child("Malenia").mesh.surface_get_material(0)
-	check(surface.albedo_texture!=null and surface.normal_texture!=null,
-		"open colour and normal textures imported")
-	check(boss.animation.get_animation_list().size()==8 and not boss.hand_indices.has(-1),
-		"eight authored skeletal clips and both hand anchors")
-	check(boss.HEALTH[0]+boss.HEALTH[1]==580. and boss.hp==298. and not boss.wings.visible,"separate health pools totaling 580; folded form")
+	var tex_checked := [false,false]
+	for i in 2:
+		for piece in boss.forms[i].find_children("*","MeshInstance3D",true,false):
+			for j in piece.mesh.get_surface_count():
+				var surface: StandardMaterial3D = piece.mesh.surface_get_material(j)
+				if surface==null or surface.albedo_texture==null: continue
+				var tex := surface.albedo_texture
+				tex_checked[i] = tex.get_width()==128 and tex.get_height()==256
+				if tex_checked[i]: break
+			if tex_checked[i]: break
+	check(tex_checked[0] and tex_checked[1],"artist's original 128 × 256 colour atlas on both forms")
+	check(boss.animation.get_animation_list().size()==8 and not boss.hand_indices.has(-1) and
+		boss.players[1].get_animation_list().size()==8,"eight retargeted clips per form and both hand anchors")
+	check(boss.HEALTH[0]+boss.HEALTH[1]==580. and boss.hp==298. and not boss.forms[1].visible,
+		"separate health pools totaling 580; first model only")
 	touch(0,stick,true)
 	touch(1,look,true)
 	pick(9)
@@ -207,7 +216,7 @@ func _run() -> void:
 		marked = marked or (battle.enemy_label.visible and "Маления" in battle.enemy_label.text and battle.enemy_bar.value>0)
 		burning = burning or boss.burn>0.
 		slowed = slowed or boss.frost>0.
-		red = red or (boss.phase==2 and boss.wings.visible and boss.global_position.y>boss.home.y+.95)
+		red = red or (boss.phase==2 and not boss.forms[0].visible and boss.forms[1].visible and boss.global_position.y>boss.home.y+.95)
 		full_two = full_two or (boss.phase==2 and boss.hp==282. and "Богиня гнили" in boss.title)
 		if boss.windup>0. and boss.warning.visible and boss.effects.seals[0].visible:
 			if not seen.has(boss.attack): beats(boss.attack)
@@ -258,7 +267,7 @@ func _run() -> void:
 	check(battle.dead and battle.revive_button.visible,"regular death still works")
 	battle.revive_button.pressed.emit()
 	for i in 4: await physics_frame
-	check(boss.hp==298. and boss.phase==1 and not boss.aggressive and not boss.wings.visible and
+	check(boss.hp==298. and boss.phase==1 and not boss.aggressive and not boss.forms[1].visible and
 		not boss in battle.enemies and boss.model.visible and hero.global_position.distance_to(battle.spawn)<.5,
 		"respawn restores boss with wings hidden and regular spawn")
 	print("Malenia: ",checks," checks, ",failures," failures")

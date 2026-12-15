@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dfpbva5jbt7a8"
-path="res://.godot/imported/malenia.glb-76cd17572f1eb06886f02624117b6d39.scn"
+uid="uid://gj28d0idsh8l"
+path="res://.godot/imported/malenia_duelist.glb-4c2afd02bcf268142f61539e8f68ab62.scn"
 
 [deps]
 
-source_file="res://art/keep/malenia.glb"
-dest_files=["res://.godot/imported/malenia.glb-76cd17572f1eb06886f02624117b6d39.scn"]
+source_file="res://art/keep/malenia_duelist.glb"
+dest_files=["res://.godot/imported/malenia_duelist.glb-4c2afd02bcf268142f61539e8f68ab62.scn"]
 
 [params]
 

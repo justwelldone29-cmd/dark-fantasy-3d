@@ -71,16 +71,18 @@ faxcorp, Electricity Game Sound Pack. Оба набора CC0, звуки пер
 https://opengameart.org/content/electricity-sound-effects-0
 https://opengameart.org/content/electricity-game-sound-pack
 
-Маления • Вейра 0.1.13
-Основа лица, кисти и скелета: Old Lady — CDmir (2016), CC0 1.0.
-https://opengameart.org/content/old-lady
-https://opengameart.org/sites/default/files/oldlady-v2.blend
-Новые доспехи, маска, волосы, плащ, крылья, текстуры и восемь анимаций
-в art/keep/malenia.glb; исходные данные и генератор в tools/Veira-Malenia-editable-CC0.tar.gz.
+Маления • Вейра 0.1.14
+Обе модели, текстурный атлас и скелеты — Malenia- Elden Ring- Low poly, the_regressor.
+CC BY 4.0 • https://creativecommons.org/licenses/by/4.0/
+https://sketchfab.com/3d-models/malenia-elden-ring-low-poly-914d1d056104497685f19dc7355cf312
+Оригинальный GLB опубликован в Objaverse 1.0, Allen Institute for AI (ODC-By 1.0):
+https://huggingface.co/datasets/allenai/objaverse/blob/main/glbs/000-117/914d1d056104497685f19dc7355cf312.glb
+Две авторские формы импортированы раздельно, сохранены геометрия, цвета,
+текстуры и привязка. Для игры убраны отдельные сетки клинка и крепления,
+выровнен масштаб, перенесены существующие движения Вейры. Ассеты не из файлов Elden Ring.
+Оригинальный GLB и каналы движений без старого меша: tools/malenia-artist-source.zip.
+Скрипт переноса: tools/retarget_malenia.py.
 Авторские эффекты (scripts/MaleniaFx.gd, shaders/duel_*) и шесть звуков
-(art/keep/malenia_*.ogg, генератор tools/malenia_audio.py) также CC0 1.0:
+(art/keep/malenia_*.ogg, генератор tools/malenia_audio.py) — CC0 1.0:
 https://creativecommons.org/publicdomain/zero/1.0/
-Маления и Elden Ring принадлежат правообладателям; это фанатская интерпретация.
-Визуальный референс: официальная фигурка Bandai Namco.
-https://store.bandainamcoent.eu/es/elden-ring-malenia-vinyl-figurine/
-Исходные ассеты, кадры, текстуры, анимации, музыка и звуки Elden Ring не включены.
+Маления и Elden Ring принадлежат правообладателям; это фанатская модель.

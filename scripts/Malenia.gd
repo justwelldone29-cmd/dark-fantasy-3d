@@ -1,5 +1,5 @@
 extends CharacterBody3D
-const Body := preload("res://art/keep/malenia.glb")
+const Bodies := [preload("res://art/keep/malenia_duelist.glb"), preload("res://art/keep/malenia_goddess.glb")]
 const Effects := preload("res://scripts/MaleniaFx.gd")
 const HEALTH := [298.0,282.0]
 const TITLES := ["Маления  I  ·  Клинок Микеллы","Маления  II  ·  Богиня гнили"]
@@ -21,8 +21,10 @@ const LEASH := 13.3
 var court: Node3D
 var battle: Node3D
 var model: Node3D
+var forms: Array[Node3D] = []
+var rigs: Array[Skeleton3D] = []
+var players: Array[AnimationPlayer] = []
 var rig: Skeleton3D
-var wings: Node3D
 var animation: AnimationPlayer
 var effects := Effects.new()
 var warning: Label
@@ -66,22 +68,26 @@ func setup(arena: Node3D,system: Node3D) -> void:
 	shape.radius = .39
 	collision.shape = shape
 	add_child(collision)
-	model = Body.instantiate()
-	add_child(model)
-	model.position.y = -HEIGHT
-	model.scale = Vector3.ONE*SIZE
-	rig = model.find_child("Skeleton3D",true,false) as Skeleton3D
-	wings = model.find_child("Wings",true,false) as Node3D
-	if wings is MeshInstance3D and (OS.has_feature("mobile") or "--mobile-fx" in OS.get_cmdline_user_args()):
-		wings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	animation = model.find_child("AnimationPlayer",true,false) as AnimationPlayer
-	animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	for clip in ["idle","idle_bloom","stalk"]:
-		if animation.has_animation(clip): animation.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	var mobile := OS.has_feature("mobile") or "--mobile-fx" in OS.get_cmdline_user_args()
+	for asset in Bodies:
+		var actor: Node3D = asset.instantiate()
+		add_child(actor)
+		actor.hide()
+		actor.position.y = -HEIGHT
+		actor.scale = Vector3.ONE*SIZE
+		forms.append(actor)
+		rigs.append(actor.find_children("*","Skeleton3D",true,false)[0])
+		var motion := actor.find_child("AnimationPlayer",true,false) as AnimationPlayer
+		motion.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		for clip in ["idle","idle_bloom","stalk"]:
+			if motion.has_animation(clip): motion.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+		players.append(motion)
+		if mobile:
+			for mesh in actor.find_children("*Wing*","MeshInstance3D",true,false):
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	warning = battle._label("",18)
 	warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	battle._at(warning,Vector2(.5,0),Rect2(-225,63,450,35))
-	for side in ["hand_R","hand_L"]: hand_indices.append(rig.find_bone(side))
 	add_child(effects)
 	effects.setup(battle.world)
 	reset_enemy()
@@ -97,8 +103,14 @@ func _animation_tick(dt: float,weight: float) -> void:
 func _idle() -> void:
 	_play("idle" if phase==1 else "idle_bloom")
 
-func _wing(show_wings: bool) -> void:
-	if wings!=null: wings.visible = show_wings
+func _show_form(index: int) -> void:
+	if model!=null: model.hide()
+	model = forms[index]
+	rig = rigs[index]
+	animation = players[index]
+	hand_indices = PackedInt32Array([rig.find_bone("hand_R"),rig.find_bone("hand_L")])
+	model.position.y = -HEIGHT
+	model.show()
 
 func _clear_attack() -> void:
 	attack = ""
@@ -133,9 +145,7 @@ func reset_enemy() -> void:
 	trailing = 0.
 	changing_phase = false
 	title = TITLES[0]
-	model.position.y = -HEIGHT
-	model.show()
-	_wing(false)
+	_show_form(0)
 	_idle()
 	animation.advance(0.)
 
@@ -166,7 +176,7 @@ func _damage(amount: float) -> void:
 		frost = 0.
 		sequence = 0
 		changing_phase = true
-		_wing(true)
+		_show_form(1)
 		_prepare("bloom")
 		effects.sound("rise",focus_point(),1.,-5.)
 		return
