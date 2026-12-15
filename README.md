@@ -8,11 +8,13 @@
 
 ![Мику на перевале](docs/miku.png)
 
-В версии 0.1.3 используется [модель AZRAEL3D](https://sketchfab.com/3d-models/miku-hatsune-vocaloid-rigged-51dc73810b28440b94b04196e7030113) под CC BY 4.0 с движениями [Quaternius](https://quaternius.com/packs/universalanimationlibrary.html) под CC0. Некоммерческая фанатская сборка. Hatsune Miku © Crypton Future Media, INC. www.piapro.net
+В версии 0.1.4 используется [модель AZRAEL3D](https://sketchfab.com/3d-models/miku-hatsune-vocaloid-rigged-51dc73810b28440b94b04196e7030113) под CC BY 4.0 с движениями [Quaternius](https://quaternius.com/packs/universalanimationlibrary.html) под CC0. Некоммерческая фанатская сборка. Hatsune Miku © Crypton Future Media, INC. www.piapro.net
+
+В 0.1.4 у бега и спринта появились отдельные фазы переноса веса, толчка и выноса ноги. При подъёме пятки носок остаётся на опоре. Плечи разворачиваются навстречу тазу, кисти следуют за локтями с задержкой. Исправлен порядок суставов пальцев, изменены наклон при разгоне и движение волос.
 
 ## Прогулка на Android
 
-Установите тестовый APK версии 0.1.3 на Android 7.0 или новее с ARM64 и OpenGL ES 3.0. Игра открывается в альбомной ориентации. При первом запуске дождитесь генерации рельефа и леса.
+Установите тестовый APK версии 0.1.4 на Android 7.0 или новее с ARM64 и OpenGL ES 3.0. Игра открывается в альбомной ориентации. При первом запуске дождитесь генерации рельефа и леса.
 
 * Коснитесь левой половины экрана. Джойстик появится под пальцем.
 * Внутри малого кольца Мику идёт, между кольцами бежит. За внешним кольцом она делает короткий рывок и переходит в спринт. Для остановки отпустите палец.
@@ -39,6 +41,8 @@ ffmpeg -framerate 30 -i /tmp/sprint-%03d.png -c:v libx264 -pix_fmt yuv420p -crf 
 godot --resolution 896x504 --fixed-fps 30 --audio-driver Dummy --script tests/profile.gd
 ffmpeg -framerate 30 -i /tmp/profile-%03d.png -c:v libx264 -pix_fmt yuv420p -crf 16 -movflags +faststart /tmp/Profile.mp4
 ```
+
+Для записи с облётом камеры добавьте `-- --orbit` в конец команды запуска tests/profile.gd. Кадры сохранятся как /tmp/orbit-%03d.png.
 
 ## Сборка
 

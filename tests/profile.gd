@@ -1,8 +1,10 @@
 extends SceneTree
-# Side-on study of the actual controller. Marks on the floor are 1 m apart.
+# Side-on or orbiting study of the actual controller. Marks on the floor are 1 m apart.
 func _initialize() -> void: record.call_deferred()
 
 func record() -> void:
+	var orbit := OS.get_cmdline_user_args().has("--orbit")
+	var prefix := "orbit" if orbit else "profile"
 	var main := Node3D.new()
 	root.add_child(main)
 	var scene := preload("res://scenes/Valley.tscn").instantiate()
@@ -70,9 +72,16 @@ func record() -> void:
 		await process_frame
 		caption.text = names.get(hero.animation.current_animation,"Стойка")
 		cam.position = Vector3(-4.38,1.22,hero.position.z+.02)
-		cam.look_at(Vector3(0,.91,hero.position.z-.08))
+		var target := Vector3(0,.91,hero.position.z-.08)
+		if orbit:
+			var angle := lerpf(.76,-.85,smoothstep(42,128,i))
+			cam.position = target + Vector3(-4.2, .51, 0).rotated(Vector3.UP,-angle)
+		cam.look_at(target)
 		await RenderingServer.frame_post_draw
-		if root.get_texture().get_image().save_png("/tmp/profile-%03d.png"%i)!=OK:
+		if root.get_texture().get_image().save_png("/tmp/%s-%03d.png"%[prefix,i])!=OK:
 			quit(1)
 			return
+	main.queue_free()
+	await process_frame
+	await process_frame
 	quit()

@@ -116,25 +116,48 @@ func check_run(hero: CharacterBody3D,clip: String) -> void:
 		check(false, "missing locomotion bones")
 		return
 	player.play(clip,0)
-	var highest := -INF
-	var lowest := INF
+	var toes := [skeleton.find_bone("toe_L"),skeleton.find_bone("toe_R")]
+	var shoulders := [skeleton.find_bone("upper_arm_L"),skeleton.find_bone("upper_arm_R")]
+	if toes.has(-1) or shoulders.has(-1):
+		check(false, "missing toe or upper arm")
+		return
 	var head_heights: Array[float] = []
+	var hips: Array[float] = []
+	var stride: float = hero.STRIDES[clip] * player.current_animation_length
+	var plant_start := 0.0
+	var slide := 0.0
+	var counter_swing := true
 	var contacts := Vector2i.ZERO
 	for i in 120:
 		player.seek(i * player.current_animation_length / 120.0,true)
-		var y := skeleton.get_bone_global_pose(pelvis).origin.y
-		highest = maxf(highest,y)
-		lowest = minf(lowest,y)
+		hips.append(skeleton.get_bone_global_pose(pelvis).origin.y)
 		head_heights.append(skeleton.get_bone_global_pose(head).origin.y)
 		var difference := skeleton.get_bone_global_pose(left).origin.y - skeleton.get_bone_global_pose(right).origin.y
 		if difference < -.14: contacts.x += 1
 		if difference > .14: contacts.y += 1
+		# Both feet should stay planted through load and the start of heel lift.
+		var side := 0 if i < 60 else 1
+		var tick := i % 60
+		if tick == 0:
+			plant_start = skeleton.get_bone_global_pose(toes[side]).origin.z
+			var near_z := skeleton.get_bone_global_pose(shoulders[side]).origin.z
+			var far_z := skeleton.get_bone_global_pose(shoulders[1-side]).origin.z
+			counter_swing = counter_swing and far_z - near_z > .055
+		if tick <= 28:
+			var toe_z := skeleton.get_bone_global_pose(toes[side]).origin.z
+			slide = maxf(slide,absf(toe_z + stride*tick/120.0 - plant_start))
 	var max_step := 0.0
 	for i in head_heights.size():
 		max_step = maxf(max_step,absf(head_heights[i]-head_heights[i-1]))
-	print(clip," vertical travel in metres, hips ",highest-lowest,", head ",head_heights.max()-head_heights.min(),", max head step ",max_step)
-	check(highest-lowest < .04 and head_heights.max()-head_heights.min() < .04,"limited body bounce")
-	check(max_step < .005, "no abrupt head movement at loop boundary")
+	var travel: float = hips.max()-hips.min()
+	var nod: float = head_heights.max()-head_heights.min()
+	print(clip," vertical travel in metres, hips ",travel,", head ",nod,", max head step ",max_step,", stance slip ",slide)
+	check(travel > .055 and travel < .09 and nod < .10,"bounded weight transfer")
+	for start in [0,60]:
+		check(hips[start]-hips[start+15] > .025 and hips[start+44]-hips[start+15] > .055,"load after contact and rise after push-off")
+	check(max_step < .007, "smooth head movement including the loop boundary")
 	check(contacts.x > 15 and contacts.y > 15, "both legs alternate in the run")
+	check(slide < .012,"toe remains planted within 12 mm at gameplay speed")
+	check(counter_swing,"opposite shoulder leads at contact")
 	player.play("idle",0)
 	player.advance(0)

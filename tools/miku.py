@@ -193,6 +193,10 @@ src = [
     49,
     2,
 ]
+# UAL stores each finger tip first, while the model lists the knuckle first.
+for offset in (2, 21):
+    for start in range(offset, offset + 15, 3):
+        src[start : start + 3] = reversed(src[start : start + 3])
 bind = a.rest[src, :3, 3].copy()
 bind[51] = [0, 1.025, 0.023]
 parents = [u.parent[i] for i in range(52)]
@@ -363,62 +367,160 @@ def smooth(x):
 
 
 def foot_path(stride, high):
-    # Tangents are in metres per cycle. The stance moves backward exactly
-    # at gameplay speed. Separate the lift, tuck and forward reach.
-    end = 0.248 if high else 0.291
-    reach = 0.36 if high else 0.315
-    t = [0, end, end + 0.105, 0.59, 0.78, 0.91, 1]
+    # Keep the ball of the foot moving at ground speed through the heel rise.
+    # After toe-off the heel folds towards the seat, then the knee leads the reach.
+    end = 0.261 if high else 0.305
+    reach = 0.337 if high else 0.301
     z = CubicHermiteSpline(
-        t,
+        [0, end, end + 0.108, 0.555, 0.735, 0.902, 1],
         [
             reach,
             reach - end * stride,
-            -0.635 if high else -0.515,
-            -0.283,
-            0.26,
-            0.501 if high else 0.405,
+            -0.618 if high else -0.589,
+            -0.42 if high else -0.34,
+            0.116,
+            0.49 if high else 0.405,
             reach,
         ],
         [
             -stride,
             -stride,
             0,
-            2.88 if high else 2.4,
-            2.62 if high else 1.94,
+            3.13 if high else 2.45,
+            3.54 if high else 2.81,
             0,
             -stride,
         ],
     )
-    y = CubicHermiteSpline(
-        [0, end, 0.49, 0.665, 0.84, 1],
-        [0, 0, 0.323 if high else 0.235, 0.244 if high else 0.17, 0.096, 0],
-        [0, 0, 0, -0.8, -0.81, 0],
+    lift = CubicHermiteSpline(
+        [0, end, 0.44, 0.561, 0.71, 0.847, 1],
+        [
+            0,
+            0,
+            0.244 if high else 0.134,
+            0.396 if high else 0.288,
+            0.315 if high else 0.223,
+            0.163 if high else 0.12,
+            0,
+        ],
+        [0, 0, 2.15 if high else 1.65, 0, -0.99, -1.26, 0],
     )
-    angle = CubicSpline(
-        [0, 0.075, end, 0.44, 0.60, 0.81, 0.92, 1],
-        [-0.045, 0.038, 0.86, 1.41, 1.04, 0.26, -0.12, -0.045],
-        bc_type="periodic",
+    pitch = CubicHermiteSpline(
+        [0, 0.064, 0.12, end, 0.429, 0.597, 0.798, 0.92, 1],
+        [-0.045, 0, 0.04, 0.94, 1.37, 1.17, 0.357, -0.17, -0.045],
+        [1.32, 0, 1.8, 4.25, 0, -2.41, -6.5, 0, 1.32],
     )
-    return z, y, angle
+    return z, lift, pitch, end
 
 
-def arm(r, side, swing, amount, lean, back, fold, delay=0.0):
-    # Orient from the A-pose. Preserve the CC0 fingers relative to the wrist.
+# One step. The pelvis yields under load before the ribcage dips.
+# Each column is a separate curve with matched tangents across steps.
+load_cycle = CubicSpline(
+    [0, 0.055, 0.125, 0.205, 0.283, 0.371, 0.455, 0.5],
+    # height, spine pitch, chin pitch, shoulder shrug
+    [
+        [0.62, -0.016, -0.026, 0.012],
+        [0.22, 0.002, -0.012, -0.042],
+        [0, 0.038, 0.017, -0.065],
+        [0.254, 0.019, 0.042, 0.015],
+        [0.704, -0.025, 0.009, 0.060],
+        [1, -0.043, -0.023, 0.039],
+        [0.873, -0.029, -0.033, 0.031],
+        [0.62, -0.016, -0.026, 0.012],
+    ],
+    bc_type="periodic",
+)
+
+# Independent elbow drive and forearm follow-through, in world space.
+# Phase zero is contact on the same side, with the elbow trailing.
+pump_cycle = CubicSpline(
+    [0, 0.103, 0.226, 0.35, 0.456, 0.546, 0.671, 0.79, 0.907, 1],
+    # upper pitch, forearm pitch, inward sweep, wrist flexion
+    [
+        [0.96, -0.41, 0.16, 0.05],
+        [0.56, -0.56, 0.10, -0.04],
+        [0.081, -1.13, 0.20, -0.13],
+        [-0.36, -1.929, 0.37, -0.103],
+        [-0.512, -2.262, 0.528, 0.043],
+        [-0.374, -2.296, 0.526, 0.104],
+        [0.014, -1.829, 0.33, 0.15],
+        [0.604, -1.112, 0.18, 0.11],
+        [1.078, -0.561, 0.184, 0.076],
+        [0.96, -0.41, 0.16, 0.05],
+    ],
+    bc_type="periodic",
+)
+
+
+def arm(r, side, upper, lower, sweep=0.26, flex=0.0, flare=0.22):
+    # Orient from the A-pose and relax the grip on the way back.
     offset = 0 if side > 0 else 19
     wrist = offset + 17
-    fingers = r[offset + 2 : wrist].copy()
-    a = rotate("z", side * (-0.818 + 0.07 * swing))
-    upper = lean + back + amount * swing
-    lower = upper - fold + 0.21 * swing + delay
-    r[wrist + 2] = rotate("x", upper) @ a
-    bend = rotate("y", -0.26 * side) @ rotate("x", lower) @ rotate("z", -1.035 * side)
+    r[wrist + 2] = rotate("x", upper) @ rotate("z", side * (flare - 1.063))
+    bend = rotate("y", -sweep * side) @ rotate("x", lower) @ rotate("z", -1.035 * side)
     r[wrist + 1] = bend
-    hand = bend @ rotate("z", -0.106 * side) @ rotate("x", 0.15 * side)
-    r[offset + 2 : wrist] = hand @ r[wrist].T @ fingers
+    hand = (
+        rotate("x", flex) @ bend @ rotate("z", -0.106 * side) @ rotate("x", 0.15 * side)
+    )
+    grip = 0.91 + 0.105 * np.sin(-lower)
     for j in range(offset + 2, offset + 14):
-        bend_angle = (0.20, 0.53, 0.80)[(j - offset - 2) % 3]
-        r[j] = hand @ rotate("z", -side * bend_angle) @ hand.T @ r[j]
+        bend_angle = (2.91, 2.19, 1.024)[(j - offset - 2) % 3]
+        r[j] = hand @ rotate("z", -side * bend_angle * grip)
+    for j, curl in enumerate((0.92, 0.59, 0.19), offset + 14):
+        r[j] = hand @ rotate("y", side * curl) @ rotate("z", -0.16 * side)
     r[wrist] = hand
+
+
+def run_pose(r, f, high, launch):
+    t = f * 2 * np.pi
+    rise, dip, nod, shrug = load_cycle(f % 0.5)
+    drive = np.cos(t + 0.57)
+    weight = np.cos(t - 0.83)
+    lean = (0.69 if launch else 0.386 if high else 0.235) + dip
+    twist = (0.322 if high else 0.257) * np.cos(t + 0.271)
+    roll = 0.082 * np.sin(t + 0.357)
+    hip = [
+        0.029 * weight,
+        (0.852 if launch else 0.886 if high else 0.913)
+        + (0.078 if high else 0.069) * rise,
+        0.03 - 0.009 * np.sin(2 * t + 0.43),
+    ]
+    r[51] = (
+        rotate("y", -drive * 0.18)
+        @ rotate("z", 0.065 * weight)
+        @ rotate("x", lean * 0.36)
+    )
+    for i, portion in [(42, 0.41), (41, 0.83), (40, 1.10)]:
+        r[i] = (
+            rotate("z", roll * portion)
+            @ rotate("x", lean * portion)
+            @ rotate("y", twist * portion)
+        )
+    r[1] = (
+        rotate("z", roll * 0.65) @ rotate("x", lean * 0.81) @ rotate("y", twist * 0.50)
+    )
+    r[0] = (
+        rotate("z", roll * 0.34)
+        @ rotate("x", lean * 0.235 + nod)
+        @ rotate("y", twist * 0.13)
+    )
+    for side, j in [(1, 20), (-1, 39)]:
+        phase = (f + (0 if side > 0 else 0.5)) % 1.0
+        upper, lower, sweep, flex = pump_cycle(phase)
+        back = np.cos(phase * 2 * np.pi + 0.4)
+        r[j] = (
+            r[40]
+            @ rotate("y", 0.103 * back * side)
+            @ rotate("z", side * (shrug - 0.08 * back))
+        )
+        if launch:
+            upper = upper * 0.81 + 0.65
+            lower = lower * 0.87 + 0.53
+        elif high:
+            upper = upper * 1.13 + 0.033
+            lower = lower * 1.098 + 0.113
+        arm(r, side, upper, lower, sweep, flex, 0.258 + 0.11 * back)
+    return hip
 
 
 def motion(label, name, duration, N):
@@ -439,7 +541,7 @@ def motion(label, name, duration, N):
     braking = label.startswith("brake")
     advancing = high or jog
     stride = 3.276 if high else 2.34
-    path_z, lift, pitch = foot_path(stride, high)
+    path_z, lift, pitch, toe_off = foot_path(stride, high)
     errors = []
     for k, r in enumerate(poses):
         f = k / N if not braking else k / (N - 1)
@@ -452,38 +554,7 @@ def motion(label, name, duration, N):
             "launch": 1.06,
         }.get(label, 0)
         if advancing:
-            # Weight falls onto the supporting leg, then rises before toe-off.
-            wave = np.cos(t + 0.29)
-            bob = -np.cos(2 * t - 1.23)
-            lean = (1.0 if launch else 0.485 if high else 0.204) + 0.018 * bob
-            yaw = wave * (0.22 if high else 0.147)
-            roll = np.sin(t - 0.16) * 0.048
-            hips[k] = [
-                0.02 * np.sin(t + 0.72),
-                (0.838 if launch else 0.918 if high else 0.958) + 0.014 * bob,
-                0.032,
-            ]
-            r[51] = rotate("y", -0.65 * yaw) @ rotate("x", lean * 0.35)
-            for i, portion in [(42, 0.52), (41, 0.87), (40, 1.14)]:
-                r[i] = (
-                    rotate("z", roll * portion)
-                    @ rotate("x", lean * portion)
-                    @ rotate("y", yaw * portion)
-                )
-            r[0] = rotate("x", lean * 0.32) @ rotate("y", yaw * 0.24)
-            r[1] = rotate("x", lean * 0.86) @ rotate("y", yaw * 0.53)
-            for side, j in [(1, 20), (-1, 39)]:
-                r[j] = r[40]
-                arm(
-                    r,
-                    side,
-                    side * wave,
-                    0.44 if launch else 0.695 if high else 0.56,
-                    lean,
-                    0.36 if launch else 0.025,
-                    0.89 if launch else 1.308 if high else 1.17,
-                    side * 0.22 * np.sin(t),
-                )
+            hips[k] = run_pose(r, f, high, launch)
         elif braking:
             # Two mirrored plant poses. The trailing foot steps in under the body.
             forward = 1 if label == "brake_l" else -1
@@ -500,14 +571,13 @@ def motion(label, name, duration, N):
                 r[j] = rotate("x", lean) @ rotate("y", forward * 0.105 * (1 - settle))
             r[0] = rotate("x", lean * 0.35)
             for side in [1, -1]:
+                swing = side * forward
+                upper = lean + 0.145 + swing * 0.53 * (1 - settle)
                 arm(
                     r,
                     side,
-                    side * forward,
-                    0.53 * (1 - settle),
-                    lean,
-                    0.145,
-                    0.86 - 0.62 * settle,
+                    upper,
+                    upper - 0.86 + 0.62 * settle + 0.21 * swing * (1 - settle),
                 )
         else:
             hips[k, 1] = (
@@ -520,11 +590,17 @@ def motion(label, name, duration, N):
                     r[foot] = r[foot - 1] = rotate("y", side * 0.17)
         for sign, start in [(-1, 52), (1, 56)]:
             for j in range(4):
-                flutter = 0.075 * np.sin(t - 0.7 * j) + 0.135 * np.cos(2 * t - 0.98 * j)
+                # Each tie follows its own shoulder. The wave travels down the strands.
+                delay = 0.61 * j + sign * 0.13
+                flutter = (
+                    0.075 * np.sin(t - delay)
+                    + (0.08 + 0.033 * j) * np.cos(2 * t - 1.4 * delay)
+                    + 0.046 * sign * np.cos(t - 0.41 * j)
+                )
                 lag = [0.64, 1.06, 1.16, 0.94][j] * wind
                 spread = sign * (
                     0.127
-                    + 0.18 * wind
+                    + 0.205 * wind
                     + (0.02 + 0.046 * wind) * np.sin(2 * t - 0.65 * j)
                 )
                 r[start + j] = rotate(
@@ -538,12 +614,16 @@ def motion(label, name, duration, N):
             if advancing or braking:
                 if advancing:
                     angle = pitch(phase)
-                    r[foot] = rotate("y", side * 0.065) @ rotate("x", angle)
-                    r[foot - 1] = rotate(
-                        "x", angle * (1 - 0.84 * smooth((0.37 - phase) / 0.1))
+                    heading = rotate("y", side * 0.065)
+                    r[foot] = heading @ rotate("x", angle)
+                    unroll = smooth((phase - toe_off) / 0.16) * smooth(
+                        (1 - phase) / 0.116
                     )
-                    goal[0] = side * (0.053 + 0.038 * np.sin(phase * np.pi) ** 2)
-                    goal[2] = path_z(phase)
+                    r[foot - 1] = heading @ rotate("x", angle * unroll)
+                    ankle = bind[foot - 1] - bind[foot]
+                    pivot = (heading - r[foot]) @ ankle
+                    goal[0] = side * (0.055 + 0.043 * np.sin(phase * np.pi) ** 2)
+                    goal[2] = path_z(phase) + pivot[2] * (1 - unroll)
                     height = lift(phase)
                 else:
                     lead = side == forward
