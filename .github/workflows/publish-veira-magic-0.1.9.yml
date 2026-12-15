@@ -1,0 +1,24 @@
+name: Publish Veira Magic 0.1.9
+on:
+  push:
+    branches: [staging/veira-magic-0.1.9]
+    paths: ['release-parts/**']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Fetch and verify the signed Android build
+        shell: bash
+        run: |
+          git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" "$RUNNER_TEMP/veira-apk"
+          cat "$RUNNER_TEMP"/veira-apk/release-parts/part-* > Veira-Magic-0.1.9.apk
+          sha256sum -c "$RUNNER_TEMP/veira-apk/release-parts/SHA256SUMS"
+      - name: Publish the verified APK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create veira-magic-v0.1.9 --repo "$GITHUB_REPOSITORY" --target 5ed970ba50fcb25c47142fa6b8e4e4f69dd81336 --title "Veira Magic 0.1.9 · Новый каст" --latest=false --notes "Переработанные анимации каста и эффекты заклинаний, уменьшенные волки. Тестовая сборка Android 7+, ARM64. Устанавливается отдельно как Veira Magic Preview." Veira-Magic-0.1.9.apk
