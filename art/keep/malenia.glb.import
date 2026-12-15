@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://d3hvekkgi3t4k"
-path="res://.godot/imported/morana.glb-2da47c79ba297ddf7bcd94beda937f04.scn"
+uid="uid://dfpbva5jbt7a8"
+path="res://.godot/imported/malenia.glb-76cd17572f1eb06886f02624117b6d39.scn"
 
 [deps]
 
-source_file="res://art/keep/morana.glb"
-dest_files=["res://.godot/imported/morana.glb-2da47c79ba297ddf7bcd94beda937f04.scn"]
+source_file="res://art/keep/malenia.glb"
+dest_files=["res://.godot/imported/malenia.glb-76cd17572f1eb06886f02624117b6d39.scn"]
 
 [params]
 

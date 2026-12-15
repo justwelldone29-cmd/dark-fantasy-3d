@@ -45,8 +45,8 @@ func _ready() -> void:
 	magic = Magic.new()
 	magic.name = "Magic"
 	add_child(magic)
-	guardian = preload("res://scripts/Morana.gd").new()
-	guardian.name = "Morana"
+	guardian = preload("res://scripts/Malenia.gd").new()
+	guardian.name = "Malenia"
 	magic.add_child(guardian)
 	guardian.setup(court,magic)
 	if DisplayServer.get_name() == "headless" or OS.get_cmdline_args().has("Dummy"): return

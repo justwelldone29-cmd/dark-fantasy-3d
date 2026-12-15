@@ -71,12 +71,16 @@ faxcorp, Electricity Game Sound Pack. Оба набора CC0, звуки пер
 https://opengameart.org/content/electricity-sound-effects-0
 https://opengameart.org/content/electricity-game-sound-pack
 
-Морена, ведьма затмения • 0.1.12
-Old Lady — CDmir (2016), CC0 1.0
+Маления • Вейра 0.1.13
+Основа лица, кисти и скелета: Old Lady — CDmir (2016), CC0 1.0.
 https://opengameart.org/content/old-lady
 https://opengameart.org/sites/default/files/oldlady-v2.blend
+Новые доспехи, маска, волосы, плащ, крылья, текстуры и восемь анимаций
+в art/keep/malenia.glb; исходные данные и генератор в tools/Veira-Malenia-editable-CC0.tar.gz.
+Авторские эффекты (scripts/MaleniaFx.gd, shaders/duel_*) и шесть звуков
+(art/keep/malenia_*.ogg, генератор tools/malenia_audio.py) также CC0 1.0:
 https://creativecommons.org/publicdomain/zero/1.0/
-Модель, основа скелета, карты цвета, нормалей и блеска. В версии для Вейры
-карта блеска преобразована в шероховатость, текстуры уменьшены.
-Новые шляпа, мантия, украшения, привязки и шесть анимаций для боя.
-Адаптированный art/keep/morana.glb также распространяется по CC0 1.0.
+Маления и Elden Ring принадлежат правообладателям; это фанатская интерпретация.
+Визуальный референс: официальная фигурка Bandai Namco.
+https://store.bandainamcoent.eu/es/elden-ring-malenia-vinyl-figurine/
+Исходные ассеты, кадры, текстуры, анимации, музыка и звуки Elden Ring не включены.

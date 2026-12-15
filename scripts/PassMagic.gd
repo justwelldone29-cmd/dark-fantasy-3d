@@ -67,6 +67,9 @@ var menu: PanelContainer
 var revive_button: Button
 var veil: ColorRect
 var hint: Label
+var fps_counter: Label
+var fps_toggle: CheckButton
+var fps_delay := 0.0
 var head_bone: Skeleton3D
 var hand_index := -1
 var pose: SkeletonModifier3D
@@ -141,6 +144,11 @@ func handle_input(e: InputEvent) -> bool:
 		if e.pressed and e.keycode == KEY_R and dead: respawn(); return true
 		if e.pressed and e.keycode >= KEY_0 and e.keycode <= KEY_9:
 			_choose((int(e.keycode)-KEY_0+9)%10); return true
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.device == InputEvent.DEVICE_ID_EMULATION:
+		# The FPS option handles direct touch, so don't also toggle on its emulated mouse event.
+		if menu_open and fps_toggle.get_global_rect().has_point(e.position):
+			get_viewport().set_input_as_handled()
+			return true
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.device != InputEvent.DEVICE_ID_EMULATION:
 		if mouse_cast and not e.pressed:
 			mouse_cast = false
@@ -158,6 +166,10 @@ func handle_input(e: InputEvent) -> bool:
 	if e is InputEventScreenTouch:
 		var id: int = e.index
 		if e.pressed and not e.canceled:
+			if menu_open and fps_toggle.get_global_rect().has_point(e.position):
+				ui_fingers[id] = 3
+				get_viewport().set_input_as_handled()
+				return true
 			if dead or menu_open:
 				# GUI dispatch remains enabled for the spell list and the respawn button.
 				ui_fingers[id] = 0
@@ -172,6 +184,10 @@ func handle_input(e: InputEvent) -> bool:
 				_set_cast(true)
 				return true
 		elif ui_fingers.has(id):
+			if ui_fingers[id]==3:
+				if not e.canceled and menu_open and fps_toggle.get_global_rect().has_point(e.position):
+					fps_toggle.button_pressed = not fps_toggle.button_pressed
+				get_viewport().set_input_as_handled()
 			if id == touch_cast:
 				touch_cast = -1
 				_set_cast(false)
@@ -507,6 +523,32 @@ func respawn() -> void:
 	picker.show()
 	_update_ui()
 
+func _process(dt: float) -> void:
+	if not is_instance_valid(fps_counter) or not fps_counter.visible: return
+	fps_delay -= dt
+	if fps_delay>0.: return
+	fps_delay = .33
+	var value := "%d FPS" % Engine.get_frames_per_second()
+	if value!=fps_counter.text: fps_counter.text = value
+
+func _fps_safe_inset() -> void:
+	if not OS.has_feature("mobile"): return
+	# Android's display safe area is in pixels, while the stretched HUD is not.
+	var win := Vector2(DisplayServer.window_get_size())
+	var safe := DisplayServer.get_display_safe_area()
+	if win.x<=0. or win.y<=0. or not safe.has_area(): return
+	var content_scale := hud.size/win
+	var right := maxf(0.,win.x-safe.end.x)*content_scale.x
+	var top := maxf(0.,safe.position.y)*content_scale.y
+	fps_counter.offset_left = -103.-right
+	fps_counter.offset_right = -24.-right
+	fps_counter.offset_top = 16.+top
+	fps_counter.offset_bottom = 38.+top
+
+func _set_fps_visible(state: bool) -> void:
+	fps_counter.visible = state
+	fps_delay = 0.
+
 func _physics_process(dt: float) -> void:
 	if not dead and not menu_open:
 		cooldown = maxf(0,cooldown-dt)
@@ -612,6 +654,12 @@ func _build_ui() -> void:
 	picker = _button("Flames   ▾")
 	_at(picker,Vector2.ONE,Rect2(-364,-93,199,53))
 	picker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fps_counter = _label("FPS",15)
+	fps_counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	fps_counter.add_theme_color_override("font_color",Color(.79,.81,.76,.93))
+	_at(fps_counter,Vector2(1.,0.),Rect2(-103,16,79,22))
+	hud.resized.connect(_fps_safe_inset)
+	_fps_safe_inset()
 	hint = _label("",17)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_at(hint,Vector2(.5,1),Rect2(-200,-43,400,32))
@@ -634,8 +682,17 @@ func _build_ui() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation",8)
 	pad.add_child(column)
+	var heading := HBoxContainer.new()
+	column.add_child(heading)
 	var caption := _label("РАЗРУШЕНИЕ   /   ВЫБОР ЗАКЛИНАНИЯ",20)
-	column.add_child(caption)
+	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.add_child(caption)
+	fps_toggle = CheckButton.new()
+	fps_toggle.text = "FPS"
+	fps_toggle.focus_mode = Control.FOCUS_NONE
+	fps_toggle.button_pressed = true
+	fps_toggle.toggled.connect(_set_fps_visible)
+	heading.add_child(fps_toggle)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation",15)
