@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<defs><radialGradient id="stone"><stop stop-color="#335159"/><stop offset="1" stop-color="#10191f"/></radialGradient><linearGradient id="gold" x2="0.4" y2="1"><stop stop-color="#fff3c8"/><stop offset="1" stop-color="#a37747"/></linearGradient></defs>
+<path fill="url(#stone)" d="M0 0H256V256H0Z"/>
+<g fill="none" stroke="url(#gold)" stroke-width="4"><circle cx="128" cy="128" r="104"/><path d="M128 10L230 128 128 246 26 128Z"/></g>
+<path fill="url(#gold)" d="M38 81L90 99 77 103 128 185 178 103 163 99 218 81 128 223ZM128 35L177 122 128 74 78 122Z"/>
+<path fill="#f3e8c2" d="M128 92L137 123 128 158 119 123Z"/></svg>

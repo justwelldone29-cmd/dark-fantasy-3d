@@ -1,16 +1,28 @@
-Долина Вейры
-Kay Lousberg — Adventurers Character Pack, Medieval Hexagon Pack, Dungeon Remastered
-CC0 • https://github.com/KayKit-Game-Assets • изменены масштаб и оттенки.
-Fox — PixelMannen (CC0), анимации и риг tomkranis (CC BY 4.0),
-конвертация AsoboStudio и scurest (CC BY 4.0). Изменён масштаб.
-https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox
+VEIRA • Перевал Седых Скал
+
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+Paladin — DJMaesen (bumstrum)
+https://sketchfab.com/3d-models/paladin-4f1c320f2cec49dc9bf38c6aad2d8ea9
+Оригинальный риг и материалы. Изменены масштаб и видимость деталей экипировки.
+Ретаргетинг движений KayKit (Kay Lousberg, CC0) из репозитория
+https://github.com/Rico-Rodriguez/ashen-oath/tree/bc7ddc1c7a6b268431577199b64ef8d6e90c5f0e/assets/models/heroes/paladin
+https://kaylousberg.itch.io/kaykit-adventurers
+Pine Trees Pack — LOLIPOP. Использован только атлас хвои Clusters_Mat_baseColor
+на новых процедурных деревьях. Исходный атлас из ранее загруженного комплекта.
+https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2
+
+CC0 — https://creativecommons.org/publicdomain/zero/1.0/
+Poly Haven https://polyhaven.com
+Snow 02 — https://polyhaven.com/a/snow_02
+https://github.com/fremorie/cozy-cabin/tree/caac1060646c5399dd0307dae06f491d2159224d/static/textures/floor/snow
+Bark Brown 02, Forrest Ground 01 — https://github.com/OmniTender-Systems/game-visual-assets/tree/main/vendor/polyhaven
+Rock058 — https://ambientcg.com/view?id=Rock058
+Hilly Terrain 01 (Pure Sky) — https://polyhaven.com/a/hilly_terrain_01_puresky
+https://github.com/spimort/TerraBrush/tree/main/demo/Assets/hdri
+Modular Fort 01 (Rico Cilliers), Boulder 01, Tree Stump 01, Grass Medium 01,
+Shrub 03, Wooden Lantern 01. Модели Poly Haven в формате glTF, ARM-карты в PNG.
+https://github.com/theraimzhanov/iron_lance/tree/f40db1a6af0607e2d7d36c4ae543869fb6710276/assets/props
+
 Alegreya © The Alegreya Project Authors, SIL OFL 1.1 • art/fonts/OFL.txt
 https://github.com/google/fonts/tree/main/ofl/alegreya
-Skeletons Character Pack — Kay Lousberg, CC0.
-Nature Kit — Kenney (CC0), https://kenney.nl/assets/nature-kit
-GLB: https://github.com/Hidencod/tge-assets/tree/main/packs/nature-kit
-Forrest Ground 01 — Poly Haven (CC0), https://polyhaven.com/a/forrest_ground_01
-Rock058 — ambientCG (CC0), https://ambientcg.com/view?id=Rock058
-https://creativecommons.org/licenses/by/4.0/
-https://creativecommons.org/publicdomain/zero/1.0/
-Музыка и звуки — оригинальная запись синтезатора для «Вейры».
+Музыка — оригинальная синтезированная композиция для проекта.

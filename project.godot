@@ -1,10 +1,9 @@
 config_version=5
 [application]
 config/name="Veira"
+config/icon="res://art/crest.svg"
 run/main_scene="res://scenes/Valley.tscn"
 config/features=PackedStringArray("4.5","GL Compatibility")
-[autoload]
-GameState="*res://scripts/Chronicle.gd"
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720
