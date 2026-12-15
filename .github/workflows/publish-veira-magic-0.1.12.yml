@@ -1,0 +1,26 @@
+name: Publish Veira Magic 0.1.12
+on:
+  push:
+    branches: [staging/veira-magic-0.1.12]
+    paths: ['release-parts/**']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Fetch and verify the signed Android build
+        shell: bash
+        run: |
+          git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" "$RUNNER_TEMP/veira-apk"
+          cat "$RUNNER_TEMP"/veira-apk/release-parts/part-* > Veira-Magic-0.1.12.apk
+          sha256sum -c "$RUNNER_TEMP/veira-apk/release-parts/SHA256SUMS"
+      - name: Publish the verified APK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source_commit=$(cat "$RUNNER_TEMP/veira-apk/release-parts/SOURCE_COMMIT")
+          [[ "$source_commit" =~ ^[0-9a-f]{40}$ ]]
+          gh release create veira-magic-v0.1.12 --repo "$GITHUB_REPOSITORY" --target "$source_commit" --title "Veira Magic 0.1.12 · Ведьма в замке" --latest=false --notes-file "$RUNNER_TEMP/veira-apk/release-parts/RELEASE_NOTES.md" Veira-Magic-0.1.12.apk
