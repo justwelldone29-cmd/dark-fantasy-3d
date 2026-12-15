@@ -91,7 +91,7 @@ out = dict(
         copyright="Miku Hatsune - VOCALOID - RIGGED by AZRAEL3D, CC BY 4.0. Hatsune Miku (c) Crypton Future Media. Motion by Quaternius, CC0. See CREDITS.txt.",
     ),
     scene=0,
-    scenes=[dict(nodes=[51, 60])],
+    scenes=[dict(nodes=[51])],
     nodes=[],
     bufferViews=[],
     accessors=[],
@@ -199,6 +199,8 @@ for offset in (2, 21):
         src[start : start + 3] = reversed(src[start : start + 3])
 bind = a.rest[src, :3, 3].copy()
 bind[51] = [0, 1.025, 0.023]
+# Put the hinge through the centre of the stocking instead of the front seam.
+bind[[45, 49], 1:] = [0.54, 0.006]
 parents = [u.parent[i] for i in range(52)]
 parents[51] = -1
 names = [n.replace("DEF-", "").replace(".", "_") for n in u.names[:52]]
@@ -216,6 +218,14 @@ for side in [-1, 1]:
                 ],
             ]
         )
+# Two auxiliary skin joints keep a rounded knee during deep flexion.
+knees = [(45, 60), (49, 61)]
+for shin, helper in knees:
+    parents.append(shin + 1)
+    names.append("Kneecap_" + names[shin][-1])
+    bind = np.vstack([bind, bind[shin]])
+joint_count = len(bind)
+out["scenes"][0]["nodes"].append(joint_count)
 for i, parent in enumerate(parents):
     node = dict(
         name=names[i],
@@ -225,9 +235,11 @@ for i, parent in enumerate(parents):
     if kids:
         node["children"] = kids
     out["nodes"].append(node)
-inv = np.tile(np.eye(4), (60, 1, 1))
+inv = np.tile(np.eye(4), (joint_count, 1, 1))
 inv[:, 3, :3] = -bind
-out["skins"] = [dict(joints=list(range(60)), skeleton=51, inverseBindMatrices=acc(inv))]
+out["skins"] = [
+    dict(joints=list(range(joint_count)), skeleton=51, inverseBindMatrices=acc(inv))
+]
 out["nodes"].append(dict(name="Miku", mesh=0, skin=0))
 rename = {j: i for i, j in enumerate(src)}
 rename.update({180: 46, 181: 50, 176: 45, 178: 49, 182: 19, 183: 38, 184: 18, 186: 37})
@@ -252,7 +264,7 @@ for n in a.nodes:
         if m == 4:
             continue
         v = a.arr(at["POSITION"]).copy()
-        weights = np.zeros((len(v), 60))
+        weights = np.zeros((len(v), joint_count))
         if m in [15, 16]:
             # Four smoothly blended bones along each formerly rigid ponytail.
             segment = np.clip((1.62 - v[:, 1]) / 0.27, 0, 3)
@@ -284,14 +296,27 @@ for n in a.nodes:
                 weights[arm] = 0
                 weights[arm, 18 + offset] = blend
                 weights[arm, 19 + offset] = 1 - blend
+        if m == 13:
+            for shin, helper in knees:
+                mask = (v[:, 0] * bind[shin, 0] > 0) & (
+                    abs(v[:, 1] - bind[shin, 1]) < 0.135
+                )
+                offset = v[mask] - bind[shin]
+                # Spread the bend over the front, keep the back crease short.
+                length = np.clip(0.064 + offset[:, 2] * 0.49, 0.039, 0.096)
+                factor = np.clip(offset[:, 1] / length, -1, 1)
+                weights[mask] = 0
+                weights[mask, shin + 1] = np.maximum(0, factor)
+                weights[mask, shin] = np.maximum(0, -factor)
+                weights[mask, helper] = 1 - abs(factor)
         if m == 14:
             # Follow the advancing leg around the front while keeping the waist fixed.
             hem = np.clip((1.03 - v[:, 1]) / 0.117, 0, 1)
-            wleft = np.clip(v[:, 0] / 0.132 + 0.5, 0, 1)
+            wleft = np.clip(v[:, 0] / 0.17 + 0.5, 0, 1)
             weights[:] = 0
             v[:, 0] *= 1 + 0.095 * hem
             v[:, 2] *= 1 + 0.20 * hem
-            v[:, 1] -= 0.033 * hem
+            v[:, 1] -= 0.057 * hem
             weights[:, 51] = 1 - hem
             weights[:, 46] = hem * wleft
             weights[:, 50] = hem * (1 - wleft)
@@ -366,90 +391,117 @@ def smooth(x):
     return s * s * (3 - 2 * s)
 
 
+def cycle(rows):
+    # One row per source frame at 30 fps. Interpolate through the wrap.
+    return CubicSpline(
+        np.linspace(0, 1, len(rows) + 1), [*rows, rows[0]], bc_type="periodic"
+    )
+
+
+# Frames 0..7 from contact to flight. Pelvis height, ribcage pitch,
+# head pitch. The head responds one beat later than the ribs.
+step = cycle(
+    [
+        [0.967, 0.560, 0.125],
+        [0.913, 0.53, 0.108],
+        [0.873, 0.532, 0.161],
+        [0.889, 0.56, 0.196],
+        [0.931, 0.568, 0.181],
+        [0.968, 0.60, 0.142],
+        [0.977, 0.59, 0.124],
+        [0.968, 0.562, 0.111],
+    ]
+)
+
+
+def mirrored(rows):
+    # The next step is a reflection in the sagittal plane.
+    return cycle([*rows, *(-np.asarray(rows))])
+
+
+# Pelvis X, hip yaw, chest yaw, bank and turn of the head.
+turn = mirrored(
+    [
+        [0.015, -0.14, 0.49, 0.006, 0.10],
+        [0.02, -0.08, 0.341, -0.02, 0.112],
+        [0.024, 0.001, 0.076, -0.049, 0.095],
+        [0.022, 0.097, -0.196, -0.072, 0.053],
+        [0.014, 0.175, -0.39, -0.069, 0.029],
+        [0.002, 0.203, -0.51, -0.05, -0.015],
+        [-0.006, 0.195, -0.569, -0.021, -0.078],
+        [-0.01, 0.172, -0.553, -0.008, -0.103],
+    ]
+)
+
+
 def foot_path(stride, high):
-    # Keep the ball of the foot moving at ground speed through the heel rise.
-    # After toe-off the heel folds towards the seat, then the knee leads the reach.
-    end = 0.249 if high else 0.305
-    reach = 0.318 if high else 0.285
-    # Recover the heel early so the shin can unfold over a longer arc.
+    # First four intervals roll from heel to toe at actual ground speed.
+    reach = 0.296 if high else 0.24
+    end = 0.25
     z = CubicHermiteSpline(
-        [0, end, end + 0.107, 0.53, 0.69, 0.889, 1],
+        [0, end, 0.372, 0.485, 0.595, 0.707, 0.816, 0.93, 1],
         [
             reach,
             reach - end * stride,
-            -0.602 if high else -0.587,
-            -0.397 if high else -0.323,
-            0.07,
-            0.436 if high else 0.366,
+            -0.636 if high else -0.52,
+            -0.588 if high else -0.50,
+            -0.442,
+            -0.194,
+            0.094,
+            0.36 if high else 0.316,
             reach,
         ],
-        [
-            -stride,
-            -stride,
-            0,
-            2.72 if high else 2.28,
-            3.05 if high else 2.35,
-            0,
-            -stride,
-        ],
+        [-stride, -stride, 0, 1.10, 1.88, 2.4, 2.9, 0, -stride],
     )
     lift = CubicHermiteSpline(
-        [0, end, 0.435, 0.548, 0.68, 0.817, 0.946, 1],
-        [
-            0,
-            0,
-            0.258 if high else 0.158,
-            0.372 if high else 0.285,
-            0.27 if high else 0.196,
-            0.135 if high else 0.102,
-            0.048 if high else 0.039,
-            0,
-        ],
-        [0, 0, 1.91 if high else 1.69, 0, -1.21, -0.71, -0.81, 0],
+        [0, end, 0.326, 0.434, 0.562, 0.636, 0.715, 0.811, 0.924, 1],
+        [0, 0, 0.065, 0.365, 0.642, 0.596, 0.442, 0.203, 0.052, 0],
+        [0, 0, 1.57, 2.62, 0, -0.85, -1.89, -1.69, -1.32, 0],
     )
-    pitch = CubicHermiteSpline(
-        [0, 0.069, 0.129, end, 0.432, 0.571, 0.755, 0.915, 1],
-        [-0.028, 0, 0.047, 0.877, 1.31, 1.142, 0.44, -0.092, -0.028],
-        [0.72, 0, 1.6, 4.13, 0, -2.55, -4.93, 0, 0.72],
+    pitch = cycle(
+        [
+            -0.04,
+            0,
+            0.01,
+            0.183,
+            0.638,
+            1.126,
+            1.51,
+            1.91,
+            1.94,
+            1.805,
+            1.625,
+            1.406,
+            1.28,
+            1.0,
+            0.528,
+            0.065,
+        ]
     )
     return z, lift, pitch, end
 
 
-# One step. The pelvis yields under load before the ribcage dips.
-# Each column is a separate curve with matched tangents across steps.
-load_cycle = CubicSpline(
-    [0, 0.055, 0.125, 0.205, 0.283, 0.371, 0.455, 0.5],
-    # height, spine pitch, chin pitch, shoulder shrug
+# Absolute arm angles in radians. Fitted from the paired near and far
+# silhouettes of the same arm, with smoothness and elbow bend constraints.
+pump = cycle(
     [
-        [0.62, -0.016, -0.026, 0.012],
-        [0.22, 0.002, -0.012, -0.042],
-        [0, 0.038, 0.017, -0.065],
-        [0.254, 0.019, 0.042, 0.015],
-        [0.704, -0.025, 0.009, 0.060],
-        [1, -0.043, -0.023, 0.039],
-        [0.873, -0.029, -0.033, 0.031],
-        [0.62, -0.016, -0.026, 0.012],
-    ],
-    bc_type="periodic",
-)
-
-# The forearm hinges relative to the upper arm. Peak flexion trails
-# the forward swing, then the hand opens out on the backswing.
-pump_cycle = CubicSpline(
-    [0, 0.12, 0.25, 0.39, 0.495, 0.63, 0.75, 0.893, 1],
-    # upper pitch, elbow bend, inward sweep, wrist flexion
-    [
-        [0.846, 1.38, 0.15, 0.035],
-        [0.41, 1.377, 0.118, 0.005],
-        [-0.043, 1.486, 0.19, -0.053],
-        [-0.352, 1.622, 0.38, -0.045],
-        [-0.383, 1.711, 0.411, 0.01],
-        [-0.122, 1.696, 0.319, 0.066],
-        [0.393, 1.568, 0.164, 0.077],
-        [0.918, 1.384, 0.165, 0.058],
-        [0.846, 1.38, 0.15, 0.035],
-    ],
-    bc_type="periodic",
+        [1.2641, -0.7587, -0.9658, 0.163],
+        [1.2661, -0.8192, -0.6901, 0.1582],
+        [1.145, -1.0243, -0.3809, 0.2153],
+        [0.781, -1.3629, -0.089, 0.3214],
+        [0.3074, -1.7093, 0.1709, 0.4194],
+        [-0.024, -1.9013, 0.3667, 0.4789],
+        [-0.1399, -1.9251, 0.5259, 0.4922],
+        [-0.0933, -1.7964, 0.5727, 0.4792],
+        [0.1196, -1.3988, 0.491, 0.4483],
+        [0.4432, -0.9594, 0.2049, 0.4559],
+        [0.8171, -0.6255, -0.3997, 0.5035],
+        [1.1194, -0.5853, -1.0293, 0.5186],
+        [1.2494, -0.6496, -1.3178, 0.4336],
+        [1.2649, -0.7125, -1.3759, 0.3177],
+        [1.2701, -0.7499, -1.3049, 0.2247],
+        [1.2818, -0.7914, -1.1437, 0.1785],
+    ]
 )
 
 
@@ -474,68 +526,33 @@ def arm(r, side, upper, lower, sweep=0.26, flex=0.0, flare=0.22):
 
 def run_pose(r, f, high, launch):
     t = f * 2 * np.pi
-    rise, dip, nod, shrug = load_cycle(f % 0.5)
-    drive = np.cos(t + 0.57)
-    weight = np.cos(t - 0.83)
-    lean = (0.522 if launch else 0.325 if high else 0.195) + dip
-    twist = (0.375 if high else 0.325) * np.cos(t + 0.271)
-    roll = -0.056 * np.cos(t + 0.27)
-    hip = [
-        0.017 * weight,
-        (0.873 if launch else 0.90 if high else 0.92)
-        + (0.078 if high else 0.069) * rise,
-        0.03 - 0.009 * np.sin(2 * t + 0.43),
-    ]
-    r[51] = (
-        rotate("y", -drive * 0.18)
-        @ rotate("z", 0.038 * weight)
-        @ rotate("x", lean * 0.36)
-    )
-    for i, portion in [(42, 0.41), (41, 0.83), (40, 1.10)]:
+    y, lean, nod = step(f % 0.5 * 2)
+    shift, pelvis, twist, roll, gaze = turn(f)
+    lean += 0.124 if launch else 0.034 if high else -0.015
+    hip = [shift, y - (0.042 if launch else 0), 0.019]
+    r[51] = rotate("y", pelvis) @ rotate("z", shift * 1.75) @ rotate("x", lean * 0.49)
+    for i, portion in [(42, 0.72), (41, 0.96), (40, 1.08)]:
         r[i] = (
             rotate("z", roll * portion)
             @ rotate("x", lean * portion)
             @ rotate("y", twist * portion)
         )
     r[1] = (
-        rotate("z", roll * 0.65) @ rotate("x", lean * 0.81) @ rotate("y", twist * 0.50)
+        rotate("z", roll * 0.41) @ rotate("x", lean * 0.79) @ rotate("y", twist * 0.42)
     )
-    r[0] = (
-        rotate("z", roll * 0.34)
-        @ rotate("x", lean * 0.235 + nod)
-        @ rotate("y", twist * 0.13)
-    )
+    r[0] = rotate("z", 0.034 * np.sin(t + 0.50)) @ rotate("x", nod) @ rotate("y", gaze)
     for side, j in [(1, 20), (-1, 39)]:
         phase = (f + (0 if side > 0 else 0.5)) % 1.0
-        upper, bend, sweep, flex = pump_cycle(phase)
-        # The collarbone leads the elbow. Lift the advancing shoulder
-        # in world space so forward torso pitch cannot cancel the lift.
-        angle = phase * 2 * np.pi
-        back = np.cos(angle + 0.40)
-        lead = np.cos(angle + 0.62)
-        r[j] = (
-            rotate("z", side * (shrug - (0.433 if high else 0.366) * back))
-            @ rotate("x", lean * 0.36)
-            @ rotate("y", twist + side * 0.297 * lead)
-        )
-        # Fold up towards the chest, open on the downswing, sweep the
-        # elbow outside on the return. Hands trace a loop in front view.
-        upstroke = np.sin(angle)
-        upper -= 0.063 * (1 - back)
-        bend += 0.105 * upstroke - 0.043 * back
-        if high:
-            upper = upper * 1.128 + 0.036
-            bend += 0.055
-        if launch:
-            upper += 0.20
-        flare = 0.327 + 0.144 * back - 0.085 * upstroke
+        r[j] = rotate("z", roll) @ rotate("x", lean) @ rotate("y", twist * 1.17)
+        upper, lower, sweep, flare = pump(phase)
+        offset = 0.13 if launch else 0
         arm(
             r,
             side,
-            upper,
-            upper - bend,
-            0.82 * sweep - 0.17 * max(back, 0) ** 2,
-            flex,
+            upper + offset,
+            lower + offset,
+            sweep,
+            0.075 * np.sin(phase * 2 * np.pi),
             flare,
         )
     return hip
@@ -549,7 +566,9 @@ def motion(label, name, duration, N):
         poses[:, 2 + offset : 20 + offset] = poses[
             :, 2 + offset : 20 + offset
         ] @ rotate("z", sign * 0.508)
-    poses = np.concatenate((poses, np.tile(np.eye(3), (N, 8, 1, 1))), axis=1)
+    poses = np.concatenate(
+        (poses, np.tile(np.eye(3), (N, joint_count - 52, 1, 1))), axis=1
+    )
     hips = frames[:, 51, :3, 3].copy()
     hips -= hips.mean(0)
     hips += bind[51]
@@ -558,7 +577,7 @@ def motion(label, name, duration, N):
     jog = label == "run"
     braking = label.startswith("brake")
     advancing = high or jog
-    stride = 3.276 if high else 2.34
+    stride = 3.12 if high else 2.34
     path_z, lift, pitch, toe_off = foot_path(stride, high)
     errors = []
     for k, r in enumerate(poses):
@@ -568,7 +587,7 @@ def motion(label, name, duration, N):
             "idle": 0.05,
             "walk": 0.22,
             "run": 0.46,
-            "sprint": 0.78,
+            "sprint": 0.69,
             "launch": 1.06,
         }.get(label, 0)
         if advancing:
@@ -616,9 +635,19 @@ def motion(label, name, duration, N):
                     + 0.046 * sign * np.cos(t - 0.41 * j)
                 )
                 lag = [0.64, 1.06, 1.16, 0.94][j] * wind
+                if advancing:
+                    # Lift the root before the elbow sweeps back. Motion then
+                    # propagates towards the tips with a delay.
+                    arm_phase = t + (0 if sign > 0 else np.pi)
+                    clear = 0.5 + 0.5 * np.cos(arm_phase + 0.92 - 0.45 * j)
+                    lag = [0.925, 0.985, 0.79, 0.63][j] + (
+                        0.11 if launch else 0 if high else -0.074
+                    )
+                    lag += (0.215 - 0.045 * j) * clear
+                    flutter *= 0.9
                 spread = sign * (
                     0.127
-                    + 0.205 * wind
+                    + 0.24 * wind
                     + (0.02 + 0.046 * wind) * np.sin(2 * t - 0.65 * j)
                 )
                 r[start + j] = rotate(
@@ -642,10 +671,10 @@ def motion(label, name, duration, N):
                     pivot = (heading - r[foot]) @ ankle
                     swing = max(0.0, phase - toe_off) / (1 - toe_off)
                     goal[0] = side * (
-                        0.076 + 0.008 * np.sin(swing * np.pi) ** 2
+                        0.062 + 0.011 * np.sin(swing * np.pi) ** 2
                     ) + pivot[0] * (1 - unroll)
                     goal[2] = path_z(phase) + pivot[2] * (1 - unroll)
-                    height = lift(phase)
+                    height = lift(phase) * (1 if high else 0.85)
                 else:
                     lead = side == forward
                     goal[0] = side * 0.107
@@ -670,7 +699,7 @@ def motion(label, name, duration, N):
                 goal[1] += max(0, clearance) * 0.79 * (1 - lock) - clearance
                 goal[2] += lock * (0.378 - 1.48 * rel - goal[2])
                 goal[0] += (side * 0.075 - goal[0]) * lock
-            # Analytical two-link solve. Keep the pole in the clip's knee plane.
+            # Analytical two-link solve with a forward bend.
             p = loc[thigh]
             d = unit(goal - p)
             pole = np.array([0.085 * side, 0.0, 1.0])
@@ -697,6 +726,11 @@ def motion(label, name, duration, N):
                 r[shin] = (
                     between(loc[foot] - loc[shin], p + length * d - knee) @ r[shin]
                 )
+        for shin, helper in knees:
+            relative = R.from_matrix(r[shin + 1].T @ r[shin])
+            r[helper] = (
+                r[shin + 1] @ R.from_rotvec(0.5 * relative.as_rotvec()).as_matrix()
+            )
         loc = pos(r, hips[k])
         errors.append(min(floor_y(loc, r, j) for j in (44, 48)))
     print(
@@ -734,8 +768,8 @@ def motion(label, name, duration, N):
 motion("idle", "Idle_Loop", 2.5, 60)
 motion("walk", "Walk_Loop", 1, 48)
 motion("run", "Jog_Fwd_Loop", 0.65, 48)
-motion("sprint", "Sprint_Loop", 0.56, 48)
-motion("launch", "Sprint_Loop", 0.50, 48)
+motion("sprint", "Sprint_Loop", 16 / 30, 48)
+motion("launch", "Sprint_Loop", 3.12 / 6.552, 48)
 motion("brake_l", "Idle_Loop", 0.34, 24)
 motion("brake_r", "Idle_Loop", 0.34, 24)
 out["buffers"] = [dict(byteLength=len(data))]

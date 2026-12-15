@@ -19,7 +19,7 @@ func _run() -> void:
 	print("Scene ready in ",Time.get_ticks_msec()-start," ms")
 	check(hero.is_on_floor(),"spawn is on the path")
 	var rig: Skeleton3D = hero.actor.get_node("Skeleton3D")
-	check(rig.get_bone_count()==60 and rig.find_bone("TailL_3") >= 0 and rig.find_bone("TailR_3") >= 0, "Miku rig and both hair chains")
+	check(rig.get_bone_count()==62 and rig.find_bone("Kneecap_L") >= 0 and rig.find_bone("Kneecap_R") >= 0 and rig.find_bone("TailL_3") >= 0 and rig.find_bone("TailR_3") >= 0, "Miku rig with both knee helpers and hair chains")
 	check(hero.animation.has_animation("brake_l") and hero.animation.has_animation("brake_r"),"both foot plant clips")
 	check(hero.animation.is_playing() and hero.animation.current_animation=="idle","idle motion")
 	check_run(hero,"run")
@@ -184,23 +184,24 @@ func check_run(hero: CharacterBody3D,clip: String) -> void:
 	var travel: float = hips.max()-hips.min()
 	var nod: float = head_heights.max()-head_heights.min()
 	print(clip," vertical travel in metres, hips ",travel,", head ",nod,", max head step ",max_step,", stance slip ",slide)
-	check(travel > .055 and travel < .09 and nod < .10,"bounded weight transfer")
+	check(travel > .095 and travel < .115 and nod < .10,"bounded weight transfer")
 	for start in [0,60]:
 		check(hips[start]-hips[start+15] > .025 and hips[start+44]-hips[start+15] > .055,"load after contact and rise after push-off")
-	check(max_step < .007, "smooth head movement including the loop boundary")
+	check(max_step < .0085, "smooth head movement including the loop boundary")
 	check(contacts.x > 15 and contacts.y > 15, "both legs alternate in the run")
 	check(slide < .012,"planar toe slip within 12 mm at gameplay speed")
 	print(clip," elbow ",elbow_angles.min()," to ",elbow_angles.max(),", knee ",knee_angles.min()," to ",knee_angles.max())
-	check(elbow_angles.min() > 78 and elbow_angles.max() < 117 and elbow_angles.max()-elbow_angles.min() > 12,"elbow stays bent with a relaxed swing")
-	check(knee_angles.min() > 13 and knee_angles.max() < 135,"knee stays soft through reach and recovery")
+	check(elbow_angles.min() > 65 and elbow_angles.max() < 128 and elbow_angles.max()-elbow_angles.min() > 40,"elbow stays bent with a relaxed swing")
+	check(knee_angles.min() > 13 and knee_angles.max() < 143,"knee stays soft through reach and recovery")
 	print(clip," alignment ",knee_offset," ",foot_offset," ",shoulder_tilt," ",wrist_inset)
 	check(knee_offset < .012 and foot_offset < .009,"knees track the hips and feet point forward")
-	check(shoulder_tilt > .032 and shoulder_tilt < .065 and wrist_inset < .04,"visible shoulder lift with controlled cross-body swing")
+	check(shoulder_tilt > .07 and shoulder_tilt < .10 and wrist_inset < .04,"visible shoulder lift with controlled cross-body swing")
 	var arc: float = hand_heights.max() - hand_heights.min()
 	var width: float = hand_widths.max() - hand_widths.min()
 	print(clip," wrist arc relative to chest ",arc," by ",width)
-	check(arc > .27 and width > .105 and width < .16,"wrist moves up and inward relative to the chest")
+	check(arc > .14 and arc < .19 and width > .21 and width < .265,"wrist moves up and inward relative to the chest")
 	check(counter_swing,"opposite shoulder leads at contact")
+	if clip == "sprint": check_sprint_poses(skeleton,player)
 	player.play("idle",0)
 	player.advance(0)
 
@@ -209,3 +210,52 @@ func flexion(rig: Skeleton3D, a: int, b: int, c: int) -> float:
 	var upper := joint - rig.get_bone_global_pose(a).origin
 	var lower := rig.get_bone_global_pose(c).origin - joint
 	return rad_to_deg(upper.angle_to(lower))
+
+# Traced centres from a 478 x 854 three-quarter view. Contact is frame 0.
+# Each row contains the near and far fists followed by the two ankles.
+const SPRINT_TARGETS := [
+	[Vector2(315,313), Vector2(316,312), Vector2(64,446), Vector2(316,748)],
+	[Vector2(257,374), Vector2(322,319), Vector2(87,416), Vector2(269,751)],
+	[Vector2(165,398), Vector2(350,339), Vector2(117,411), Vector2(223,743)],
+	[Vector2(102,358), Vector2(378,331), Vector2(149,449), Vector2(181,736)],
+	[Vector2(92,317), Vector2(397,291), Vector2(198,521), Vector2(146,699)],
+	[Vector2(91,292), Vector2(394,257), Vector2(226,606), Vector2(111,639)],
+	[Vector2(94,281), Vector2(373,243), Vector2(256,668), Vector2(96,592)],
+	[Vector2(101,276), Vector2(359,260), Vector2(281,722), Vector2(104,520)],
+	[Vector2(108,286), Vector2(354,318), Vector2(268,759), Vector2(116,449)],
+	[Vector2(121,317), Vector2(353,385), Vector2(224,760), Vector2(140,419)],
+	[Vector2(147,335), Vector2(350,400), Vector2(183,754), Vector2(157,410)],
+	[Vector2(200,320), Vector2(338,368), Vector2(142,740), Vector2(186,445)],
+	[Vector2(266,281), Vector2(323,329), Vector2(106,707), Vector2(226,517)],
+	[Vector2(305,244), Vector2(317,309), Vector2(78,640), Vector2(274,590)],
+	[Vector2(323,242), Vector2(308,301), Vector2(76,593), Vector2(312,657)],
+	[Vector2(332,257), Vector2(312,299), Vector2(94,515), Vector2(332,721)],
+]
+
+func project_landmark(point: Vector3) -> Vector2:
+	# Pinhole camera, 34 degrees to the front of the runner.
+	var azimuth := deg_to_rad(34.)
+	var x := point.x*cos(azimuth)+point.z*sin(azimuth)
+	var depth := point.z*cos(azimuth)-point.x*sin(azimuth)
+	return Vector2(222,499) + Vector2(443*x,269-443*point.y)/(1.-443.*depth/2048.)
+
+func check_sprint_poses(rig: Skeleton3D, player: AnimationPlayer) -> void:
+	check(absf(player.current_animation_length-16./30.) < .001,"sprint repeats every 16 frames at 30 fps")
+	var bones := ["hand_R","hand_L","foot_R","foot_L"]
+	var mean_error := Vector2.ZERO
+	var peak_error := Vector2.ZERO
+	for frame in SPRINT_TARGETS.size():
+		player.seek(frame/30.,true)
+		for j in 4:
+			var pose := rig.get_bone_global_pose(rig.find_bone(bones[j]))
+			# Estimate the centre of the curled fingers from the wrist.
+			var point := pose.origin
+			if j < 2:
+				point = pose * Vector3(-.065 if j == 0 else .065,-.041,0.)
+			var error := project_landmark(point).distance_to(SPRINT_TARGETS[frame][j])
+			var group := 0 if j < 2 else 1
+			mean_error[group] += error / 32.
+			peak_error[group] = maxf(peak_error[group],error)
+	print("fists and ankles in reference pixels, mean ",mean_error,", peak ",peak_error)
+	check(mean_error.x < 14 and peak_error.x < 32,"both hands track all 16 poses")
+	check(mean_error.y < 24 and peak_error.y < 49,"foot contact and heel recovery track all 16 poses")
