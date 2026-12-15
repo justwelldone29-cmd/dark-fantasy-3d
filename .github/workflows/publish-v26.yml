@@ -1,0 +1,34 @@
+name: Publish signed Kyryk Mary v26
+on:
+  push:
+    branches: [publish/kyryk-mary-v26]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: v26-parts
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Verify the signed package
+        run: |
+          cat v26-parts/p{00..18} > "$RUNNER_TEMP/Kyryk_Mary_v26.apk"
+          echo "16ff4291d8c622f8b12df415a5ed493639f2015adc5b7d0080eaf317acfe2422  $RUNNER_TEMP/Kyryk_Mary_v26.apk" | sha256sum -c -
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify "$RUNNER_TEMP/Kyryk_Mary_v26.apk"
+      - uses: actions/checkout@v4
+        with:
+          ref: kyryk-mary-android
+          path: release
+      - name: Add only v26 to the Android downloads
+        working-directory: release
+        run: |
+          test ! -e Kyryk_Mary_v26.apk
+          cp "$RUNNER_TEMP/Kyryk_Mary_v26.apk" .
+          git add Kyryk_Mary_v26.apk
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Publish signed Kyryk Mary v26 with streak icons'
+          git push origin HEAD:kyryk-mary-android
