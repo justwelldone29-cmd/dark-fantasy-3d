@@ -1,42 +1,45 @@
 shader_type spatial;
-render_mode unshaded, cull_back, shadows_disabled, fog_disabled, blend_add, depth_draw_never;
+render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled, blend_mix, depth_draw_never;
+#include "res://shaders/ether.gdshaderinc"
 
-// Turbulent hot core under the separately lit smoke and sparks. The cone
-// geometry is soft-masked so there is no hard outline or screen dependency.
-uniform vec4 hot : source_color = vec4(1.0, 0.26, 0.04, 1.0);
-uniform vec4 pale : source_color = vec4(1.0, 0.81, 0.36, 1.0);
-uniform float visual_time = 0.0;
-uniform float opacity = 0.0;
-uniform float noise_rate = 13.0;
-varying float axial;
-
-float hash2(vec2 xy) {
-	vec3 v = fract(vec3(xy.xyx) * 0.1031);
-	v += dot(v, v.yzx + 33.33);
-	return fract((v.x + v.y) * v.z);
-}
-
-float fog_noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash2(i), hash2(i + vec2(1,0)), f.x),
-		mix(hash2(i + vec2(0,1)), hash2(i + vec2(1,1)), f.x), f.y);
-}
+// A view-facing strip connecting the live palm and the current ray contact.
+// Independent fronts peel away from the core, rather than a solid laser cone.
+uniform float phase;
+uniform float gain;
+uniform float length_m;
+uniform bool cold;
+varying vec2 coord;
 
 void vertex() {
-	axial = clamp(VERTEX.y + 0.5, 0.0, 1.0);
-	float bulge = sin(axial * 15.0 - visual_time * noise_rate * 0.48);
-	VERTEX.xz *= (0.66 + 0.28 * sin(axial * 2.7)) * (1.0 + bulge * 0.17);
+	coord=vec2(VERTEX.x*2.0,VERTEX.y+0.5);
+	VERTEX.x *= 0.095 + 0.905*pow(coord.y,0.79);
 }
-
 void fragment() {
-	float t = visual_time * noise_rate;
-	float base = fog_noise(vec2(UV.x * 10.1 + axial * 3.2, axial * 10.0 - t * 0.80));
-	float eddies = fog_noise(vec2(UV.x * 20.2 - axial * 4.7 - base * 2.8, axial * 17.0 - t * 1.47));
-	float hot_plume = smoothstep(0.39, 0.83, base * 0.74 + eddies * 0.48);
-	float fade_out = 1.0 - smoothstep(0.63, 1.0, axial + eddies * 0.22);
-	float edge = smoothstep(0.04, 0.58, abs(dot(normalize(NORMAL), normalize(VIEW))));
-	ALBEDO = mix(hot.rgb, pale.rgb, smoothstep(0.29, 0.88, hot_plume) * 0.78);
-	ALPHA = hot_plume * edge * fade_out * smoothstep(0.0, 0.07, axial) * opacity;
+	float t=coord.y;
+	float u=coord.x;
+	float speed = cold ? 5.3 : 8.6;
+	float travel = t*length_m*1.65-phase*speed;
+	float a = curl(vec2(u*2.6+t,travel));
+	float b = curl(vec2(u*6.4-a*1.6,travel*2.3+a*1.6));
+	float c = curl(vec2(u*12.7+b*1.3,travel*3.1));
+	float swirls = a*.46+b*.34+c*.2;
+	float center = .21*sin(11.0*t-phase*7.0) + (a-.5)*.51;
+	float lane = abs(u-center);
+	float fuel = (1.0-smoothstep(.04,.96,lane))*(1.0-smoothstep(.71,1.19,t+.34*(1.0-b)));
+	float heat = smoothstep(.19,.89,swirls*1.06+fuel*.49);
+	float core = smoothstep(.42,.93,1.0-lane) * (.78-.56*t);
+	float veil = smoothstep(.12,.64,swirls + fuel*.69-.33) * fuel;
+	float opacity = max(veil,core*.84)*(1.-smoothstep(.58,.98,t+.12*a));
+	vec3 edge = cold ? vec3(.12,.39,.61) : vec3(.70,.105,.015);
+	vec3 body = cold ? vec3(.46,.79,.96) : vec3(1.,.43,.045);
+	vec3 heart = cold ? vec3(.91,.995,1.) : vec3(1.,.945,.61);
+	vec3 tone = mix(edge,body,smoothstep(.14,.83,heat));
+	tone = mix(tone,heart,smoothstep(.41,.97,heat*core+heat*.28));
+	if (cold) {
+		float ice = smoothstep(.65,.94,b+.3*a-.28*lane)*.56;
+		tone=mix(tone,vec3(.94,1.,1.),ice);
+		opacity*=.72;
+	}
+	ALBEDO=tone;
+	ALPHA = clamp(opacity*gain*1.25,0.,1.)*(1.-smoothstep(.88,1.,abs(u)))*(1.-smoothstep(.94,1.,t));
 }

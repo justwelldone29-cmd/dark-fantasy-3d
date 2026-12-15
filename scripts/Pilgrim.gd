@@ -13,6 +13,7 @@ const WALKABLE := Rect2(-63,-95,126,142)
 var actor := preload("res://art/miku/miku.glb").instantiate()
 var animation: AnimationPlayer = actor.get_node("AnimationPlayer")
 var camera_height: float
+var cast_frame := 0.0
 var steer := Vector2.ZERO
 var move_id := -1
 var look_id := -1
@@ -165,9 +166,14 @@ func _physics_process(dt: float) -> void:
 	camera_height = clampf(camera_height,position.y-.16,position.y+.16)
 	head.position.y = .62 + camera_height - position.y
 	var framing := smoothstep(2.8,5.8,pace)
-	view.fov = lerpf(view.fov,58.0+framing*4.0+2.0*burst/.28,1.0-exp(-dt*7.0))
-	var casting_offset := .18 if battle != null and (battle.casting or battle.release_left>0.0) else 0.0
-	var offset := 0.0 if first else lerpf(.78,.28,framing)+casting_offset
+	# Continuous shoulder follow, not a cut to a spell camera. Keep the
+	# original crosshair ray, thumb controls and spring-arm collision.
+	var combat: bool = battle != null and ((battle.casting and not battle.fired) or battle.release_left>0.0)
+	var goal := (1.0-.64*framing) if combat and not first else 0.0
+	cast_frame = lerpf(cast_frame,goal,1.0-exp(-dt*(6.8 if combat else 4.9)))
+	view.fov = lerpf(view.fov,58.0+framing*4.0+2.0*burst/.28-3.0*cast_frame,1.0-exp(-dt*7.0))
+	$Orbit/Arm.spring_length = 0.0 if first else 3.8-.78*cast_frame
+	var offset := 0.0 if first else lerpf(.78,.28,framing)+.18*cast_frame
 	$Orbit/Arm.position.x = lerpf($Orbit/Arm.position.x,offset,1.0-exp(-dt*7.0))
 	# The surrounding peaks are scenery outside the solid terrain tile.
 	position.x = clampf(position.x,WALKABLE.position.x,WALKABLE.end.x)
@@ -186,6 +192,7 @@ func fall() -> void:
 	animation.pause()
 
 func stand_up() -> void:
+	cast_frame = 0.0
 	if fall_motion != null: fall_motion.kill()
 	actor.rotation = Vector3(0,PI,0)
 	actor.position = Vector3(0,-.90,0)

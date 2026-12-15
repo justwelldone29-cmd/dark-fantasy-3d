@@ -2,18 +2,19 @@ extends Node3D
 const Enemy = preload("res://scripts/PassEnemy.gd")
 const Effects = preload("res://scripts/SpellFx.gd")
 const HandPose = preload("res://scripts/SpellHands.gd")
+const Projectile = preload("res://scripts/SpellProjectile.gd")
 const COLOURS := {"fire":Color(1.0,.38,.075),"frost":Color(.65,.89,1.0),"shock":Color(.68,.57,1.0)}
 const SPELLS := [
-	{"name":"Flames","element":"fire","mode":"stream","dmg":23.0,"reach":8.0,"mana":9.0,"charge":.14},
-	{"name":"Frostbite","element":"frost","mode":"stream","dmg":19.0,"reach":8.0,"mana":9.0,"charge":.18},
-	{"name":"Sparks","element":"shock","mode":"stream","dmg":25.0,"reach":10.0,"mana":10.0,"charge":.11},
-	{"name":"Firebolt","element":"fire","mode":"bolt","dmg":28.0,"reach":35.0,"mana":12.0,"speed":30.0,"charge":.27},
-	{"name":"Ice Spike","element":"frost","mode":"bolt","dmg":30.0,"reach":36.0,"mana":13.0,"speed":35.0,"charge":.30},
-	{"name":"Fireball","element":"fire","mode":"bolt","dmg":45.0,"reach":34.0,"mana":24.0,"speed":19.0,"radius":4.4,"charge":.48},
-	{"name":"Chain Lightning","element":"shock","mode":"chain","dmg":45.0,"reach":25.0,"mana":25.0,"charge":.35},
-	{"name":"Icy Spear","element":"frost","mode":"bolt","dmg":62.0,"reach":40.0,"mana":29.0,"speed":42.0,"charge":.47},
-	{"name":"Fire Storm","element":"fire","mode":"nova","dmg":71.0,"reach":10.0,"mana":42.0,"charge":.92},
-	{"name":"Lightning Storm","element":"shock","mode":"beam","dmg":58.0,"reach":28.0,"mana":23.0,"charge":.67},
+	{"name":"Flames","element":"fire","mode":"stream","dmg":23.0,"reach":8.0,"mana":9.0,"charge":.22,"weight":1.00},
+	{"name":"Frostbite","element":"frost","mode":"stream","dmg":19.0,"reach":8.0,"mana":9.0,"charge":.29,"weight":1.00},
+	{"name":"Sparks","element":"shock","mode":"stream","dmg":25.0,"reach":10.0,"mana":10.0,"charge":.18,"weight":1.00},
+	{"name":"Firebolt","element":"fire","mode":"bolt","dmg":28.0,"reach":35.0,"mana":12.0,"speed":30.0,"charge":.37,"weight":1.00},
+	{"name":"Ice Spike","element":"frost","mode":"bolt","dmg":30.0,"reach":36.0,"mana":13.0,"speed":35.0,"charge":.39,"weight":1.00},
+	{"name":"Fireball","element":"fire","mode":"bolt","dmg":45.0,"reach":34.0,"mana":24.0,"speed":19.0,"radius":4.4,"charge":.55,"weight":1.35,"dual":true},
+	{"name":"Chain Lightning","element":"shock","mode":"chain","dmg":45.0,"reach":25.0,"mana":25.0,"charge":.42,"weight":1.31},
+	{"name":"Icy Spear","element":"frost","mode":"bolt","dmg":62.0,"reach":40.0,"mana":29.0,"speed":42.0,"charge":.54,"weight":1.55},
+	{"name":"Fire Storm","element":"fire","mode":"nova","dmg":71.0,"reach":10.0,"mana":42.0,"charge":1.05,"weight":1.68,"dual":true},
+	{"name":"Lightning Storm","element":"shock","mode":"beam","dmg":58.0,"reach":28.0,"mana":23.0,"charge":.81,"weight":1.72,"dual":true},
 ]
 const MAX_HP := 100.0
 const MAX_MP := 100.0
@@ -82,6 +83,7 @@ func _ready() -> void:
 		hand_index = head_bone.find_bone("hand_R")
 		pose = HandPose.new()
 		head_bone.add_child(pose)
+		pose.palms.connect(_attach_magic)
 	for entry in [Vector3(-1.0,0,-8.6),Vector3(1.9,0,-13.6),Vector3(-.9,1,-20.3),
 		Vector3(1.1,2,-29.0),Vector3(-1.9,1,-40.0),Vector3(.4,2,-50.0)]:
 		var mob := Enemy.new()
@@ -92,6 +94,9 @@ func _ready() -> void:
 		enemies.append(mob)
 	_build_ui()
 
+func _attach_magic(right: Vector3,left: Vector3) -> void:
+	if not player.first and not menu_open and not dead: fx.attach(right,left)
+
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]:
 		touch_cast = -1
@@ -100,6 +105,8 @@ func _notification(what: int) -> void:
 		_cancel_cast()
 
 func _cancel_cast() -> void:
+	if pose != null: pose.relax()
+	fx.stop()
 	held = false
 	casting = false
 	channeling = false
@@ -123,9 +130,6 @@ func _set_cast(value: bool) -> void:
 	charge_time = 0.0
 	fired = false
 	next_tick = 0.0
-	if pose != null:
-		pose.gesture = active_spell
-		pose.release_age = -1.0
 
 func handle_input(e: InputEvent) -> bool:
 	if e is InputEventKey and not e.echo:
@@ -176,11 +180,12 @@ func handle_input(e: InputEvent) -> bool:
 	if e is InputEventScreenDrag and (menu_open or dead or ui_fingers.has(e.index)): return true
 	return menu_open or dead
 
-func _ray(a: Vector3,b: Vector3,mask: int = FIGHT_MASK, ignore: Array[RID] = []) -> Dictionary:
+func _ray(a: Vector3,b: Vector3,mask: int = FIGHT_MASK, ignore: Array[RID] = [], inside: bool = false) -> Dictionary:
 	if a.distance_squared_to(b)<.00001: return {}
 	var skip: Array[RID] = [player.get_rid()]
 	skip.append_array(ignore)
 	var query := PhysicsRayQueryParameters3D.create(a,b,mask,skip)
+	query.hit_from_inside = inside
 	return get_world_3d().direct_space_state.intersect_ray(query)
 
 func world_clear(a: Vector3,b: Vector3) -> bool:
@@ -202,6 +207,9 @@ func _hand() -> Vector3:
 
 func _aim(distance: float) -> Dictionary:
 	var origin := _hand()
+	if pose != null and not player.first and is_equal_approx(pose.clock,1.0):
+		origin = pose.contact()
+		if active_spell in [5,9]: origin = origin.lerp(pose.contact(true),.5)
 	var view := _camera_point(distance)
 	var desired: Vector3 = view.point
 	var exact: Variant = view.target
@@ -251,33 +259,24 @@ func _launch(spell: Dictionary, aim: Dictionary) -> void:
 	if missiles.size() >= 12: return
 	var origin: Vector3 = aim.start
 	var goal: Vector3 = aim.point
+	# Intercept lateral motion instead of aiming at the front of an enemy's
+	# old hitbox. The projectile never homes and still stops on world geometry.
+	if _enemy(aim.target):
+		var mob: CharacterBody3D = aim.target
+		var offset: Vector3 = mob.focus_point()-origin
+		var velocity := Vector3(mob.velocity.x,0,mob.velocity.z)
+		var k: float = spell.speed*spell.speed-velocity.length_squared()
+		var radial := offset.dot(velocity)
+		var travel := (radial+sqrt(maxf(0.,radial*radial+k*offset.length_squared())))/maxf(1.,k)
+		var predicted: Vector3 = mob.focus_point()+velocity*minf(.50,travel)
+		if world_clear(origin,predicted): goal = predicted
 	var direction := (goal-origin).normalized()
 	if direction == Vector3.ZERO: direction = -camera.global_basis.z
-	var effect := MeshInstance3D.new()
-	if spell.element=="frost":
-		var ice := CylinderMesh.new()
-		ice.top_radius = .008
-		ice.bottom_radius = .095 if spell.dmg<40.0 else .16
-		ice.height = .66 if spell.dmg<40.0 else 1.15
-		ice.radial_segments = 5
-		ice.rings = 2
-		effect.mesh = ice
-	else:
-		var ball := SphereMesh.new()
-		ball.radius = .27 if spell.has("radius") else .119
-		ball.height = ball.radius*2.0
-		ball.radial_segments = 7
-		ball.rings = 3
-		effect.mesh = ball
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = COLOURS[spell.element].lerp(Color.WHITE,.49 if spell.element=="fire" else .29)
-	effect.material_override = mat
-	effect.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var effect := Projectile.new()
+	effect.configure(spell,direction)
 	add_child(effect)
 	effect.global_position = origin
-	if spell.element=="frost": effect.quaternion = Quaternion(Vector3.UP,direction)
-	missiles.append({"spell":spell,"p":origin,"v":direction*float(spell.speed),"left":spell.reach,"mesh":effect,"trail":0.0})
+	missiles.append({"spell":spell,"p":origin,"v":effect.speed,"left":spell.reach,"mesh":effect})
 
 func _impact(spell: Dictionary, at: Vector3, target: Variant, direction: Vector3) -> void:
 	var radius: float = spell.get("radius",0.0)
@@ -297,7 +296,9 @@ func _advance_missiles(dt: float) -> void:
 		var step: Vector3 = p.v*dt
 		var stop: bool = step.length() >= p.left
 		var endpoint: Vector3 = p.p + step.limit_length(p.left)
-		var hit := _ray(p.p,endpoint)
+		# A charging enemy may cross the end of the previous sweep before
+		# this physics tick. Include starting contacts to prevent tunnelling.
+		var hit := _ray(p.p,endpoint,FIGHT_MASK,[],true)
 		if not hit.is_empty():
 			_impact(p.spell,hit.position,hit.collider,step.normalized())
 			stop = true
@@ -308,28 +309,13 @@ func _advance_missiles(dt: float) -> void:
 			missiles.remove_at(i)
 		else:
 			p.left -= step.length()
+			p.mesh.travel(dt,p.p,endpoint,fx)
 			p.p = endpoint
-			p.mesh.global_position = endpoint
-			p.trail -= dt
-			if p.trail<=0:
-				p.trail = .032
-				var element: String = p.spell.element
-				var colour: Color = COLOURS[element]
-				if element=="frost":
-					fx.arc(endpoint-step*1.7,endpoint,Color(.62,.85,.96,.8),.024 if p.spell.dmg<40 else .049,1,.09)
-					fx.vapor(endpoint-step*.67,Vector3.UP*.18,Color(.55,.79,.87,.61),.3 if p.spell.dmg<40 else .46,.29,-.44)
-				else:
-					var broad: bool = p.spell.has("radius")
-					for j in (5 if broad else 3):
-						var eddy := Vector3(randf_range(-1,1),.7,randf_range(-1,1))
-						fx.mote(endpoint-step*randf(),eddy,colour.lerp(Color(1,.88,.52),randf()*.72),.58 if broad else .24,.27)
-					if broad:
-						fx.vapor(endpoint-step,Vector3.UP*.67,Color(.23,.15,.11,.61),.68,.43,1.3)
 			missiles[i] = p
 
 func _chain(aim: Dictionary, spell: Dictionary) -> void:
 	var colour: Color = COLOURS.shock
-	fx.lightning(aim.start,aim.point,colour,1.31)
+	fx.lightning(aim.start,aim.point,colour,spell.weight)
 	if not _enemy(aim.target): return
 	var at: Vector3 = aim.point
 	var target: CharacterBody3D = aim.target
@@ -361,7 +347,7 @@ func _nova(aim: Dictionary, spell: Dictionary) -> void:
 	_audio("fire",aim.start,.56)
 
 func _audio(sound: String, at: Vector3, pitch := 1.0) -> void:
-	fx.sound("res://art/combat/%s.ogg"%sound,at,pitch)
+	fx.sound(sound,at,pitch)
 
 func _use(dt: float) -> void:
 	if not casting: return
@@ -374,14 +360,17 @@ func _use(dt: float) -> void:
 	if cooldown>0.0 or fired: return
 	var prev := charge_time
 	charge_time += dt
-	if prev==0.0: _audio(element,_hand(),.67 if charge>.5 else .91)
-	if not continuous and pose != null and prev<charge-.065 and charge_time>=charge-.065 and mana>=spell.mana:
-		pose.strike()
+	if prev==0.0:
+		fx.sound(element,_hand(),.67 if charge>.5 else .91,-5.)
+		fx.prepare(element,colour,spell.get("dual",false))
+		if pose != null: pose.begin(spell.name,continuous)
+	if pose != null and prev<charge: pose.clock = minf(charge_time/charge,1.0)
 	if charge_time < charge:
+		fx.strength = charge_time/charge
 		var at := _hand()
 		if fmod(charge_time,.042)<dt:
 			fx.prime(at,colour,element,charge_time/charge)
-			if pose != null and pose.has_pose and active_spell in [5,8,9] and not player.first:
+			if pose != null and pose.has_pose and spell.get("dual",false) and not player.first:
 				fx.prime(pose.off_hand_world,colour,element,charge_time/charge)
 		return
 	if continuous:
@@ -393,23 +382,24 @@ func _use(dt: float) -> void:
 		if next_tick > .0001: return
 		next_tick += STEP
 		var aim := _aim(spell.reach)
-		fx.stream(aim.start,aim.point,colour,element,1.72 if mode=="beam" else 1.0)
-		if fmod(charge_time,.46)<STEP: _audio(element,aim.start,.74 if mode=="beam" else 1.09)
+		fx.stream(aim.start,aim.point,colour,element,spell.weight)
+		if fmod(charge_time-charge,.43)<STEP: fx.sound(element,aim.start,.74 if mode=="beam" else 1.09,-1.5)
 		if _enemy(aim.target):
 			_hurt_enemy(aim.target,spell.dmg*STEP,element)
 			if fmod(charge_time,.24)<STEP: fx.burst(aim.point,colour,.36,element)
 	elif _spend(spell.mana):
 		fired = true
 		pending_tap = false
-		release_left = .65 if mode=="nova" else .45
-		cooldown = release_left*.86
+		release_left = .88 if mode=="nova" else .56
+		cooldown = .60 if mode=="nova" else .375
 		var aim := _aim(spell.reach)
-		fx.flash(aim.start,colour,2.7)
-		_audio(element,aim.start,1.14 if charge<.35 else .78)
+		fx.release(aim.start,colour,element,spell.get("dual",false))
+		_audio(element,aim.start,1.14 if charge<.45 else .78)
 		match mode:
 			"bolt": _launch(spell,aim)
 			"chain": _chain(aim,spell)
 			"nova": _nova(aim,spell)
+		if mode=="chain": fx.sound("shock",aim.point,.63,-2.0)
 		if not held: _cancel_cast()
 	else: _cancel_cast()
 
@@ -456,7 +446,7 @@ func _player_hit(amount: float) -> void:
 	if hp <= 0:
 		dead = true
 		_cancel_cast()
-		if pose != null: pose.release_age = -1.0
+		if pose != null: pose.clear()
 		player.fall()
 		player.travel = Vector3.ZERO
 		player.steer = Vector2.ZERO
@@ -473,6 +463,8 @@ func respawn() -> void:
 	mana = MAX_MP
 	dead = false
 	_cancel_cast()
+	if pose != null: pose.clear()
+	fx.clear()
 	player.stand_up()
 	release_left = 0.0
 	menu_open = false
@@ -506,17 +498,16 @@ func _physics_process(dt: float) -> void:
 		hostile_hit = maxf(0,hostile_hit-dt)
 		recently_oom = maxf(0,recently_oom-dt)
 		if not casting and recovery<=0: mana = minf(MAX_MP,mana+12.0*dt)
-		_use(dt)
+		if pose != null:
+			pose.advance(dt,asin(clampf(-camera.global_basis.z.y,-1.0,1.0)),player.travel.length())
 		_advance_missiles(dt)
+		_use(dt)
 		_advance_threats(dt)
 		fx.update_battle_visuals(dt)
 		target_linger = maxf(0,target_linger-dt)
 		if not casting and Engine.get_physics_frames()%6 == 0:
 			var view := _camera_point(26.0)
 			if _enemy(view.target): _mark(view.target)
-	if pose != null:
-		var charge: float = SPELLS[active_spell].charge
-		pose.update_motion(dt,casting and not fired and not channeling and pose.release_age<0.0,channeling,charge_time/charge,asin(clampf(-camera.global_basis.z.y,-1.0,1.0)))
 
 	_update_ui()
 

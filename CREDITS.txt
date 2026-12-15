@@ -60,3 +60,13 @@ https://www.youtube.com/watch?v=_-e7r2oro0c
 Файлы, кадры и звук Bethesda в проект не включены.
 Текстура дыма для частиц — Kenney (CC0), через официальное демо Godot:
 https://github.com/godotengine/godot-demo-projects/tree/master/3d/particles/kenney
+
+Магия — постановка для мобильной камеры
+Кисти и дыхание: Quaternius, Universal Animation Library Standard (CC0),
+Spell_Simple_Enter / Idle_Loop / Shoot / Exit из указанной выше ревизии.
+Оригинальные ключи поз, движение по времени, перенос веса, работа ног,
+инерция волос и адаптация к скелету Вейры: tools/bake_casts.py.
+Электричество и удар: Brian MacIntosh (BMacZero), Electricity Sound Effects;
+faxcorp, Electricity Game Sound Pack. Оба набора CC0, звуки переработаны:
+https://opengameart.org/content/electricity-sound-effects-0
+https://opengameart.org/content/electricity-game-sound-pack
