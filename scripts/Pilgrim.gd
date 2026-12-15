@@ -1,6 +1,14 @@
 extends CharacterBody3D
 const STICK_RADIUS := 110.0
+const RUN_THRESHOLD := .5
 const SPRINT_THRESHOLD := .83
+const STRIDES := {"walk":1.48, "run":3.6, "launch":6.552, "sprint":5.85}
+var travel := Vector3.ZERO
+var sprinting := false
+var jogging := false
+var burst := 0.0
+var cooldown := 0.0
+@onready var view: Camera3D = $Orbit/Arm/View
 const WALKABLE := Rect2(-63,-95,126,142)
 var actor := preload("res://art/miku/miku.glb").instantiate()
 var animation: AnimationPlayer = actor.get_node("AnimationPlayer")
@@ -18,7 +26,7 @@ func _ready() -> void:
 	actor.position.y = -.90
 	actor.rotation.y = PI
 	camera_height = position.y
-	for clip in ["idle", "walk", "run"]:
+	for clip in ["idle", "walk", "run", "sprint", "launch"]:
 		animation.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	animation.play("idle")
 	animation.advance(0)
@@ -35,6 +43,7 @@ func _draw_stick() -> void:
 	var bright := Color(.98,.85,.58,.86) if steer.length() > SPRINT_THRESHOLD else Color(1,1,1,.62)
 	var center := steer*STICK_RADIUS
 	stick_display.draw_circle(Vector2.ZERO,STICK_RADIUS,shade)
+	stick_display.draw_arc(Vector2.ZERO,STICK_RADIUS*RUN_THRESHOLD,0,TAU,48,Color(1,1,1,.35),1.4,true)
 	stick_display.draw_arc(Vector2.ZERO,STICK_RADIUS*SPRINT_THRESHOLD,0,TAU,64,bright,1.8,true)
 	stick_display.draw_circle(center,27,shade)
 	stick_display.draw_circle(center,24,bright,false,3,true)
@@ -44,6 +53,9 @@ func _notification(what: int) -> void:
 		move_id = -1
 		look_id = -1
 		steer = Vector2.ZERO
+		travel = Vector3.ZERO
+		sprinting = false
+		burst = 0.0
 		stick_display.queue_redraw()
 
 func rotate_view(motion: Vector2) -> void:
@@ -78,30 +90,76 @@ func _input(e: InputEvent) -> void:
 		$Orbit/Arm.spring_length = 0 if first else 3.8
 		$Orbit/Arm.position.x = 0 if first else .78
 
+func _play_motion(clip: String, blend: float) -> void:
+	var old := animation.current_animation
+	if old == clip: return
+	var phase := animation.current_animation_position / maxf(animation.current_animation_length, .001)
+	animation.play(clip, blend)
+	if old in STRIDES and clip in STRIDES:
+		animation.seek(phase * animation.current_animation_length)
+	animation.speed_scale = 1.0
+
 func _physics_process(dt: float) -> void:
-	var stick := steer+Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
-	var dir := Basis(Vector3.UP,head.rotation.y)*Vector3(stick.x,0,stick.y).limit_length()
-	var moving := dir.length()>.08
-	var running := moving and (steer.length()>SPRINT_THRESHOLD or Input.is_key_pressed(KEY_SHIFT))
-	var speed := 3.8 if running else 1.86
-	if not moving: dir = Vector3.ZERO
-	velocity = Vector3(dir.x*speed,velocity.y-18*dt,dir.z*speed)
-	if moving: actor.rotation.y=lerp_angle(actor.rotation.y,atan2(dir.x,dir.z),minf(1,dt*10))
+	var keys := Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),
+		int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
+	var stick := (steer+keys).limit_length()
+	var amount := stick.length()
+	var moving := amount > .08
+	# Different engagement and release thresholds prevent flicker near a ring.
+	var dash := Input.is_key_pressed(KEY_SHIFT) or steer.length() > (SPRINT_THRESHOLD - .065 if sprinting else SPRINT_THRESHOLD)
+	var jog := amount > (RUN_THRESHOLD - .05 if jogging else RUN_THRESHOLD)
+	if keys.length_squared() > 0: jog = not Input.is_key_pressed(KEY_CTRL)
+	jogging = moving and jog
+	var was_sprinting := sprinting
+	sprinting = moving and dash
+	burst = maxf(0.0, burst-dt)
+	cooldown = maxf(0.0, cooldown-dt)
+	if sprinting and not was_sprinting and cooldown <= 0.0:
+		burst = .28
+		cooldown = .72
+	if not sprinting: burst = 0.0
+	var heading := Basis(Vector3.UP,head.rotation.y)*Vector3(stick.x,0,stick.y).normalized()
+	var target_speed := 0.0
+	var turn := 0.0
+	if moving:
+		if sprinting:
+			target_speed = 5.85 + 1.7 * smoothstep(.0,.21,burst)
+		elif jogging:
+			target_speed = lerpf(2.85,3.8,clampf((amount-RUN_THRESHOLD)/.32,0,1))
+		else:
+			target_speed = 1.48 if keys.length_squared() > 0 else lerpf(.53,1.8,smoothstep(.08,RUN_THRESHOLD,amount))
+		var desired_yaw := atan2(heading.x,heading.z)
+		turn = angle_difference(actor.rotation.y,desired_yaw)
+		actor.rotation.y = rotate_toward(actor.rotation.y,desired_yaw,dt*12.8)
+	var bank := clampf(-turn*.39,-.21,.21)*smoothstep(1.7,5.2,travel.length())
+	actor.rotation.z = lerpf(actor.rotation.z,bank,1.0-exp(-dt*11.0))
+	var acceleration := 64.0 if burst>0.0 else 31.0
+	if not moving: acceleration = 39.0
+	travel = travel.move_toward(heading*target_speed,dt*acceleration)
+	velocity = Vector3(travel.x,velocity.y-18*dt,travel.z)
 	move_and_slide()
 	var pace := Vector2(get_real_velocity().x,get_real_velocity().z).length()
-	var clip := "idle" if not moving or pace < .06 else ("run" if running else "walk")
-	if animation.current_animation != clip:
-		var old := animation.current_animation
-		var phase := animation.current_animation_position / animation.current_animation_length
-		animation.play(clip,.16)
-		if old != "idle" and clip != "idle":
-			animation.seek(phase * animation.current_animation_length)
-	var target_rate := 1.0 if clip == "idle" else clampf(pace / (3.8 if running else 1.48),.25,1.4)
-	animation.speed_scale = lerpf(animation.speed_scale,target_rate,1.0-exp(-dt*20.0))
+	var old := animation.current_animation
+	if moving and pace > .1:
+		var clip := "walk"
+		if sprinting: clip = "launch" if burst>0 else "sprint"
+		elif jogging: clip = "run"
+		_play_motion(clip,.078 if clip=="launch" else .145)
+		var rate := clampf(pace / STRIDES[clip],.39,1.38)
+		animation.speed_scale = lerpf(animation.speed_scale,rate,1.0-exp(-dt*23.0))
+	elif old in ["run","sprint","launch"]:
+		var phase := animation.current_animation_position/animation.current_animation_length
+		_play_motion("brake_l" if phase<.24 or phase>.74 else "brake_r",.106)
+	elif not old.begins_with("brake") or animation.current_animation_position >= .252:
+		_play_motion("idle",.18)
 	# Keep high frequency changes of terrain height out of the follow camera.
 	camera_height = lerpf(camera_height,position.y,1.0-exp(-dt*12.0))
 	camera_height = clampf(camera_height,position.y-.16,position.y+.16)
 	head.position.y = .62 + camera_height - position.y
+	var framing := smoothstep(2.8,5.8,pace)
+	view.fov = lerpf(view.fov,58.0+framing*4.0+2.0*burst/.28,1.0-exp(-dt*7.0))
+	var offset := 0.0 if first else lerpf(.78,.28,framing)
+	$Orbit/Arm.position.x = lerpf($Orbit/Arm.position.x,offset,1.0-exp(-dt*7.0))
 	# The surrounding peaks are scenery outside the solid terrain tile.
 	position.x = clampf(position.x,WALKABLE.position.x,WALKABLE.end.x)
 	position.z = clampf(position.z,WALKABLE.position.y,WALKABLE.end.y)

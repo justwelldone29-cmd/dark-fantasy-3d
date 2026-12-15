@@ -3,7 +3,6 @@ const Spruce = preload("res://scripts/Spruce.gd")
 var noise := FastNoiseLite.new()
 var rng := RandomNumberGenerator.new()
 var earth := ShaderMaterial.new()
-var block := preload("res://art/pass/crag.glb").instantiate()
 var rock: Mesh
 var lanterns := []
 
@@ -25,6 +24,7 @@ func _ready() -> void:
 		"granite":"Rock058_1K-JPG_Color","rock_normal":"Rock058_1K-JPG_NormalGL",
 		"grit":"pass/scree_diffuse","grit_normal":"pass/scree_nor_gl","grit_rough":"pass/scree_rough"}
 	for key in maps: earth.set_shader_parameter(key,load("res://art/"+maps[key]+".jpg"))
+	var block := preload("res://art/pass/crag.glb").instantiate()
 	rock = block.find_children("*","MeshInstance3D",true,false)[0].mesh
 	block.free()
 	_terrain(-64,-96,128,144,.5,true)

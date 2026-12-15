@@ -12,18 +12,19 @@ func _run() -> void:
 	press.pressed = true
 	press.position = Vector2(180,530)
 	var move := InputEventScreenDrag.new()
-	for i in 72:
+	for i in 108:
 		if i == 3: root.push_input(press,true)
-		if i >= 3 and i < 67:
-			var magnitude := 66.0 if i < 19 else 119.0
-			move.position = press.position+Vector2(-.12,-1)*magnitude
+		if i >= 3 and i < 91:
+			var magnitude := 44.0 if i < 14 else (75.0 if i < 32 else 119.0)
+			var angle := -.15 + .35*smoothstep(52,70,i)
+			move.position = press.position+Vector2.UP.rotated(angle)*magnitude
 			root.push_input(move,true)
-		if i == 67:
+		if i == 91:
 			press.pressed = false
 			root.push_input(press,true)
 		await process_frame
 		await RenderingServer.frame_post_draw
-		var path := "/tmp/miku-%03d.png" % i
+		var path := "/tmp/sprint-%03d.png" % i
 		if root.get_texture().get_image().save_png(path)!=OK:
 			quit(1)
 			return

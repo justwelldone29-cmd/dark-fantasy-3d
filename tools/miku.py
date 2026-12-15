@@ -6,6 +6,7 @@ Requires numpy and scipy. Source revisions in CREDITS.txt.
 from pathlib import Path
 import numpy as np
 import sys, struct, json, hashlib
+from scipy.interpolate import CubicHermiteSpline, CubicSpline
 from scipy.spatial.transform import Rotation as R, Slerp
 
 
@@ -65,9 +66,18 @@ class Doc:
 if len(sys.argv) != 3:
     raise SystemExit(__doc__)
 for file, expected in [
-    (Path(sys.argv[1]), "65a6716e561dd9def97d7ed0c4d1ec6519f9ad51177485c9a12ad6110370750f"),
-    (Path(sys.argv[2]), "0ff075c7ad6855c5c2c37a171592ee8f0d6ab2f58259e2be77a9b63dd8027765"),
-    (Path(sys.argv[2]).with_suffix(".bin"), "6e65377d81558333c4093dbb144a48fd19019343d82b1a3a7992a98ec0e0543c"),
+    (
+        Path(sys.argv[1]),
+        "65a6716e561dd9def97d7ed0c4d1ec6519f9ad51177485c9a12ad6110370750f",
+    ),
+    (
+        Path(sys.argv[2]),
+        "0ff075c7ad6855c5c2c37a171592ee8f0d6ab2f58259e2be77a9b63dd8027765",
+    ),
+    (
+        Path(sys.argv[2]).with_suffix(".bin"),
+        "6e65377d81558333c4093dbb144a48fd19019343d82b1a3a7992a98ec0e0543c",
+    ),
 ]:
     if hashlib.sha256(file.read_bytes()).hexdigest() != expected:
         raise ValueError(f"{file} differs from the version specified in CREDITS.txt")
@@ -347,79 +357,217 @@ def floor_y(loc, r, foot):
     return min(heel[:, 1].min(), toe[:, 1].min())
 
 
+def smooth(x):
+    s = np.clip(x, 0.0, 1.0)
+    return s * s * (3 - 2 * s)
+
+
+def foot_path(stride, high):
+    # Tangents are in metres per cycle. The stance moves backward exactly
+    # at gameplay speed. Separate the lift, tuck and forward reach.
+    end = 0.248 if high else 0.291
+    reach = 0.36 if high else 0.315
+    t = [0, end, end + 0.105, 0.59, 0.78, 0.91, 1]
+    z = CubicHermiteSpline(
+        t,
+        [
+            reach,
+            reach - end * stride,
+            -0.635 if high else -0.515,
+            -0.283,
+            0.26,
+            0.501 if high else 0.405,
+            reach,
+        ],
+        [
+            -stride,
+            -stride,
+            0,
+            2.88 if high else 2.4,
+            2.62 if high else 1.94,
+            0,
+            -stride,
+        ],
+    )
+    y = CubicHermiteSpline(
+        [0, end, 0.49, 0.665, 0.84, 1],
+        [0, 0, 0.323 if high else 0.235, 0.244 if high else 0.17, 0.096, 0],
+        [0, 0, 0, -0.8, -0.81, 0],
+    )
+    angle = CubicSpline(
+        [0, 0.075, end, 0.44, 0.60, 0.81, 0.92, 1],
+        [-0.045, 0.038, 0.86, 1.41, 1.04, 0.26, -0.12, -0.045],
+        bc_type="periodic",
+    )
+    return z, y, angle
+
+
+def arm(r, side, swing, amount, lean, back, fold, delay=0.0):
+    # Orient from the A-pose. Preserve the CC0 fingers relative to the wrist.
+    offset = 0 if side > 0 else 19
+    wrist = offset + 17
+    fingers = r[offset + 2 : wrist].copy()
+    a = rotate("z", side * (-0.818 + 0.07 * swing))
+    upper = lean + back + amount * swing
+    lower = upper - fold + 0.21 * swing + delay
+    r[wrist + 2] = rotate("x", upper) @ a
+    bend = rotate("y", -0.26 * side) @ rotate("x", lower) @ rotate("z", -1.035 * side)
+    r[wrist + 1] = bend
+    hand = bend @ rotate("z", -0.106 * side) @ rotate("x", 0.15 * side)
+    r[offset + 2 : wrist] = hand @ r[wrist].T @ fingers
+    for j in range(offset + 2, offset + 14):
+        bend_angle = (0.20, 0.53, 0.80)[(j - offset - 2) % 3]
+        r[j] = hand @ rotate("z", -side * bend_angle) @ hand.T @ r[j]
+    r[wrist] = hand
+
+
 def motion(label, name, duration, N):
     frames = sample(next(an for an in u.d["animations"] if an["name"] == name), N)
     poses = frames[:, :52, :3, :3] @ np.linalg.inv(u.rest[:52, :3, :3])
     poses = R.from_matrix(poses.reshape(-1, 3, 3)).as_matrix().reshape(N, 52, 3, 3)
-    # From the library T-pose to the model's A-pose.
     for sign, offset in [(1, 0), (-1, 19)]:
         poses[:, 2 + offset : 20 + offset] = poses[
             :, 2 + offset : 20 + offset
         ] @ rotate("z", sign * 0.508)
-    run = label == "run"
-    strength = 0.16 if label == "idle" else (1 if run else 0.54)
+    poses = np.concatenate((poses, np.tile(np.eye(3), (N, 8, 1, 1))), axis=1)
     hips = frames[:, 51, :3, 3].copy()
     hips -= hips.mean(0)
-    hips[:, 1] *= {"idle": 0.75, "walk": 0.63, "run": 0.24}[label]
     hips += bind[51]
-    poses = np.concatenate((poses, np.tile(np.eye(3), (N, 8, 1, 1))), axis=1)
-    for k, r in enumerate(poses):
-        t = k / N * 2 * np.pi
-        for sign, start in [(-1, 52), (1, 56)]:
-            for j in range(4):
-                swing = 0.046 * np.sin(t - j * 0.66) + 0.035 * np.cos(t * 2 - j * 0.85)
-                lag = (
-                    [0.47, 0.65, 0.56, 0.42][j]
-                    if run
-                    else [0.08, 0.12, 0.08, 0.04][j] * strength
-                )
-                spread = sign * (
-                    0.14 + 0.07 * strength + 0.044 * strength * np.cos(2 * t - 0.55 * j)
-                )
-                r[start + j] = rotate(
-                    "z", spread + 0.06 * strength * np.sin(t - 0.5 * j)
-                ) @ rotate("x", lag + strength * swing)
-    # Keep weight transfer, but fit both legs to the new limb lengths.
-    hips[:, 1] -= {"idle": 0.046, "walk": 0.051, "run": 0.105}[label]
-    stride = {"walk": 1.48, "run": 2.53, "idle": 0}[label]
+    high = label in ("sprint", "launch")
+    launch = label == "launch"
+    jog = label == "run"
+    braking = label.startswith("brake")
+    advancing = high or jog
+    stride = 3.276 if high else 2.34
+    path_z, lift, pitch = foot_path(stride, high)
     errors = []
     for k, r in enumerate(poses):
-        if run:
-            r[:43] = rotate("x", -0.29) @ r[:43]
-            r[51] = rotate("x", -0.21) @ r[51]
-            for j in (46, 50):
-                r[j] = rotate("x", -0.12) @ r[j]
-                r[j - 1] = rotate("x", -0.12) @ r[j - 1]
+        f = k / N if not braking else k / (N - 1)
+        t = f * 2 * np.pi
+        wind = {
+            "idle": 0.05,
+            "walk": 0.22,
+            "run": 0.46,
+            "sprint": 0.78,
+            "launch": 1.06,
+        }.get(label, 0)
+        if advancing:
+            # Weight falls onto the supporting leg, then rises before toe-off.
+            wave = np.cos(t + 0.29)
+            bob = -np.cos(2 * t - 1.23)
+            lean = (1.0 if launch else 0.485 if high else 0.204) + 0.018 * bob
+            yaw = wave * (0.22 if high else 0.147)
+            roll = np.sin(t - 0.16) * 0.048
+            hips[k] = [
+                0.02 * np.sin(t + 0.72),
+                (0.838 if launch else 0.918 if high else 0.958) + 0.014 * bob,
+                0.032,
+            ]
+            r[51] = rotate("y", -0.65 * yaw) @ rotate("x", lean * 0.35)
+            for i, portion in [(42, 0.52), (41, 0.87), (40, 1.14)]:
+                r[i] = (
+                    rotate("z", roll * portion)
+                    @ rotate("x", lean * portion)
+                    @ rotate("y", yaw * portion)
+                )
+            r[0] = rotate("x", lean * 0.32) @ rotate("y", yaw * 0.24)
+            r[1] = rotate("x", lean * 0.86) @ rotate("y", yaw * 0.53)
+            for side, j in [(1, 20), (-1, 39)]:
+                r[j] = r[40]
+                arm(
+                    r,
+                    side,
+                    side * wave,
+                    0.44 if launch else 0.695 if high else 0.56,
+                    lean,
+                    0.36 if launch else 0.025,
+                    0.89 if launch else 1.308 if high else 1.17,
+                    side * 0.22 * np.sin(t),
+                )
+        elif braking:
+            # Two mirrored plant poses. The trailing foot steps in under the body.
+            forward = 1 if label == "brake_l" else -1
+            settle = smooth((f - 0.17) / 0.78)
+            lean = 0.21 - 0.34 * smooth(f / 0.4) + 0.13 * settle
+            wind = 0.82 * (1 - smooth(f / 0.69)) - 0.13 * np.sin(f * np.pi)
+            hips[k] = [
+                forward * 0.032 * np.sin(np.pi * f),
+                0.93 - 0.038 * np.sin(f * np.pi) + 0.048 * settle,
+                0.019,
+            ]
+            r[51] = rotate("y", -0.12 * forward)
+            for j in [42, 41, 40, 1, 20, 39]:
+                r[j] = rotate("x", lean) @ rotate("y", forward * 0.105 * (1 - settle))
+            r[0] = rotate("x", lean * 0.35)
+            for side in [1, -1]:
+                arm(
+                    r,
+                    side,
+                    side * forward,
+                    0.53 * (1 - settle),
+                    lean,
+                    0.145,
+                    0.86 - 0.62 * settle,
+                )
+        else:
+            hips[k, 1] = (
+                bind[51, 1]
+                - (0.046 if label == "idle" else 0.05)
+                + (hips[k, 1] - bind[51, 1]) * (0.75 if label == "idle" else 0.54)
+            )
+            if label == "idle":
+                for side, foot in [(1, 44), (-1, 48)]:
+                    r[foot] = r[foot - 1] = rotate("y", side * 0.17)
+        for sign, start in [(-1, 52), (1, 56)]:
+            for j in range(4):
+                flutter = 0.075 * np.sin(t - 0.7 * j) + 0.135 * np.cos(2 * t - 0.98 * j)
+                lag = [0.64, 1.06, 1.16, 0.94][j] * wind
+                spread = sign * (
+                    0.127
+                    + 0.18 * wind
+                    + (0.02 + 0.046 * wind) * np.sin(2 * t - 0.65 * j)
+                )
+                r[start + j] = rotate(
+                    "z", spread + (0.022 + 0.088 * wind) * np.sin(t - 0.61 * j)
+                ) @ rotate("x", lag + (0.11 + wind) * flutter)
         loc = pos(r, hips[k])
         for foot, side in [(44, 1), (48, -1)]:
             thigh, shin = foot + 2, foot + 1
-            phase = (k / N + (0 if side > 0 else 0.5)) % 1.0
-            end = 0.33 if run else 0.54
-            f = phase - 1 if phase > 0.86 else phase
-
-            def smooth(t):
-                t = np.clip(t, 0.0, 1.0)
-                return t * t * (3 - 2 * t)
-
-            lock = smooth((f + 0.14) / 0.14) * smooth((end + 0.15 - f) / 0.15)
+            phase = (f + (0 if side > 0 else 0.5)) % 1.0
             goal = loc[foot].copy()
-            clearance = floor_y(loc, r, foot)
-            if label == "idle":
-                goal[1] -= clearance
-                goal[2] = 0.145 if side == 1 else -0.055
-                goal[0] = 0.107 * side
-            else:
-                swing = max(0, clearance) * (0.76 if run else 0.82)
-                lift = swing * (1 - lock)
-                if run and (phase < 0.5 or phase > 0.84):
-                    lift = min(lift, 0.033)
-                goal[1] += lift - clearance
-                if run:
-                    goal[2] *= 0.74
-                    goal[1] += (
-                        0.051 * np.sin(max(0, phase - end) / (1 - end) * np.pi) ** 2
+            if advancing or braking:
+                if advancing:
+                    angle = pitch(phase)
+                    r[foot] = rotate("y", side * 0.065) @ rotate("x", angle)
+                    r[foot - 1] = rotate(
+                        "x", angle * (1 - 0.84 * smooth((0.37 - phase) / 0.1))
                     )
-                goal[2] += lock * ((0.365 if run else 0.378) - stride * f - goal[2])
+                    goal[0] = side * (0.053 + 0.038 * np.sin(phase * np.pi) ** 2)
+                    goal[2] = path_z(phase)
+                    height = lift(phase)
+                else:
+                    lead = side == forward
+                    goal[0] = side * 0.107
+                    goal[2] = 0.34 - 0.18 * settle if lead else -0.31 + 0.24 * settle
+                    r[foot] = rotate("y", side * 0.14) @ rotate(
+                        "x", (-0.12 if lead else 0.49) * (1 - settle)
+                    )
+                    r[foot - 1] = rotate("y", side * 0.14)
+                    height = 0 if lead else 0.072 * np.sin(settle * np.pi)
+                ankle = bind[foot - 1] - bind[foot]
+                loc[foot - 1] = loc[foot] + r[foot] @ ankle
+                goal[1] += height - floor_y(loc, r, foot)
+            elif label == "idle":
+                loc[foot - 1] = loc[foot] + r[foot] @ (bind[foot - 1] - bind[foot])
+                goal[1] -= floor_y(loc, r, foot)
+                goal[2] = 0.115 if side == 1 else -0.046
+                goal[0] = 0.091 * side
+            else:
+                clearance = floor_y(loc, r, foot)
+                rel = phase - 1 if phase > 0.86 else phase
+                lock = smooth((rel + 0.14) / 0.14) * smooth((0.69 - rel) / 0.15)
+                goal[1] += max(0, clearance) * 0.79 * (1 - lock) - clearance
+                goal[2] += lock * (0.378 - 1.48 * rel - goal[2])
                 goal[0] += (side * 0.075 - goal[0]) * lock
             # Analytical two-link solve. Keep the pole in the clip's knee plane.
             p = loc[thigh]
@@ -446,7 +594,7 @@ def motion(label, name, duration, N):
     time = acc(np.linspace(0, duration, N + 1))
 
     def channel(node, path, values):
-        seq = np.vstack([values, values[0]])
+        seq = np.vstack([values, values[-1] if braking else values[0]])
         if path == "rotation":
             for j in range(1, len(seq)):
                 if seq[j - 1] @ seq[j] < 0:
@@ -469,7 +617,11 @@ def motion(label, name, duration, N):
 
 motion("idle", "Idle_Loop", 2.5, 60)
 motion("walk", "Walk_Loop", 1, 48)
-motion("run", "Sprint_Loop", 2.53 / 3.8, 48)
+motion("run", "Jog_Fwd_Loop", 0.65, 48)
+motion("sprint", "Sprint_Loop", 0.56, 48)
+motion("launch", "Sprint_Loop", 0.50, 48)
+motion("brake_l", "Idle_Loop", 0.34, 24)
+motion("brake_r", "Idle_Loop", 0.34, 24)
 out["buffers"] = [dict(byteLength=len(data))]
 js = json.dumps(out, separators=(",", ":"), allow_nan=False).encode()
 js += b" " * (-len(js) % 4)
