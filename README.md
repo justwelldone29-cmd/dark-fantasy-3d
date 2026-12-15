@@ -1,11 +1,15 @@
-# Вейра · 0.1.1
+# Вейра · Мику · 0.1.2
 
-[Скачать тестовую сборку APK](https://github.com/justwelldone29-cmd/dark-fantasy-3d/raw/refs/heads/builds/veira-android/Veira.apk) для Android 7.0 и новее, ARM64, OpenGL ES 3.0.
+[Скачать APK](https://github.com/justwelldone29-cmd/dark-fantasy-3d/raw/refs/heads/builds/veira-android/Veira.apk) · [Посмотреть бег](https://github.com/justwelldone29-cmd/dark-fantasy-3d/raw/refs/heads/builds/veira-android/Veira.mp4) · [Исходники сборки](https://github.com/justwelldone29-cmd/dark-fantasy-3d/tree/17e2d8b) · [SHA-256](Veira.apk.sha256)
 
-Путь от лесного фонаря до внутреннего двора крепости. Коснитесь левой половины экрана и потяните палец за кольцо, чтобы бежать. Проведите по правой половине для поворота камеры.
+Тестовая сборка для Android 7.0 и новее, ARM64, OpenGL ES 3.0. Для обновления откройте APK на телефоне. Подпись совпадает с версией 0.1.1.
 
-Отладочная сборка. Проверены загрузка экспортированных файлов в Godot, сенсорное управление в тесте сцены и подпись пакета. Производительность на смартфоне пока не измерялась.
+Коснитесь экрана слева, потяните за кольцо, чтобы побежать. Справа проведите пальцем для поворота камеры. Тропа ведёт к воротам крепости.
 
-[Исходники этой сборки](https://github.com/justwelldone29-cmd/dark-fantasy-3d/tree/db5f42e) · [Ресурсы и лицензии](CREDITS.txt) · [Контрольная сумма](Veira.apk.sha256)
+![Мику на перевале](Miku.png)
 
-[Четыре секунды ходьбы и бега](https://github.com/justwelldone29-cmd/dark-fantasy-3d/raw/refs/heads/builds/veira-android/Veira.mp4). Ролик записан в Godot на компьютере при фиксированной частоте 15 кадров в секунду.
+Готовая модель [AZRAEL3D](https://sketchfab.com/3d-models/miku-hatsune-vocaloid-rigged-51dc73810b28440b94b04196e7030113) под CC BY 4.0 адаптирована под движения [Quaternius](https://quaternius.com/packs/universalanimationlibrary.html) под CC0. Добавлена анимация волос, уменьшено вертикальное движение тела и сглажены колебания камеры. [Подробности изменений и авторы](CREDITS.txt).
+
+Hatsune Miku © Crypton Future Media, INC. www.piapro.net. Некоммерческая фанатская сборка.
+
+Ролик записан в Godot на компьютере при фиксированной частоте 24 кадра в секунду. Производительность на телефоне пока не измерялась.
