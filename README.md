@@ -4,9 +4,15 @@
 
 ![Вид на крепость со старта](docs/pass.png)
 
+## Мику
+
+![Мику на перевале](docs/miku.png)
+
+В версии 0.1.2 используется [модель AZRAEL3D](https://sketchfab.com/3d-models/miku-hatsune-vocaloid-rigged-51dc73810b28440b94b04196e7030113) под CC BY 4.0 с движениями [Quaternius](https://quaternius.com/packs/universalanimationlibrary.html) под CC0. Некоммерческая фанатская сборка. Hatsune Miku © Crypton Future Media, INC. www.piapro.net
+
 ## Прогулка на Android
 
-Установите тестовый APK версии 0.1.1 на Android 7.0 или новее с ARM64 и OpenGL ES 3.0. Игра открывается в альбомной ориентации. При первом запуске дождитесь генерации рельефа и леса.
+Установите тестовый APK версии 0.1.2 на Android 7.0 или новее с ARM64 и OpenGL ES 3.0. Игра открывается в альбомной ориентации. При первом запуске дождитесь генерации рельефа и леса.
 
 * Коснитесь левой половины экрана. Джойстик появится под пальцем.
 * Ведите палец внутри кольца для ходьбы. Потяните за кольцо для бега. Отпустите для остановки.
@@ -28,8 +34,8 @@ godot
 ```sh
 godot --audio-driver Dummy --script tests/photos.gd
 godot --resolution 896x504 --audio-driver Dummy --script tests/poses.gd
-godot --resolution 640x360 --fixed-fps 15 --audio-driver Dummy --script tests/motion.gd
-ffmpeg -framerate 15 -i /tmp/veira-%03d.png -c:v libx264 -pix_fmt yuv420p -crf 16 -movflags +faststart /tmp/Veira.mp4
+godot --resolution 704x396 --fixed-fps 24 --audio-driver Dummy --script tests/motion.gd
+ffmpeg -framerate 24 -i /tmp/miku-%03d.png -c:v libx264 -pix_fmt yuv420p -crf 16 -movflags +faststart /tmp/Veira.mp4
 ```
 
 ## Сборка
@@ -42,4 +48,15 @@ godot --headless --export-debug Android build/Veira.apk
 apksigner verify --verbose build/Veira.apk
 ```
 
-[Авторы ресурсов, лицензии и изменения](CREDITS.txt). Готовая библиотека движений и три степени детализации камней включены в проект. Скрипты в tools нужны только для повторной обработки исходных моделей и движений.
+[Авторы ресурсов, лицензии и изменения](CREDITS.txt). Готовая модель с тремя анимациями и три степени детализации камней включены в проект. Скрипты в tools нужны только для повторной обработки исходных моделей и движений.
+
+## Повторная подготовка Мику
+
+Для изменения анимаций установите NumPy и SciPy. Возьмите miku_vocaloid_animated.glb из Neon Coliseum и пару AnimationLibrary_Godot_Standard.gltf и .bin из Universal Animation Library. Ссылки на конкретные ревизии приведены в CREDITS.txt. Поместите файлы рядом вне проекта, например в /tmp, и выполните из корня проекта
+
+```sh
+python3 tools/miku.py /tmp/miku_vocaloid_animated.glb /tmp/AnimationLibrary_Godot_Standard.gltf
+godot --headless --editor --import
+```
+
+Скрипт сохраняет модель со скелетом из 60 костей и циклами idle, walk и run. Цикл бега рассчитан на 2,53 м при скорости 3,8 м/с. Опора ног вычисляется при подготовке анимации на ровной поверхности. На склонах возможны небольшие пересечения с рельефом.

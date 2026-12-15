@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b5jbkmtrfap4l"
-path="res://.godot/imported/paladin.glb-0fc56bb98e7ba30a79d8aeb90ae38eb7.scn"
+uid="uid://dqwb168a834ck"
+path="res://.godot/imported/miku.glb-394cf67ed6705bc0c90cbab52c501790.scn"
 
 [deps]
 
-source_file="res://art/pass/paladin.glb"
-dest_files=["res://.godot/imported/paladin.glb-0fc56bb98e7ba30a79d8aeb90ae38eb7.scn"]
+source_file="res://art/miku/miku.glb"
+dest_files=["res://.godot/imported/miku.glb-394cf67ed6705bc0c90cbab52c501790.scn"]
 
 [params]
 

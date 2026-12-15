@@ -2,8 +2,9 @@ extends CharacterBody3D
 const STICK_RADIUS := 110.0
 const SPRINT_THRESHOLD := .83
 const WALKABLE := Rect2(-63,-95,126,142)
-var actor := preload("res://art/pass/paladin.glb").instantiate()
-var animation := AnimationPlayer.new()
+var actor := preload("res://art/miku/miku.glb").instantiate()
+var animation: AnimationPlayer = actor.get_node("AnimationPlayer")
+var camera_height: float
 var steer := Vector2.ZERO
 var move_id := -1
 var look_id := -1
@@ -14,16 +15,11 @@ var stick_display := Control.new()
 
 func _ready() -> void:
 	add_child(actor)
-	actor.scale = Vector3.ONE*.00955
-	actor.position.y = -.941
+	actor.position.y = -.90
 	actor.rotation.y = PI
-	var scabbard := actor.find_child("BastardScabbard",true,false) as Node3D
-	var sword := actor.find_child("bastardsword",true,false) as Node3D
-	sword.reparent(scabbard,false)
-	sword.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*.89),Vector3(0,-12,0))
-	scabbard.rotate_object_local(Vector3.BACK,-.39)
-	actor.add_child(animation)
-	animation.add_animation_library("",preload("res://art/pass/gait.res"))
+	camera_height = position.y
+	for clip in ["idle", "walk", "run"]:
+		animation.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	animation.play("idle")
 	animation.advance(0)
 	$Orbit/Arm.add_excluded_object(get_rid())
@@ -91,10 +87,21 @@ func _physics_process(dt: float) -> void:
 	if not moving: dir = Vector3.ZERO
 	velocity = Vector3(dir.x*speed,velocity.y-18*dt,dir.z*speed)
 	if moving: actor.rotation.y=lerp_angle(actor.rotation.y,atan2(dir.x,dir.z),minf(1,dt*10))
-	var clip := "run" if running else ("walk" if moving else "idle")
-	if animation.current_animation!=clip: animation.play(clip,.18)
-	animation.speed_scale = maxf(.48,dir.length()*1.14) if moving else .7
 	move_and_slide()
+	var pace := Vector2(get_real_velocity().x,get_real_velocity().z).length()
+	var clip := "idle" if not moving or pace < .06 else ("run" if running else "walk")
+	if animation.current_animation != clip:
+		var old := animation.current_animation
+		var phase := animation.current_animation_position / animation.current_animation_length
+		animation.play(clip,.16)
+		if old != "idle" and clip != "idle":
+			animation.seek(phase * animation.current_animation_length)
+	var target_rate := 1.0 if clip == "idle" else clampf(pace / (3.8 if running else 1.48),.25,1.4)
+	animation.speed_scale = lerpf(animation.speed_scale,target_rate,1.0-exp(-dt*20.0))
+	# Keep high frequency changes of terrain height out of the follow camera.
+	camera_height = lerpf(camera_height,position.y,1.0-exp(-dt*12.0))
+	camera_height = clampf(camera_height,position.y-.16,position.y+.16)
+	head.position.y = .62 + camera_height - position.y
 	# The surrounding peaks are scenery outside the solid terrain tile.
 	position.x = clampf(position.x,WALKABLE.position.x,WALKABLE.end.x)
 	position.z = clampf(position.z,WALKABLE.position.y,WALKABLE.end.y)

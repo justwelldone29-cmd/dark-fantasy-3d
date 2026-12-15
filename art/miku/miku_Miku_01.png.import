@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cn1fwq8siqa2j"
-path="res://.godot/imported/paladin_0.png-3b238d5e80842ea03683f8684cd6ec12.ctex"
+uid="uid://dw7eqelq2aqba"
+path="res://.godot/imported/miku_Miku_01.png-c96a3911eb67cf8edc2563e4dafa868a.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "ab1fcb993cd66e297518f228aa94e35d"
+"md5": "338fad4ef0661e7ebb5ef4ef38864e88"
 }
 
 [deps]
 
-source_file="res://art/pass/paladin_0.png"
-dest_files=["res://.godot/imported/paladin_0.png-3b238d5e80842ea03683f8684cd6ec12.ctex"]
+source_file="res://art/miku/miku_Miku_01.png"
+dest_files=["res://.godot/imported/miku_Miku_01.png-c96a3911eb67cf8edc2563e4dafa868a.ctex"]
 
 [params]
 

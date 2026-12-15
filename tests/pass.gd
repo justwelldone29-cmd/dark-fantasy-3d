@@ -20,6 +20,7 @@ func _run() -> void:
 	check(hero.is_on_floor(),"spawn is on the path")
 	check(hero.actor.find_child("Skeleton3D",true,false).get_bone_count()>50,"human rig")
 	check(hero.animation.is_playing() and hero.animation.current_animation=="idle","idle motion")
+	check_run(hero)
 	for point in [Vector2(100,510),Vector2(1040,380)]:
 		var touch := InputEventScreenTouch.new()
 		touch.pressed = true
@@ -83,3 +84,39 @@ func _run() -> void:
 	check(main.lanterns.size()==6,"lantern lights")
 	check(main.get_node("Sky").environment.sky.sky_material.panorama is Texture2D,"HDR sky")
 	quit(1 if failures>0 else 0)
+
+# Measure the imported rig, including Godot's resampling and key reduction.
+func check_run(hero: CharacterBody3D) -> void:
+	var skeleton: Skeleton3D = hero.actor.get_node("Skeleton3D")
+	var player: AnimationPlayer = hero.animation
+	var pelvis := skeleton.find_bone("hips")
+	var head := skeleton.find_bone("head")
+	var left := skeleton.find_bone("foot_L")
+	var right := skeleton.find_bone("foot_R")
+	check(skeleton.get_bone_count()==60 and skeleton.find_bone("TailL_3") >= 0 and skeleton.find_bone("TailR_3") >= 0, "Miku rig and both hair chains")
+	if mini(mini(pelvis,head),mini(left,right)) < 0:
+		check(false, "missing locomotion bones")
+		return
+	player.play("run",0)
+	var highest := -INF
+	var lowest := INF
+	var head_heights: Array[float] = []
+	var contacts := Vector2i.ZERO
+	for i in 120:
+		player.seek(i * player.current_animation_length / 120.0,true)
+		var y := skeleton.get_bone_global_pose(pelvis).origin.y
+		highest = maxf(highest,y)
+		lowest = minf(lowest,y)
+		head_heights.append(skeleton.get_bone_global_pose(head).origin.y)
+		var difference := skeleton.get_bone_global_pose(left).origin.y - skeleton.get_bone_global_pose(right).origin.y
+		if difference < -.14: contacts.x += 1
+		if difference > .14: contacts.y += 1
+	var max_step := 0.0
+	for i in head_heights.size():
+		max_step = maxf(max_step,absf(head_heights[i]-head_heights[i-1]))
+	print("Run vertical travel in metres, hips ",highest-lowest,", head ",head_heights.max()-head_heights.min(),", max head step ",max_step)
+	check(highest-lowest < .04 and head_heights.max()-head_heights.min() < .04,"limited body bounce")
+	check(max_step < .005, "no abrupt head movement at loop boundary")
+	check(contacts.x > 15 and contacts.y > 15, "both legs alternate in the run")
+	player.play("idle",0)
+	player.advance(0)
