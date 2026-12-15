@@ -19,8 +19,9 @@ CC0 — https://creativecommons.org/publicdomain/zero/1.0/
 Quaternius — Universal Animation Library Standard
 https://quaternius.com/packs/universalanimationlibrary.html
 https://github.com/J-Ponzo/gltf-universal-animation-library/tree/e24c23cf2a1323488a3faa226ea7ea21f644b73e/glTF
-Клипы Idle_Loop, Walk_Loop, Sprint_Loop перенесены на новый скелет.
-Изменены темп, траектория таза, опора стоп и положение корпуса.
+Основа движений — Idle_Loop, Walk_Loop, Jog_Fwd_Loop и Sprint_Loop.
+Для Вейры разработаны новые траектории рук и стоп, рывок и две остановки.
+Изменены темп, работа таза, наклон корпуса и движение волос.
 
 Poly Haven https://polyhaven.com
 Snow 02 — https://polyhaven.com/a/snow_02
