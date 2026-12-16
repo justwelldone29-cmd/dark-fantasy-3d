@@ -10,7 +10,7 @@ var burst := 0.0
 var cooldown := 0.0
 @onready var view: Camera3D = $Orbit/Arm/View
 const WALKABLE := Rect2(-127,-95,254,286)
-var actor := preload("res://art/miku/miku.glb").instantiate()
+var actor := preload("res://art/agnes/agnes.glb").instantiate()
 var animation: AnimationPlayer = actor.get_node("AnimationPlayer")
 var camera_height: float
 var cast_frame := 0.0

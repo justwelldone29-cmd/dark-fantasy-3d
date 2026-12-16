@@ -27,6 +27,8 @@ var spine := -1
 var chest := -1
 var right := -1
 var left := -1
+var right_cuff := -1
+var left_cuff := -1
 var arms: Array[int] = []
 var hand_chain: Array[int] = []
 var off_chain: Array[int] = []
@@ -38,6 +40,8 @@ func _bind() -> void:
 	chest = rig.find_bone("spine_003")
 	right = rig.find_bone("hand_R")
 	left = rig.find_bone("hand_L")
+	right_cuff = rig.find_bone("Cuff_R")
+	left_cuff = rig.find_bone("Cuff_L")
 	arms = [rig.find_bone("upper_arm_R"),rig.find_bone("upper_arm_L")]
 	for bone in rig.get_bone_count():
 		var name_b := rig.get_bone_name(bone)
@@ -101,16 +105,24 @@ func _socket(xf: Transform3D, side: float) -> Vector3:
 	# not at the wrist, camera or a point fixed relative to the body.
 	return xf * Vector3(.075*side,-.043,.010)
 
+# The long sleeves follow the forearms. Keep collision origins on the
+# original palm tracks and place visible magic just beyond the fabric.
+func _cuff(xf: Transform3D, side: float) -> Vector3:
+	return xf * Vector3(.194*side,-.111,-.012)
+
 func contact(off := false, original := false) -> Vector3:
 	# Damage still samples 0.1.10's release origin. Only the rendered spell
-	# and the character use the new poses. Original casts share both paths.
-	return _hand_from(baseline if original else clip,off,1.0,not original or clip==baseline)
+	# and the character use the new poses.
+	return _hand_from(baseline if original else clip,off,1.0,not original or clip==baseline,not original)
 
-func _hand_from(take: Animation, off: bool, blend: float, mix_pose: bool) -> Vector3:
+func _hand_from(take: Animation, off: bool, blend: float, mix_pose: bool, visual := false) -> Vector3:
 	var rig := get_skeleton()
 	var xf := rig.global_transform
 	var parent_hips := rig.get_bone_pose_rotation(hips)
 	for i in (off_chain if off else hand_chain):
+		if visual and (i == left or i == right):
+			var cuff := left_cuff if off else right_cuff
+			return _cuff(xf * rig.get_bone_pose(cuff),1.0 if off else -1.0)
 		var pos := rig.get_bone_pose_position(i)
 		var rot := _rot(i,parent_hips,take,mix_pose)
 		var strength := blend*(planted if i==hips else 1.0)
@@ -139,8 +151,8 @@ func _process_modification() -> void:
 		rig.set_bone_pose_rotation(i,rot)
 		if i==hips: parent_hips = rot
 		results[i] = Vector4(rot.x,rot.y,rot.z,rot.w)
-	hand_world = _socket(rig.global_transform*rig.get_bone_global_pose(right),-1)
-	off_hand_world = _socket(rig.global_transform*rig.get_bone_global_pose(left),1)
-	if clip==baseline: physics_hand=hand_world
+	if clip==baseline: physics_hand=_socket(rig.global_transform*rig.get_bone_global_pose(right),-1)
+	hand_world = _cuff(rig.global_transform*rig.get_bone_global_pose(right_cuff),-1)
+	off_hand_world = _cuff(rig.global_transform*rig.get_bone_global_pose(left_cuff),1)
 	has_pose = true
 	palms.emit(hand_world,off_hand_world)

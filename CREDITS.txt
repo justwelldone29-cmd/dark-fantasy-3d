@@ -1,5 +1,12 @@
 VEIRA • Перевал Седых Скал
 
+Агнес Тахион (Agnes Tachyon) — Umamusume: Pretty Derby © Cygames, Inc.
+Игровая модель из предоставленного участником проекта архива agnes-tachyon.zip.
+В архиве отсутствуют сведения об авторе файла и лицензии. Указанные ниже
+свободные лицензии на эту модель не распространяются.
+Адаптация для Вейры — новый скелет на основе прежнего игрового рига,
+привязка одежды, движение хвоста, ушей и рукавов. Оригинальный FBX не включён.
+
 CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
 Miku Hatsune - VOCALOID - RIGGED — AZRAEL3D
 https://sketchfab.com/3d-models/miku-hatsune-vocaloid-rigged-51dc73810b28440b94b04196e7030113

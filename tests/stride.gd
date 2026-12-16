@@ -36,7 +36,7 @@ func record() -> void:
 	var target := Vector3(.032,.768,.022)
 	cam.position = target + Vector3(-2.586,-.163,3.83)
 	cam.look_at(target)
-	var actor := preload("res://art/miku/miku.glb").instantiate()
+	var actor := preload("res://art/agnes/agnes.glb").instantiate()
 	main.add_child(actor)
 	var player := actor.get_node("AnimationPlayer") as AnimationPlayer
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL

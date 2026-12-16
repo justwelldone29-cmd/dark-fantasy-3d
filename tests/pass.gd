@@ -23,7 +23,11 @@ func _run() -> void:
 	print("Scene ready in ",Time.get_ticks_msec()-start," ms")
 	check(hero.is_on_floor(),"spawn is on the path")
 	var rig: Skeleton3D = hero.actor.get_node("Skeleton3D")
-	check(rig.get_bone_count()==62 and rig.find_bone("Kneecap_L") >= 0 and rig.find_bone("Kneecap_R") >= 0 and rig.find_bone("TailL_3") >= 0 and rig.find_bone("TailR_3") >= 0, "Miku rig with both knee helpers and hair chains")
+	check(rig.get_bone_count() == 70, "Agnes rig")
+	for bone in ["Kneecap_L","Kneecap_R","Tail_4","Coat_BR","Cuff_L","Cuff_R","Ear_L","Tie"]:
+		check(rig.find_bone(bone) >= 0, "Agnes bone " + bone)
+	for side in ["L","R"]:
+		check(rig.get_bone_parent(rig.find_bone("Cuff_"+side)) == rig.get_bone_parent(rig.find_bone("hand_"+side)), "Cuff follows forearm " + side)
 	check(hero.animation.has_animation("brake_l") and hero.animation.has_animation("brake_r"),"both foot plant clips")
 	check(hero.animation.is_playing() and hero.animation.current_animation=="idle","idle motion")
 	check_run(hero,"run")
