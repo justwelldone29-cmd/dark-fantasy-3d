@@ -1,0 +1,25 @@
+name: Publish Veira Magic 0.1.15
+on:
+  push:
+    branches: [staging/veira-magic-0.1.15]
+    paths: ['release-parts/READY']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Reassemble and verify the signed Android build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" "$RUNNER_TEMP/veira-release"
+          gh release download veira-magic-v0.1.14 --repo "$GITHUB_REPOSITORY" --pattern Veira-Magic-0.1.14.apk
+          echo 'a404c8831071ad9c5f4cf0362e176d9315a567e9ffc65df5dd11ef4b92a0557b  Veira-Magic-0.1.14.apk' | sha256sum -c
+          cat "$RUNNER_TEMP"/veira-release/release-parts/part-* > veira.patch.zst
+          zstd -d --patch-from=Veira-Magic-0.1.14.apk veira.patch.zst -o Veira-Magic-0.1.15.apk
+          echo '44d598c199926b5f3bbf7a1665472de1c7c47b26a67d4e20cad4e4a004c8c651  Veira-Magic-0.1.15.apk' | sha256sum -c
+          gh release create veira-magic-v0.1.15 --repo "$GITHUB_REPOSITORY" --target f20818c16171df0881d9e9da3ff77fa79a73f7a4 --title 'Вейра 0.1.15 · Серый Дозор' --latest=false --notes-file "$RUNNER_TEMP/veira-release/release-parts/READY" Veira-Magic-0.1.15.apk
