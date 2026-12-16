@@ -23,11 +23,11 @@ var animation: AnimationPlayer
 var attack_hold := 0.0
 var body: CollisionShape3D
 var battle: Node3D
-const TITLES := ["Серый волк","Скелет","Враждебный маг"]
-const HP := [44.0,66.0,76.0]
-const SPEED := [4.6,2.4,2.65]
-const RANGE := [1.23,1.54,12.0]
-const TELL := [.57,.71,.99]
+const TITLES := ["Серый волк","Скелет","Враждебный маг","Пещерный ткач"]
+const HP := [44.0,66.0,76.0,47.0]
+const SPEED := [4.6,2.4,2.65,3.8]
+const RANGE := [1.23,1.54,12.0,1.5]
+const TELL := [.57,.71,.99,.47]
 const WOLF_HEIGHT := .62
 const WOLF_LENGTH := 1.24
 static var idle_bounds := {}
@@ -47,9 +47,14 @@ func setup(which: int, start: Vector3, system: Node3D) -> void:
 	body = CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = .245 if kind == 0 else .30
-	shape.height = .61 if kind == 0 else 1.64
+	shape.height = .61 if kind in [0,3] else 1.64
 	body.shape = shape
 	add_child(body)
+	if kind==3:
+		model = preload("res://scripts/Weaver.gd").new()
+		model.position.y = -.31
+		add_child(model)
+		return
 	var path := "res://art/combat/%s.glb" % PATHS[kind]
 	if ResourceLoader.exists(path):
 		model = (load(path) as PackedScene).instantiate()
@@ -126,7 +131,7 @@ func _play(names: Array, loop: bool) -> bool:
 	return false
 
 func focus_point() -> Vector3:
-	return global_position + Vector3.UP*(.05 if kind==0 else .26)
+	return global_position + Vector3.UP*(.05 if kind in [0,3] else .26)
 
 func _telegraph(progress: float, dt: float) -> void:
 	var fx: Node3D = battle.fx
@@ -263,7 +268,8 @@ func _physics_process(dt: float) -> void:
 	velocity.z = move_toward(velocity.z,desired.z,dt*21)
 	velocity.y -= dt*16
 	move_and_slide()
-	if global_position.y < -10.0: global_position = home; velocity = Vector3.ZERO
+	if kind==3: model.animate(dt,desired.length())
+	if global_position.y < minf(-10.,home.y-12.): global_position = home; velocity = Vector3.ZERO
 	if windup <= 0.0 and attack_hold <= 0.0:
 		if desired.length() > .2: _play(["run","walk","jog"] if kind==0 else ["walk","run","jog"],true)
 		else: _play(["idle"],true)

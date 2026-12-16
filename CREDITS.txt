@@ -86,3 +86,14 @@ https://huggingface.co/datasets/allenai/objaverse/blob/main/glbs/000-117/914d1d0
 (art/keep/malenia_*.ogg, генератор tools/malenia_audio.py) — CC0 1.0:
 https://creativecommons.org/publicdomain/zero/1.0/
 Маления и Elden Ring принадлежат правообладателям; это фанатская модель.
+
+Серый Дозор • Вейра 0.1.15
+0 A.D. — Copyright (C) 2009 Wildfire Games • http://www.wildfiregames.com/
+https://github.com/0ad/0ad/tree/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public
+art/watch — текстуры bridge_wood_01, bridge_wood_01_norm, druid, tunic,
+chainmail, leather и celt_b–g (головы конвертированы из DDS), river.ogg
+(фрагмент audio/ambient/water/river_slow_21.ogg, моно). Жители используют
+адаптированную модель кельтского лекаря и движения из 0 A.D.
+Эти материалы и их адаптации распространяются по CC BY-SA 3.0
+https://creativecommons.org/licenses/by-sa/3.0/
+Звук капель drops.ogg синтезирован для этой локации.

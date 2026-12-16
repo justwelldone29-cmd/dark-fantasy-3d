@@ -9,6 +9,10 @@ var lanterns := []
 var magic: Node3D
 var court := Marker3D.new()
 var guardian: CharacterBody3D
+var region
+var tiles := {}
+const TOWN := Vector2(-8,102)
+const WATCH := preload("res://scripts/Watch.gd")
 
 func _ready() -> void:
 	if OS.has_feature("mobile"):
@@ -32,12 +36,17 @@ func _ready() -> void:
 	rock = block.find_children("*","MeshInstance3D",true,false)[0].mesh
 	block.free()
 	_terrain(-64,-96,128,144,.5,true)
-	_terrain(-96,-160,192,64,1,false)
-	_terrain(-96,48,192,48,1,false)
-	for x in [-96,64]: _terrain(x,-96,32,144,1,false)
 	_terrain(-400,-400,800,240,3.2,false)
-	_terrain(-400,96,800,304,4,false)
-	for x in [-400,96]: _terrain(x,-160,304,256,2,false)
+	_terrain(-128,-160,256,64,1,false)
+	_terrain(-400,192,800,208,3.2,false)
+	for x in [-400,128]: _terrain(x,-160,272,352,2,false)
+	for col in range(-2,2):
+		for row in range(-2,4):
+			if col in [-1,0] and row<1: continue
+			var key := Vector2i(col,row)
+			var part := _terrain(col*64,row*48,64,48,1,false)
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			tiles[key] = part
 	_ridge()
 	_forest()
 	_meadow()
@@ -49,6 +58,9 @@ func _ready() -> void:
 	guardian.name = "Malenia"
 	magic.add_child(guardian)
 	guardian.setup(court,magic)
+	region = WATCH.new()
+	region.name = "SouthRoad"
+	add_child(region)
 	if DisplayServer.get_name() == "headless" or OS.get_cmdline_args().has("Dummy"): return
 	var music := AudioStreamPlayer.new()
 	music.stream = preload("res://art/vale.ogg")
@@ -59,7 +71,31 @@ func _ready() -> void:
 func trail(z: float) -> float:
 	# Match the bend in ground.gdshader to the axis of the gatehouse.
 	var approach := 13.08-(z+51.65)*.255
-	return lerpf(2.3*sin(z*.135)-z*.18,approach,smoothstep(35,51,-z))
+	var old := lerpf(2.3*sin(z*.135)-z*.18,approach,smoothstep(35,51,-z))
+	return lerpf(old,-8.,smoothstep(42,65,z))
+
+func river(z: float) -> float:
+	return 52.+7.*sin(z*.055)
+
+func lake(x: float,z: float) -> float:
+	return minf(Vector2((x-62)*.78,z-149).length()-14.,Vector2((x+68)*.83,z-68).length()-14.)
+
+func road(x: float,z: float) -> float:
+	return minf(absf(x-trail(z)),minf(absf(z-52.),absf(z-130.)))
+
+func _border(x: float,z: float,n: float,detail: float,old: float) -> float:
+	var outside := maxf(z-42.,absf(x)-58.)
+	var hills := 2.+n*9.+detail*1.35+smoothstep(87.,150.,absf(x))*42.+smoothstep(155.,208.,z)*36.
+	if z<32.: hills += smoothstep(32.,-82.,z)*14.
+	var level := -2.8+clampf((z-48.)*.068,0.,5.8)
+	var h := lerpf(level+.16*detail,hills,smoothstep(2.,21.,road(x,z)))
+	var wall := (Vector2(x,z)-TOWN).abs()
+	h = lerpf(-.4,h,smoothstep(31.,41.,maxf(wall.x,wall.y)))
+	var coast := minf(lake(x,z),absf(x-river(z))-3.)
+	if z>32.:
+		var bed := lerpf(-5.4,maxf(h,-3.3),smoothstep(-2.,6.,coast))
+		h = lerpf(h,bed,smoothstep(32.,47.,z))
+	return lerpf(old,h,smoothstep(0.,14.,outside))
 
 func altitude(x: float,z: float) -> float:
 	var d := absf(x-trail(z))
@@ -71,18 +107,22 @@ func altitude(x: float,z: float) -> float:
 	near += (.27+slope*1.35)*noise2+noise.get_noise_2d(24*x,24*z)*.064
 	near += smoothstep(4,38,d)*(7+9*n)+smoothstep(15,76,d)*15
 	var high := smoothstep(57,147,p.length())
-	if high == 0.0 and z > -26: return near
+	if high == 0.0 and z > -26 and z<=42: return near
 	var crags := 15.0+(.72-absf(n))*42+noise2*3
 	for peak in [Vector3(-100,88,-169),Vector3(-35,105,-206),Vector3(24,68,-178),Vector3(137,105,-179),Vector3(-153,126,-30),Vector3(147,92,55),Vector3(25,107,185),Vector3(-99,90,138)]:
 		var dist := p.distance_to(Vector2(peak.x,peak.z))
 		crags = maxf(crags,peak.y-dist*.91+13*n+4*noise2)
-	if z > -26 or z < -108 or absf(x-17) > 40: return lerpf(near,crags,high)
+	if z > -26 or z < -108 or absf(x-17) > 40:
+		var old := lerpf(near,crags,high)
+		if (z>42 or absf(x)>58) and absf(x)<150 and z<209 and z>=-96:
+			return _border(x,z,n,noise2,old)
+		return old
 	var fort := (p-Vector2(17,-67)).rotated(-.25).abs()
 	var earthwork := maxf(fort.x,fort.y)
 	var yard := 6.1+.08*noise2+.15*n
 	return lerpf(yard,lerpf(near,crags,high),smoothstep(21.5,31,earthwork))
 
-func _terrain(x0: int,z0: int,w: int,h: int,step: float,solid: bool) -> void:
+func _terrain(x0: int,z0: int,w: int,h: int,step: float,solid: bool) -> MeshInstance3D:
 	var nx := roundi(w/step)
 	var nz := roundi(h/step)
 	var vertices := PackedVector3Array()
@@ -121,6 +161,8 @@ func _terrain(x0: int,z0: int,w: int,h: int,step: float,solid: bool) -> void:
 	add_child(part)
 	if solid: part.create_trimesh_collision()
 	else: part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	return part
 
 func _ridge() -> void:
 	var lithic := StandardMaterial3D.new()
@@ -189,6 +231,7 @@ func _forest() -> void:
 		var far: Array[Transform3D] = []
 		for i in range(variant,positions.size(),3):
 			var p := positions[i]
+			if absf(p.x)>=64 or p.z>=48: continue
 			var pos := Vector3(p.x,altitude(p.x,p.z),p.z)
 			var xf := Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*p.y),pos)
 			if pos.length()<42: near.append(xf)

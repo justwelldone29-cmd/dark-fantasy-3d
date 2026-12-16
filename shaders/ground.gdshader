@@ -27,6 +27,11 @@ void fragment() {
 	vec3 rock = mix(cliff,texture(granite,skin*.54).rgb,smoothstep(.57,.98,n.y));
 	float approach = 13.08-(p.z+51.65)*.255;
 	float road = abs(p.x-mix(2.3*sin(p.z*.135)-p.z*.18,approach,smoothstep(35.,51.,-p.z)));
+	road = mix(road,abs(p.x+8.),smoothstep(42.,65.,p.z));
+	road = min(road,min(abs(p.z-52.),abs(p.z-130.)));
+	vec2 square = abs(p.xz-vec2(-8.,102.));
+	road = min(road,max(square.x-10.,square.y-9.));
+	road = min(road,max(square.y-22.,abs(square.x-12.)));
 	float courtyard = length(p.xz-vec2(17.71,-69.79));
 	road = min(road,abs(courtyard-8.6));
 	float verge = smoothstep(.15,2.3,road + .95*grains+ridge*1.3-.9);

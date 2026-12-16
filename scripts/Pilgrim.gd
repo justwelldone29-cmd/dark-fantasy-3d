@@ -9,7 +9,7 @@ var jogging := false
 var burst := 0.0
 var cooldown := 0.0
 @onready var view: Camera3D = $Orbit/Arm/View
-const WALKABLE := Rect2(-63,-95,126,142)
+const WALKABLE := Rect2(-127,-95,254,286)
 var actor := preload("res://art/miku/miku.glb").instantiate()
 var animation: AnimationPlayer = actor.get_node("AnimationPlayer")
 var camera_height: float
@@ -178,7 +178,7 @@ func _physics_process(dt: float) -> void:
 	# The surrounding peaks are scenery outside the solid terrain tile.
 	position.x = clampf(position.x,WALKABLE.position.x,WALKABLE.end.x)
 	position.z = clampf(position.z,WALKABLE.position.y,WALKABLE.end.y)
-	if position.y < -15: position=Vector3(0,1,0)
+	if position.y < -53: position=Vector3(0,1,0)
 
 # Defeat owns the actor transform during the short collapse, not the camera
 # or the collision body. Respawn cancels it immediately and resets traversal.

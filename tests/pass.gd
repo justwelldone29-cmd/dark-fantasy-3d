@@ -93,7 +93,7 @@ func _run() -> void:
 	touch.index = 1
 	root.push_input(touch,true)
 	check(hero.look_id == -1,"release camera")
-	hero.position = Vector3(0,main.altitude(0,46.6)+.91,46.6)
+	hero.position = Vector3(0,main.altitude(0,190.6)+.91,190.6)
 	touch.index = 0
 	touch.pressed = true
 	touch.position = Vector2(150,290)
@@ -101,7 +101,7 @@ func _run() -> void:
 	stick.position = touch.position+Vector2(0,125)
 	root.push_input(stick,true)
 	for i in 85: await physics_frame
-	check(hero.position.z > 46.9 and hero.position.z <= 47 and hero.is_on_floor(),"southern ridge blocks the drop")
+	check(hero.position.z > 190.9 and hero.position.z <= 191 and hero.is_on_floor(),"southern ridge blocks the drop")
 	hero.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	check(hero.move_id == -1 and hero.steer==Vector2.ZERO,"focus loss releases the stick")
 	check(main.lanterns.size()==6,"lantern lights")
