@@ -1,0 +1,25 @@
+name: Publish Veira Magic 0.1.17
+on:
+  push:
+    branches: [staging/veira-magic-0.1.17]
+    paths: ['release-parts/READY']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify and publish the prebuilt APK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" "$RUNNER_TEMP/veira-release"
+          gh release download veira-magic-v0.1.16 --repo "$GITHUB_REPOSITORY" --pattern Veira-Magic-0.1.16.apk
+          echo '1eb4774d7db2c638a30ab6ef73585f576ef94d7096d733dc92f112c424eead9b  Veira-Magic-0.1.16.apk' | sha256sum -c
+          cat "$RUNNER_TEMP"/veira-release/release-parts/part-* > veira.patch.zst
+          zstd -d --patch-from=Veira-Magic-0.1.16.apk veira.patch.zst -o Veira-Magic-0.1.17.apk
+          echo 'a8c80250bf4a9565516ef04bcfe85815f5ccfbf7d10835e30ccacb4673040b9f  Veira-Magic-0.1.17.apk' | sha256sum -c
+          gh release create veira-magic-v0.1.17 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'Вейра 0.1.17 · Маления' --latest=false --notes 'Подписанная сборка для Android 7+, ARM64. Обе фазы используют броню из предоставленной модели, во второй появляются крылья. Устанавливается рядом с 0.1.16 как Veira Magic Preview. Бой проверен в Godot; на физическом телефоне не проверено. APK прикреплён к релизу, архив исходников GitHub не является дистрибутивом APK.' Veira-Magic-0.1.17.apk
