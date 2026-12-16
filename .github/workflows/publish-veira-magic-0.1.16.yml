@@ -1,0 +1,25 @@
+name: Publish Veira Magic 0.1.16
+on:
+  push:
+    branches: [staging/veira-magic-0.1.16]
+    paths: ['release-parts/READY']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Reassemble and verify the signed Android build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" "$RUNNER_TEMP/veira-release"
+          gh release download veira-magic-v0.1.15 --repo "$GITHUB_REPOSITORY" --pattern Veira-Magic-0.1.15.apk
+          echo '44d598c199926b5f3bbf7a1665472de1c7c47b26a67d4e20cad4e4a004c8c651  Veira-Magic-0.1.15.apk' | sha256sum -c
+          cat "$RUNNER_TEMP"/veira-release/release-parts/part-* > veira.patch.zst
+          zstd -d --patch-from=Veira-Magic-0.1.15.apk veira.patch.zst -o Veira-Magic-0.1.16.apk
+          echo '1eb4774d7db2c638a30ab6ef73585f576ef94d7096d733dc92f112c424eead9b  Veira-Magic-0.1.16.apk' | sha256sum -c
+          gh release create veira-magic-v0.1.16 --repo "$GITHUB_REPOSITORY" --target 239dd1e93a2989e6705749dd53514fc3bf1bea56 --title 'Вейра 0.1.16 · Агнес Тахион' --latest=false --notes-file "$RUNNER_TEMP/veira-release/release-parts/READY" Veira-Magic-0.1.16.apk
