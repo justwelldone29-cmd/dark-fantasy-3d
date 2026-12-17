@@ -1,0 +1,12 @@
+Sunwall Road Canopy — Veira
+
+Source tree models and their original textures, by tevy:
+  Scots Pine, pinned v1: https://tevy.dev/models/scots-pine
+  Norway Spruce, pinned v1: https://tevy.dev/models/norway-spruce
+  Both assets are supplied under Creative Commons Zero 1.0 Universal:
+  https://creativecommons.org/publicdomain/zero/1.0/
+
+Veira modifications: Godot-compatible geometry and tangent conversion, size
+normalization, wind-shaped variant, Basis texture resampling, and direction-
+dependent distance atlas rendered from the modified tree models.
+No Skyrim models, textures or other Bethesda assets are included in this set.
