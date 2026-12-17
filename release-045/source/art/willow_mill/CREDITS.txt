@@ -1,0 +1,12 @@
+Willow Ford sawmill architecture and mechanism: original Veira geometry.
+The Elder Scrolls V: Skyrim is a visual reference only; no Bethesda assets are included.
+
+CC0 Poly Haven materials:
+Medieval Wall 02 / Rob Tuytel: https://polyhaven.com/a/medieval_wall_02
+Rough Wood / Rob Tuytel: https://polyhaven.com/a/rough_wood
+Wooden Planks / Charlotte Dario: https://polyhaven.com/a/wooden_planks
+Bark Brown 02 / Rob Tuytel: https://polyhaven.com/a/bark_brown_02
+Thatch Roof Angled / Poly Haven: https://polyhaven.com/a/thatch_roof_angled
+Wooden Bucket 01 / Poly Haven: https://polyhaven.com/a/wooden_bucket_01
+License: https://polyhaven.com/license
+Resolved from Poly Haven file manifest with verified MD5 and byte lengths, resized and repacked for this game.
