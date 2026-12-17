@@ -1,0 +1,25 @@
+name: Publish Veira Magic 0.1.26
+on:
+  push:
+    branches: [staging/veira-magic-0.1.26]
+    paths: ['release-026/READY']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify and publish the prebuilt APK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" "$RUNNER_TEMP/veira-release"
+          gh release download veira-magic-v0.1.25 --repo "$GITHUB_REPOSITORY" --pattern Veira-Magic-0.1.25.apk
+          echo 'e5817d32a54cdce7cdc5196346f9be2293ffa43c67173984683bcb9520e536ab  Veira-Magic-0.1.25.apk' | sha256sum -c
+          cat "$RUNNER_TEMP"/veira-release/release-026/part-* > veira.patch.zst
+          zstd -d --long=28 --patch-from=Veira-Magic-0.1.25.apk veira.patch.zst -o Veira-Magic-0.1.26.apk
+          sha256sum -c "$RUNNER_TEMP/veira-release/release-026/SHA256SUMS"
+          gh release create veira-magic-v0.1.26 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'Вейра 0.1.26 · Голос пленника' --latest=false --notes-file "$RUNNER_TEMP/veira-release/release-026/NOTES.md" Veira-Magic-0.1.26.apk
