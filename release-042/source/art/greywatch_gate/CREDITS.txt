@@ -1,0 +1,23 @@
+Greywatch north entry: original stonework, weathered timber, lintel and
+standards for Veira. No Bethesda/Skyrim mesh, texture, recording or other
+asset has been included.
+
+Broken Wall and Cobblestone Floor 05 | Rob Tuytel / Poly Haven, CC0 1.0.
+https://polyhaven.com/a/broken_wall
+https://polyhaven.com/a/cobblestone_floor_05
+https://polyhaven.com/en/license
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Original surface images resized and mipmapped. Diffuse: 768 and 640 px;
+OpenGL normals: 512 px; packed AO/roughness: 384 px, all Basis Universal.
+
+Already present in Veira: AmbientCG Rock 058, CC0; Poly Haven Modular
+Fort 01 (inherited masonry), Fern 02, Rock Moss Set 01, Dead Quiver
+Branch 01 and Medieval Wood, CC0. Those original assets are reused, not
+repacked here.
+https://ambientcg.com/view?id=Rock058
+https://polyhaven.com/a/modular_fort_01
+https://polyhaven.com/a/fern_02
+https://polyhaven.com/a/rock_moss_set_01
+https://polyhaven.com/a/dead_quiver_branch_01
+https://polyhaven.com/a/medieval_wood
