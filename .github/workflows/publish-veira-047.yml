@@ -1,0 +1,26 @@
+name: Publish Veira Magic 0.1.47
+on:
+  push:
+    branches: [staging/veira-magic-0.1.47]
+    paths: ['release-047/READY']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify and publish the prebuilt APK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" "$RUNNER_TEMP/veira-release"
+          gh release download veira-magic-v0.1.46 --repo "$GITHUB_REPOSITORY" --pattern Veira-Magic-0.1.46.apk
+          echo 'dfabaeba937e8a053600e226e0d87d5b1891827933edd1465e5d477e2a644afb  Veira-Magic-0.1.46.apk' | sha256sum -c
+          cat "$RUNNER_TEMP"/veira-release/release-047/part-* > veira.patch.zst
+          zstd -d --long=28 --patch-from=Veira-Magic-0.1.46.apk veira.patch.zst -o Veira-Magic-0.1.47.apk
+          sha256sum -c "$RUNNER_TEMP/veira-release/release-047/SHA256SUMS"
+          gh release create veira-magic-v0.1.47 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'Вейра 0.1.47 · Живое пламя' --latest=false --notes-file "$RUNNER_TEMP/veira-release/release-047/NOTES.md" Veira-Magic-0.1.47.apk
+

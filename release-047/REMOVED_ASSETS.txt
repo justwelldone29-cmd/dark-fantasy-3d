@@ -1,0 +1,2 @@
+assets/scripts/SpellFx.gd.remap
+assets/scripts/SpellFx.gdc
