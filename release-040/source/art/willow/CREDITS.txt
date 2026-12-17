@@ -1,0 +1,6 @@
+Fern 02 | Poly Haven
+https://polyhaven.com/a/fern_02
+Rico Cilliers (modeling) and Rob Tuytel (scanning)
+Creative Commons Zero 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Four original meshes, adapted for Veira with resized albedo/alpha and OpenGL normal maps,
+alpha-scissored material, and authored MultiMesh placement. No Skyrim assets are used.
