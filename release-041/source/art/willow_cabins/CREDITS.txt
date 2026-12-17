@@ -1,0 +1,17 @@
+Willow Ford vicinity: three original cabin structures built for Veira.
+No Skyrim mesh, texture, recording or other page asset is included.
+
+Thatched Roof 001 A | ambientCG (CC0 1.0)
+https://ambientcg.com/view?id=ThatchedRoof001A
+https://docs.ambientcg.com/license/
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Medieval Wall 01 and Medieval Wood | Rob Tuytel / Poly Haven (CC0 1.0)
+https://polyhaven.com/a/medieval_wall_01
+https://polyhaven.com/a/medieval_wood
+https://polyhaven.com/en/license
+
+The three PBR material sets use resized 768px base color, 512px OpenGL
+normal and 256px roughness textures with mipmaps and Basis Universal
+storage. Meshes, structures, portraits, gameplay and room props were
+not taken from these sites. Shader color variation and trim are original.
