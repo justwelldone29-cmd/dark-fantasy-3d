@@ -1,0 +1,27 @@
+name: Publish Agnes WAVEFILE video
+on:
+  push:
+    branches: [media/agnes-wavefile]
+    paths: ['SHA256SUMS']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify the MP4 and publish the prepared release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" "$RUNNER_TEMP/wavefile"
+          cd "$RUNNER_TEMP/wavefile"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          sha256sum -c SHA256SUMS
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/487712269" --jq '.tag_name + ":" + (.draft|tostring)')" = agnes-wavefile:true
+          gh release upload agnes-wavefile Agnes-WAVEFILE-1080p60.mp4 --repo "$GITHUB_REPOSITORY"
+          digest=$(gh api "repos/$GITHUB_REPOSITORY/releases/487712269" --jq '.assets[] | select(.name=="Agnes-WAVEFILE-1080p60.mp4") | .digest')
+          test "$digest" = "sha256:$(cut -d' ' -f1 SHA256SUMS)"
+          gh release edit agnes-wavefile --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft=false --latest=false
