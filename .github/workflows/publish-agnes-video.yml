@@ -1,0 +1,23 @@
+name: Publish Agnes dance video
+on:
+  push:
+    branches: [media/agnes-after-the-bell]
+    paths: ['media-release-agnes/SHA256SUMS']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify and publish the MP4
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" "$RUNNER_TEMP/agnes-media"
+          cd "$RUNNER_TEMP/agnes-media/media-release-agnes"
+          cat part-* > Agnes-After-the-Bell-1080p60.mp4
+          sha256sum -c SHA256SUMS
+          gh release create agnes-after-the-bell --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'Agnes: After the Bell' --latest=false --notes-file NOTES.md Agnes-After-the-Bell-1080p60.mp4
