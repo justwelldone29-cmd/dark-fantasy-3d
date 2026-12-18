@@ -78,7 +78,15 @@ faxcorp, Electricity Game Sound Pack. Оба набора CC0, звуки пер
 https://opengameart.org/content/electricity-sound-effects-0
 https://opengameart.org/content/electricity-game-sound-pack
 
-Маления • Вейра 0.1.14
+Маления • Серый Дозор 0.1.16.1
+Модель Malenia.fbx и карты из textures.zip предоставлены участником проекта.
+Персонаж и оригинальный дизайн Elden Ring принадлежат их правообладателям.
+Условия лицензии в загруженных файлах отсутствуют. Лицензия предыдущей модели
+на эти материалы не распространяется. Некоммерческая фанатская сборка.
+Адаптация для Godot — объединение сеток, привязка к скелету, анимации Вейры,
+материалы брони, волос, плаща и крыльев. Обе фазы используют один GLB.
+
+Архив • Маления • Вейра 0.1.14
 Обе модели, текстурный атлас и скелеты — Malenia- Elden Ring- Low poly, the_regressor.
 CC BY 4.0 • https://creativecommons.org/licenses/by/4.0/
 https://sketchfab.com/3d-models/malenia-elden-ring-low-poly-914d1d056104497685f19dc7355cf312

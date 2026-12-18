@@ -159,17 +159,27 @@ func _run() -> void:
 		var delta: Vector3 = d*7.
 		check(battle.world_clear(origin+Vector3.UP-delta,origin+Vector3.UP+delta),
 			"no tower collision across the former footprint")
-	var tex_checked := [false,false]
 	for i in 2:
-		for piece in boss.forms[i].find_children("*","MeshInstance3D",true,false):
-			for j in piece.mesh.get_surface_count():
-				var surface: StandardMaterial3D = piece.mesh.surface_get_material(j)
-				if surface==null or surface.albedo_texture==null: continue
-				var tex := surface.albedo_texture
-				tex_checked[i] = tex.get_width()==128 and tex.get_height()==256
-				if tex_checked[i]: break
-			if tex_checked[i]: break
-	check(tex_checked[0] and tex_checked[1],"artist's original 128 × 256 colour atlas on both forms")
+		var actor: Node3D = boss.forms[i]
+		var shell := actor.get_node("Skeleton3D/Regalia") as MeshInstance3D
+		var wings := actor.find_child("Wing*",true,false) as MeshInstance3D
+		var cape := actor.get_node("Skeleton3D/Mantle") as MeshInstance3D
+		check(wings.visible==(i==1) and cape.visible==(i==0),"phase %d toggles cape and wings"%(i+1))
+		var high_res := false
+		for j in shell.mesh.get_surface_count():
+			var material := shell.get_surface_override_material(j) as ShaderMaterial
+			if material==null: continue
+			var tex := material.get_shader_parameter("diffuse") as Texture2D
+			if tex != null and tex.get_size()==Vector2(2048,2048):
+				high_res = true
+		check(high_res, "phase %d has a 2K atlas"%(i+1))
+		var skeleton := actor.get_node("Skeleton3D") as Skeleton3D
+		for side in ["R","L"]:
+			var wrist := skeleton.find_bone("hand_"+side)
+			var elbow := skeleton.find_bone("forearm_"+side)
+			var upper := skeleton.find_bone("upper_arm_"+side)
+			check(wrist>=0 and elbow>=0 and upper>=0 and skeleton.get_bone_parent(wrist)==elbow and
+				skeleton.get_bone_parent(elbow)==upper,"continuous arm chain "+side)
 	check(boss.animation.get_animation_list().size()==8 and not boss.hand_indices.has(-1) and
 		boss.players[1].get_animation_list().size()==8,"eight retargeted clips per form and both hand anchors")
 	check(boss.HEALTH[0]+boss.HEALTH[1]==580. and boss.hp==298. and not boss.forms[1].visible,

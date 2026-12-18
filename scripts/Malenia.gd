@@ -1,5 +1,5 @@
 extends CharacterBody3D
-const Bodies := [preload("res://art/keep/malenia_duelist.glb"), preload("res://art/keep/malenia_goddess.glb")]
+const Regalia := preload("res://scripts/Regalia.gd")
 const Effects := preload("res://scripts/MaleniaFx.gd")
 const HEALTH := [298.0,282.0]
 const TITLES := ["Маления  I  ·  Клинок Микеллы","Маления  II  ·  Богиня гнили"]
@@ -69,8 +69,9 @@ func setup(arena: Node3D,system: Node3D) -> void:
 	collision.shape = shape
 	add_child(collision)
 	var mobile := OS.has_feature("mobile") or "--mobile-fx" in OS.get_cmdline_user_args()
-	for asset in Bodies:
-		var actor: Node3D = asset.instantiate()
+	var wardrobe := Regalia.new()
+	for form in 2:
+		var actor := wardrobe.create(form==1)
 		add_child(actor)
 		actor.hide()
 		actor.position.y = -HEIGHT
