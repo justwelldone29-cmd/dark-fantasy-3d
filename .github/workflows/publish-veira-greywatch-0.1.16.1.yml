@@ -1,0 +1,25 @@
+name: Publish Veira Greywatch 0.1.16.1
+on:
+  push:
+    branches: [staging/veira-greywatch-0.1.16.1]
+    paths: ['release-parts/READY']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Reassemble and verify the signed Android build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" "$RUNNER_TEMP/veira-release"
+          gh release download veira-magic-v0.1.16 --repo "$GITHUB_REPOSITORY" --pattern Veira-Magic-0.1.16.apk
+          echo '1eb4774d7db2c638a30ab6ef73585f576ef94d7096d733dc92f112c424eead9b  Veira-Magic-0.1.16.apk' | sha256sum -c
+          cat "$RUNNER_TEMP"/veira-release/release-parts/part-* > veira.patch.zst
+          zstd -d --patch-from=Veira-Magic-0.1.16.apk veira.patch.zst -o Veira-Greywatch-0.1.16.1.apk
+          echo '1d91f6c2b38ecec33a9083324269f6df13b72bec05c8a8aa807e011e4c89beaa  Veira-Greywatch-0.1.16.1.apk' | sha256sum -c
+          gh release create veira-greywatch-v0.1.16.1 --repo "$GITHUB_REPOSITORY" --target a203e87b54adba3f5dcf3ae28c26e76873d206b0 --title 'Вейра 0.1.16.1 · Серый Дозор · Маления' --latest=false --notes-file "$RUNNER_TEMP/veira-release/release-parts/READY" Veira-Greywatch-0.1.16.1.apk
