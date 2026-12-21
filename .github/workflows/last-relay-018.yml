@@ -1,0 +1,27 @@
+name: Publish Last Relay 0.1.8
+on:
+  push:
+    branches: [last-relay-silo-09]
+    paths: [last-relay-distribution/part-*]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: last-relay-distribution
+          persist-credentials: false
+      - name: Verify and publish the prebuilt APK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          apk="Last-Relay-Silo-09-Neon-Island-0.1.8-Mech-Pack-arm64.apk"
+          tag="last-relay-v0.1.8"
+          cat last-relay-distribution/part-* > "$apk"
+          echo "e064472ef16e8fb7988fb9f907b1fa135fd0f57ce774bdba165550253c31e7e3  $apk" | sha256sum --check
+          gh release create "$tag" "$apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title "Last Relay: Silo 09 – 0.1.8 Mech Pack" --notes "Android ARM64 APK. Android 7.0+. Standalone Last Relay build, separate from Veira. Four mech models by Quaternius (CC0)."
