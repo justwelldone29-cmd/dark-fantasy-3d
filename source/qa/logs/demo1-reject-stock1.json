@@ -1,0 +1,517 @@
+{
+  "abis": [
+    "arm64-v8a"
+  ],
+  "archive_bytes_uncompressed": 143385238,
+  "badging": [
+    "package: name='com.ast.openmw.stock' versionCode='5201' versionName='0.52.0-1-stock1' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'",
+    "sdkVersion:'21'",
+    "targetSdkVersion:'29'",
+    "launchable-activity: name='ui.activity.MainActivity'  label='OpenMW Stock' icon=''",
+    "native-code: 'arm64-v8a'"
+  ],
+  "bytes": 53588233,
+  "commercial_asset_filename_scan": {
+    "known_names": [],
+    "review_plugin_archive_names": [],
+    "scope": "Filename triage only; renamed data and licensing require separate provenance review."
+  },
+  "demo1_bundle": {},
+  "demo1_dex_markers": {
+    "markers": {
+      "FROSTPINE_BUNDLED_DEMO_V1": false,
+      "Frostpine Village": false,
+      "Frostpine.omwaddon": false,
+      "demo_world/": false,
+      "manifest.json": false,
+      "new-game=0": false,
+      "skip-menu=1": false,
+      "template.omwgame": false
+    },
+    "scope": "consistency only; runtime path and old route exclusion must also be reviewed against source; old vanilla UI classes can exist but must not be used by demo."
+  },
+  "dex": {
+    "classes.dex": {
+      "bytes": 6987188,
+      "header_and_checksums_valid": true
+    },
+    "classes10.dex": {
+      "bytes": 108884,
+      "header_and_checksums_valid": true
+    },
+    "classes11.dex": {
+      "bytes": 2632,
+      "header_and_checksums_valid": true
+    },
+    "classes12.dex": {
+      "bytes": 99008,
+      "header_and_checksums_valid": true
+    },
+    "classes13.dex": {
+      "bytes": 91700,
+      "header_and_checksums_valid": true
+    },
+    "classes14.dex": {
+      "bytes": 4044,
+      "header_and_checksums_valid": true
+    },
+    "classes2.dex": {
+      "bytes": 83716,
+      "header_and_checksums_valid": true
+    },
+    "classes3.dex": {
+      "bytes": 568016,
+      "header_and_checksums_valid": true
+    },
+    "classes4.dex": {
+      "bytes": 38772,
+      "header_and_checksums_valid": true
+    },
+    "classes5.dex": {
+      "bytes": 62260,
+      "header_and_checksums_valid": true
+    },
+    "classes6.dex": {
+      "bytes": 4776,
+      "header_and_checksums_valid": true
+    },
+    "classes7.dex": {
+      "bytes": 60056,
+      "header_and_checksums_valid": true
+    },
+    "classes8.dex": {
+      "bytes": 1152,
+      "header_and_checksums_valid": true
+    },
+    "classes9.dex": {
+      "bytes": 233536,
+      "header_and_checksums_valid": true
+    }
+  },
+  "elapsed_s": 3.052,
+  "engine_commit_label": [
+    "OpenMW 0.52.0 Final",
+    "commit=6624b6b9355a58d3f6f79a629c9694d904dc1b3c"
+  ],
+  "engine_version_file": [
+    "0.52.0"
+  ],
+  "expected_identity": [
+    "com.ast.openmw.demo",
+    "5201",
+    "0.52.0-1-demo1"
+  ],
+  "extract_native_libs": true,
+  "failures": [
+    "bundled demo DEX string markers missing",
+    "missing demo asset bundle",
+    "could not verify pinned applicationId/versionCode/versionName",
+    "stock1 application label missing or leaked old variant",
+    "actual launcher label is not Frostpine Demo",
+    "stock1 compiled preset/app label table failed"
+  ],
+  "file": "OpenMW-0.52.0-1-stock1-arm64-debug.apk",
+  "native": {
+    "libGL.so": {
+      "DT_NEEDED": [
+        "liblog.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "bytes": 1323688,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "491def2ed367916f50a1b2decba70cd9ac559fc1d9277ab61f26e44fe3714eba",
+      "zip_data_offset": 3439624,
+      "zip_stored": false
+    },
+    "libSDL2.so": {
+      "DT_NEEDED": [
+        "libdl.so",
+        "libGLESv1_CM.so",
+        "libGLESv2.so",
+        "libOpenSLES.so",
+        "liblog.so",
+        "libandroid.so",
+        "libc.so",
+        "libm.so",
+        "libc++_shared.so"
+      ],
+      "bytes": 1573232,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "e1dd5f1c15f16c29028e8f32bcc632150ee302b9c66276003d5d5cc670876b96",
+      "zip_data_offset": 3966738,
+      "zip_stored": false
+    },
+    "libbugsnag-ndk.so": {
+      "DT_NEEDED": [
+        "liblog.so",
+        "libm.so",
+        "libstdc++.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "bytes": 833776,
+      "min_PT_LOAD_align": 65536,
+      "sha256": "025394763c6deaf9b0ee3bc9fdd3bb51b7367a595306c3649e4356301f877de0",
+      "zip_data_offset": 4537706,
+      "zip_stored": false
+    },
+    "libbugsnag-plugin-android-anr.so": {
+      "DT_NEEDED": [
+        "liblog.so",
+        "libm.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "bytes": 9992,
+      "min_PT_LOAD_align": 65536,
+      "sha256": "d2e4ce70313ef210f91dc2bebad89a44b151fe942066ecb92eb8e7c6845cbf2f",
+      "zip_data_offset": 4824665,
+      "zip_stored": false
+    },
+    "libc++_shared.so": {
+      "DT_NEEDED": [
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "bytes": 1330392,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "3df4bc35be3fe35751b632a0be1d58a16e1c47b49816e8ccf956d6386299d83f",
+      "zip_data_offset": 4827716,
+      "zip_stored": false
+    },
+    "libcollada-dom2.5-dp.so": {
+      "DT_NEEDED": [
+        "libz.so",
+        "libm.so",
+        "libc++_shared.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "bytes": 9130472,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "33a035e237d0b2a6c99904ad6a66416847a62cc1b69d87555199c43d44a6120b",
+      "zip_data_offset": 5290279,
+      "zip_stored": false
+    },
+    "libhandheld.so": {
+      "DT_NEEDED": [
+        "liblog.so",
+        "libdl.so",
+        "libc.so",
+        "libm.so"
+      ],
+      "bytes": 5464,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "d1aa2bfe3aa12816205d1c34dc4689e31837479ef03c965fab3e581bec27a219",
+      "zip_data_offset": 7649327,
+      "zip_stored": false
+    },
+    "libopenal.so": {
+      "DT_NEEDED": [
+        "libOpenSLES.so",
+        "libdl.so",
+        "liblog.so",
+        "libm.so",
+        "libc++_shared.so",
+        "libc.so"
+      ],
+      "bytes": 973256,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "67b05b2b00223c35ab899931d0b704a93aa19e61bcaf0da71bf1bf42a85ac466",
+      "zip_data_offset": 7651574,
+      "zip_stored": false
+    },
+    "libopenmw.so": {
+      "DT_NEEDED": [
+        "libopenal.so",
+        "libSDL2.so",
+        "libGL.so",
+        "libdl.so",
+        "libcollada-dom2.5-dp.so",
+        "libz.so",
+        "libEGL.so",
+        "libandroid.so",
+        "liblog.so",
+        "libm.so",
+        "libc++_shared.so",
+        "libc.so"
+      ],
+      "bytes": 108162200,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "635b151c33ad99d81f22fddfb202ed89c16eb73286ed318b8aabb0a3904c99e0",
+      "zip_data_offset": 8172263,
+      "zip_stored": false
+    }
+  },
+  "native_bytes_uncompressed": 123342472,
+  "not_verified": [],
+  "notes": [
+    "16KiB PT_LOAD alignment not met by all native libraries; not a 16KiB-device pass"
+  ],
+  "page_size_16k": {
+    "all_ELF_aligned": false,
+    "direct_mapping_unaligned_or_compressed": [
+      "libGL.so",
+      "libSDL2.so",
+      "libbugsnag-ndk.so",
+      "libbugsnag-plugin-android-anr.so",
+      "libc++_shared.so",
+      "libcollada-dom2.5-dp.so",
+      "libhandheld.so",
+      "libopenal.so",
+      "libopenmw.so"
+    ],
+    "extractNativeLibs": true,
+    "warning": "A successful 4KiB build/install does not prove 16KiB device compatibility."
+  },
+  "profile": "demo1",
+  "scope": "static mainline 0.52.0-1-demo1 package; not an installation, game-data, or FPS test",
+  "sha256": "a66c1fed54acc7dda4afea2b9b9ac9c8ab79311206b682c76aa379fd8a69c682",
+  "signature": {
+    "details": [
+      "Verifies",
+      "Verified using v1 scheme (JAR signing): true",
+      "Verified using v2 scheme (APK Signature Scheme v2): true",
+      "Verified using v3 scheme (APK Signature Scheme v3): false",
+      "Verified using v3.1 scheme (APK Signature Scheme v3.1): false",
+      "Verified using v4 scheme (APK Signature Scheme v4): false",
+      "Signer #1 certificate DN: C=US, O=Android, CN=Android Debug",
+      "Signer #1 certificate SHA-256 digest: 7933f7b01348adafda376597a8a3cdaa4e21396c4e9ae8f0009911e7fca83623",
+      "Signer #1 certificate SHA-1 digest: 84b5ec473c578d7603f7d52357d3d4a4cacf77a4",
+      "Signer #1 certificate MD5 digest: 30fd592169bf5379026794779d72c12f",
+      "Signer #1 key algorithm: RSA",
+      "Signer #1 key size (bits): 2048",
+      "Signer #1 public key SHA-256 digest: 931d3943c0c432fc36efd0f9d8888f000f74b80a3b099bc828a982670b9a5ba6",
+      "Signer #1 public key SHA-1 digest: 260f2978c3751ee48570cc8f0cde90c025f66283",
+      "Signer #1 public key MD5 digest: e92aa7733567203231be132a867c4922"
+    ],
+    "verified": true
+  },
+  "static_gate": "fail",
+  "stock1_application_labels": {
+    "(default)": "OpenMW Stock",
+    "af": "OpenMW Stock",
+    "am": "OpenMW Stock",
+    "ar": "OpenMW Stock",
+    "as": "OpenMW Stock",
+    "az": "OpenMW Stock",
+    "be": "OpenMW Stock",
+    "bg": "OpenMW Stock",
+    "bn": "OpenMW Stock",
+    "bs": "OpenMW Stock",
+    "ca": "OpenMW Stock",
+    "cs": "OpenMW Stock",
+    "da": "OpenMW Stock",
+    "de": "OpenMW Stock",
+    "el": "OpenMW Stock",
+    "en-AU": "OpenMW Stock",
+    "en-CA": "OpenMW Stock",
+    "en-GB": "OpenMW Stock",
+    "en-IN": "OpenMW Stock",
+    "en-XC": "OpenMW Stock",
+    "es": "OpenMW Stock",
+    "es-419": "OpenMW Stock",
+    "es-US": "OpenMW Stock",
+    "et": "OpenMW Stock",
+    "eu": "OpenMW Stock",
+    "fa": "OpenMW Stock",
+    "fi": "OpenMW Stock",
+    "fr": "OpenMW Stock",
+    "fr-CA": "OpenMW Stock",
+    "gl": "OpenMW Stock",
+    "gu": "OpenMW Stock",
+    "hi": "OpenMW Stock",
+    "hr": "OpenMW Stock",
+    "hu": "OpenMW Stock",
+    "hy": "OpenMW Stock",
+    "in": "OpenMW Stock",
+    "is": "OpenMW Stock",
+    "it": "OpenMW Stock",
+    "iw": "OpenMW Stock",
+    "ja": "OpenMW Stock",
+    "ka": "OpenMW Stock",
+    "kk": "OpenMW Stock",
+    "km": "OpenMW Stock",
+    "kn": "OpenMW Stock",
+    "ko": "OpenMW Stock",
+    "ky": "OpenMW Stock",
+    "lo": "OpenMW Stock",
+    "lt": "OpenMW Stock",
+    "lv": "OpenMW Stock",
+    "mk": "OpenMW Stock",
+    "ml": "OpenMW Stock",
+    "mn": "OpenMW Stock",
+    "mr": "OpenMW Stock",
+    "ms": "OpenMW Stock",
+    "my": "OpenMW Stock",
+    "nb": "OpenMW Stock",
+    "ne": "OpenMW Stock",
+    "nl": "OpenMW Stock",
+    "or": "OpenMW Stock",
+    "pa": "OpenMW Stock",
+    "pl": "OpenMW Stock",
+    "pt": "OpenMW Stock",
+    "pt-BR": "OpenMW Stock",
+    "pt-PT": "OpenMW Stock",
+    "ro": "OpenMW Stock",
+    "ru": "OpenMW Stock",
+    "si": "OpenMW Stock",
+    "sk": "OpenMW Stock",
+    "sl": "OpenMW Stock",
+    "sq": "OpenMW Stock",
+    "sr": "OpenMW Stock",
+    "sr-Latn": "OpenMW Stock",
+    "sv": "OpenMW Stock",
+    "sw": "OpenMW Stock",
+    "ta": "OpenMW Stock",
+    "te": "OpenMW Stock",
+    "th": "OpenMW Stock",
+    "tl": "OpenMW Stock",
+    "tr": "OpenMW Stock",
+    "uk": "OpenMW Stock",
+    "ur": "OpenMW Stock",
+    "uz": "OpenMW Stock",
+    "vi": "OpenMW Stock",
+    "zh-CN": "OpenMW Stock",
+    "zh-HK": "OpenMW Stock",
+    "zh-TW": "OpenMW Stock",
+    "zu": "OpenMW Stock"
+  },
+  "stock1_dex_markers": {
+    "required_markers": {
+      "582212b7f6970c8aa764f044d6faaf7e7dfdc2109867c78bfc6c98a7d74a83a6": true,
+      "android_stock/": true,
+      "android_stock_neutral": true,
+      "stock_neutral": true
+    },
+    "retired_markers": {
+      "Enabled OMWFX OpenMW 0.52 preset (unified optics:": false,
+      "Synced OpenMW 0.52 Android OMWFX payload: unified optics": false,
+      "android_omwfx/": false
+    },
+    "scope": "ASCII DEX string markers only. Retired technique basename is permitted for cleanup; not a bytecode call-graph test."
+  },
+  "stock1_preset_labels": {
+    "issues": [
+      "bad app_name: (default)",
+      "bad app_name: de",
+      "bad app_name: fr",
+      "bad app_name: ko",
+      "bad app_name: pl",
+      "bad app_name: ru",
+      "bad app_name: sv",
+      "old/unexpected application label: (default)",
+      "old/unexpected application label: de",
+      "old/unexpected application label: fr",
+      "old/unexpected application label: ko",
+      "old/unexpected application label: pl",
+      "old/unexpected application label: ru",
+      "old/unexpected application label: sv",
+      "unexpected resource package com.ast.openmw.stock"
+    ],
+    "resources": {
+      "array/pref_shadersDir_entries": {
+        "(default)": [
+          "Original",
+          "Modified",
+          "Zesterer",
+          "Neutral (no effects)"
+        ],
+        "de": [
+          "Original",
+          "Modifiziert",
+          "Zesterer",
+          "Neutral (keine Effekte)"
+        ],
+        "fr": [
+          "Original",
+          "Modifié",
+          "Zesterer",
+          "Neutre (sans effets)"
+        ],
+        "ko": [
+          "원본",
+          "수정됨",
+          "Zesterer",
+          "중립 (효과 없음)"
+        ],
+        "pl": [
+          "Oryginalne",
+          "Zmodyfikowane",
+          "Zesterer",
+          "Neutralny (bez efektów)"
+        ],
+        "ru": [
+          "Оригинальные",
+          "Изменённые",
+          "Zesterer",
+          "Нейтральный (без эффектов)"
+        ],
+        "sv": [
+          "Original",
+          "Modifierad",
+          "Zesterer",
+          "Neutral (inga effekter)"
+        ]
+      },
+      "array/pref_shadersDir_values": {
+        "(default)": [
+          "none",
+          "modified",
+          "zesterer",
+          "stock_neutral"
+        ]
+      },
+      "string/app_name": {
+        "(default)": [
+          "OpenMW Stock"
+        ],
+        "de": [
+          "OpenMW Stock"
+        ],
+        "fr": [
+          "OpenMW Stock"
+        ],
+        "ko": [
+          "OpenMW Stock"
+        ],
+        "pl": [
+          "OpenMW Stock"
+        ],
+        "ru": [
+          "OpenMW Stock"
+        ],
+        "sv": [
+          "OpenMW Stock"
+        ]
+      }
+    }
+  },
+  "stock1_shaders": {
+    "actual": {
+      "assets/android_stock/android_stock_neutral.omwfx": "582212b7f6970c8aa764f044d6faaf7e7dfdc2109867c78bfc6c98a7d74a83a6",
+      "assets/libopenmw/resources/vfs/shaders/adjustments.omwfx": "5e65150806d217423d70fc640b21387445fdf3804fd3f4f07a73651a334ec5c2",
+      "assets/libopenmw/resources/vfs/shaders/bloomlinear.omwfx": "31ca5ae4331a2af7873d15d51627d8cfcfd16b709fb6bbabf19e08315bd2fec1",
+      "assets/libopenmw/resources/vfs/shaders/debug.omwfx": "2fae544ee4b68f664ef752be4a6b07df93efa08d4d01743ef84fc379fc7f4e60",
+      "assets/libopenmw/resources/vfs/shaders/internal_distortion.omwfx": "b5c552e4d5818db382257a3dc118bfca6d6cf27b397811ea79ba2b9d6f162729"
+    },
+    "digest_mismatches": [],
+    "expected": {
+      "assets/android_stock/android_stock_neutral.omwfx": "582212b7f6970c8aa764f044d6faaf7e7dfdc2109867c78bfc6c98a7d74a83a6",
+      "assets/libopenmw/resources/vfs/shaders/adjustments.omwfx": "5e65150806d217423d70fc640b21387445fdf3804fd3f4f07a73651a334ec5c2",
+      "assets/libopenmw/resources/vfs/shaders/bloomlinear.omwfx": "31ca5ae4331a2af7873d15d51627d8cfcfd16b709fb6bbabf19e08315bd2fec1",
+      "assets/libopenmw/resources/vfs/shaders/debug.omwfx": "2fae544ee4b68f664ef752be4a6b07df93efa08d4d01743ef84fc379fc7f4e60",
+      "assets/libopenmw/resources/vfs/shaders/internal_distortion.omwfx": "b5c552e4d5818db382257a3dc118bfca6d6cf27b397811ea79ba2b9d6f162729"
+    },
+    "missing": [],
+    "old_exact_hash_matches": [],
+    "retired_paths": [],
+    "scope": "Exact file set/hash gate, not exhaustive detection of derived or encoded code.",
+    "unexpected": []
+  },
+  "zip_crc": "ok",
+  "zip_entries": 1275
+}

@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Independent build-time check: the actual packaged source directory, all member digests,
+// full license inventory and exact plugin order. Does not replace verifyOpenMwPayload.
+tasks.register('verifyBundledDemoPayload') {
+    dependsOn tasks.named('verifyOpenMwPayload')
+    doLast {
+        def root = file('src/main/assets/demo_world')
+        def readJson = { name -> new groovy.json.JsonSlurper().parse(new File(root, name)) }
+        def sha = { f ->
+            java.security.MessageDigest.getInstance('SHA-256').digest(f.bytes)
+                .collect { String.format('%02x', it & 0xff) }.join()
+        }
+        def requireDemo = { value, message ->
+            if (!value) throw new GradleException('Bundled demo verification: ' + message)
+        }
+        def m = readJson('manifest.json')
+        requireDemo(m.schema == 1 && m.start == 'Frostpine Village' &&
+            m.content == ['template.omwgame','Frostpine.omwaddon'], 'wrong world manifest identity')
+        def expected = m.files*.path
+        requireDemo(expected.size() == expected.toSet().size(), 'duplicate manifest members')
+        def present = fileTree(root).files.collect {
+            root.toPath().relativize(it.toPath()).toString().replace((char)92,(char)47)
+        } as Set
+        requireDemo(present == ((expected + ['manifest.json']) as Set), 'missing or unknown assets')
+        m.files.each { r ->
+            def f = new File(root, r.path)
+            requireDemo(f.canonicalFile.toPath().startsWith(root.canonicalFile.toPath()) &&
+                f.isFile() && f.length() == r.size && sha(f) == r.sha256, 'file receipt failed: ' + r.path)
+            if (f.length() < 1024) requireDemo(!f.getText('UTF-8').startsWith('version https://git-lfs.github.com/spec/v1'), 'unhydrated LFS pointer: ' + r.path)
+        }
+        def l = readJson('licenses.json')
+        def dataRows = l.files.findAll { it.path.startsWith('data/') }
+        requireDemo(l.schema == 1 && dataRows.size() == dataRows*.path.toSet().size() &&
+            dataRows*.path.toSet() == expected.findAll { it.startsWith('data/') }.toSet(), 'license inventory scope')
+        l.files.each { r ->
+            def f = new File(root, r.path)
+            requireDemo(r.path in expected && f.isFile() && r.source && r.license && r.sha256 == sha(f),
+                'license receipt failed: ' + r.path)
+        }
+        def pluginNames = expected.findAll { it ==~ /(?i).*\.(esm|esp|bsa|ba2|omwgame|omwaddon)$/ }.sort()
+        requireDemo(pluginNames == ['data/Frostpine.omwaddon','data/template.omwgame'], 'unexpected archive or content')
+        logger.lifecycle('Frostpine verified ' + expected.size() + ' demo members, manifest SHA-256 ' + sha(new File(root,'manifest.json')))
+    }
+}
+tasks.named('preBuild').configure { dependsOn tasks.named('verifyBundledDemoPayload') }

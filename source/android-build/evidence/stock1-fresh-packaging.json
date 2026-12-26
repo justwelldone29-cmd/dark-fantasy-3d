@@ -1,0 +1,29 @@
+{
+  "sha256_a": "a66c1fed54acc7dda4afea2b9b9ac9c8ab79311206b682c76aa379fd8a69c682",
+  "sha256_b": "77a35c200b94e95081a5bbab75c353d679472cb621f0402ccd3a813df7bb65f4",
+  "byte_identical": false,
+  "entry_count_a": 1275,
+  "entry_count_b": 1275,
+  "equal_uncompressed_entries": false,
+  "only_a": [],
+  "only_b": [],
+  "different_uncompressed_entries": {
+    "META-INF/CERT.RSA": [
+      "b3db70d30f430df1eacb215a92916c0b36f48d5ca676890ca4e58f6b19e43d84",
+      "7589d7bff187497a18363bbdd76b22a8bed4a0ff6e84d8c363924011bba0bf84"
+    ],
+    "META-INF/CERT.SF": [
+      "d5713ac7165c04f1e94627c50a810a94c00fe7848d8bd08810995361f3c782c3",
+      "923f86ced2d30b23ef85703bb0f2371a9090426d0e221d00c1fadc5bd574c4e6"
+    ],
+    "META-INF/MANIFEST.MF": [
+      "43acad5fc95e94d76b2a537cb6aa893488156491ba3128d286f177658dfa0590",
+      "8a5b5c1db4f98ec813a41a69cadf053688d70bc17d61ed9fd964c5c555f46d28"
+    ],
+    "lib/arm64-v8a/libhandheld.so": [
+      "d1aa2bfe3aa12816205d1c34dc4689e31837479ef03c965fab3e581bec27a219",
+      "5b2d847879c5ec0a1b43545f23ca97fa68eca9ccd251e7688772d0d31372a2eb"
+    ]
+  },
+  "scope": "Identical ZIP members do not imply identical APK signing blocks, headers, compression, or ordering."
+}

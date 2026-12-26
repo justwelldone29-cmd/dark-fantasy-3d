@@ -1,0 +1,23 @@
+[
+  {
+    "prefix": "apk",
+    "filename": "Frostpine-Demo-0.52.0-1-demo1-arm64-debug.apk",
+    "sha256": "b04df5dbf4a395ede47a569eaec9f77c09947bc70de669d7563dfa33bd1e024b",
+    "size": 88808973,
+    "parts": 11
+  },
+  {
+    "prefix": "demo-source",
+    "filename": "Frostpine_Demo_Source_Data_and_QA.zip",
+    "sha256": "b75bebac0a803ab9e726ca150f4e7732db89854beb726ea700bd232733497c8e",
+    "size": 30530135,
+    "parts": 4
+  },
+  {
+    "prefix": "engine-source",
+    "filename": "OpenMW_Phase1_Stock1_Source_and_QA.zip",
+    "sha256": "198e9c993466c8a11a6de9803c0cf7eb351de4edfdab04079f418284ce2c20b1",
+    "size": 19704799,
+    "parts": 3
+  }
+]

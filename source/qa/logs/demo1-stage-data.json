@@ -1,0 +1,230 @@
+{
+  "bundle": {
+    "bytes": 142659748,
+    "content": {
+      "plugins": {
+        "Frostpine.omwaddon": {
+          "cells": [
+            {
+              "interior": false,
+              "name": "",
+              "x": -1,
+              "y": -1
+            },
+            {
+              "interior": false,
+              "name": "",
+              "x": 0,
+              "y": -1
+            },
+            {
+              "interior": false,
+              "name": "",
+              "x": 1,
+              "y": -1
+            },
+            {
+              "interior": false,
+              "name": "",
+              "x": -1,
+              "y": 0
+            },
+            {
+              "interior": false,
+              "name": "Frostpine Village",
+              "x": 0,
+              "y": 0
+            },
+            {
+              "interior": false,
+              "name": "",
+              "x": 1,
+              "y": 0
+            },
+            {
+              "interior": false,
+              "name": "",
+              "x": -1,
+              "y": 1
+            },
+            {
+              "interior": false,
+              "name": "",
+              "x": 0,
+              "y": 1
+            },
+            {
+              "interior": false,
+              "name": "",
+              "x": 1,
+              "y": 1
+            }
+          ],
+          "counts": {
+            "CELL": 9,
+            "LAND": 9,
+            "LTEX": 2,
+            "REGN": 1,
+            "STAT": 5
+          },
+          "land": [
+            [
+              -1,
+              -1
+            ],
+            [
+              0,
+              -1
+            ],
+            [
+              1,
+              -1
+            ],
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              -1,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "land_textures": [
+            "textures\\fantasy\\grass.dds",
+            "textures\\fantasy\\path.dds"
+          ],
+          "masters": [
+            "template.omwgame"
+          ],
+          "models": [
+            "fantasy\\cottage_01.dae",
+            "fantasy\\fern_01.dae",
+            "fantasy\\moss_rock_01.dae",
+            "fantasy\\pine_01.dae",
+            "fantasy\\ruin_wall_01.dae"
+          ],
+          "static_ids": [
+            "fp_cottage",
+            "fp_fern",
+            "fp_pine",
+            "fp_rock",
+            "fp_wall"
+          ]
+        },
+        "template.omwgame": {
+          "cells": [
+            {
+              "interior": false,
+              "name": "",
+              "x": 0,
+              "y": 0
+            }
+          ],
+          "counts": {
+            "BODY": 1,
+            "CELL": 1,
+            "CLAS": 1,
+            "DIAL": 28,
+            "DOOR": 1,
+            "GLOB": 10,
+            "GMST": 1521,
+            "LAND": 1,
+            "LTEX": 1,
+            "MGEF": 143,
+            "NPC_": 1,
+            "RACE": 1,
+            "REGN": 1,
+            "SCPT": 2,
+            "SKIL": 27,
+            "SOUN": 107,
+            "STAT": 5
+          },
+          "land": [
+            [
+              0,
+              0
+            ]
+          ],
+          "land_textures": [
+            "tx_rock_01.dds"
+          ],
+          "masters": [],
+          "models": [
+            "basicplayerbody.dae",
+            "marker_divine.dae",
+            "marker_door.dae",
+            "marker_north.dae",
+            "marker_prison.dae",
+            "marker_temple.dae",
+            "marker_travel.dae"
+          ],
+          "static_ids": [
+            "DivineMarker",
+            "DoorMarker",
+            "NorthMarker",
+            "TempleMarker",
+            "TravelMarker"
+          ]
+        }
+      },
+      "unresolved_direct_vfs_references": []
+    },
+    "entries": 411,
+    "inventory": {
+      "count": 410,
+      "different": [],
+      "extra": [],
+      "missing": []
+    },
+    "license_inventory": {
+      "issues": [],
+      "license_counts": {
+        "CC0-1.0": 23,
+        "Public-Domain": 386
+      },
+      "required_entries": 405,
+      "scope": "Declared license/source and exact content hashes independently reconciled; does not by itself prove legal title or arbitrary renamed-file origins.",
+      "source_counts": {
+        "Original Frostpine geometry and Poly Haven CC0 materials; source/asset digests FANTASY_ASSETS.json; branch agent/game-assets fcb0a55": 21,
+        "Original Frostpine project world generator 21d94d54f22d1629319eda49a19115f4afbffe6f": 2,
+        "https://gitlab.com/OpenMW/example-suite/-/tree/5cfb3cf53db4e744ef7a2f0b37f59e53719f2ad9/game_template": 386
+      },
+      "unlicensed_paths": [],
+      "valid_entries": 409
+    },
+    "manifest_sha256": "75587c9ff1dc52f8338746c5ce84dc81f1dfc1cbe4116be2f82e98f34264a199",
+    "settings": {
+      "missing": [],
+      "required_model_aliases": {
+        "baseanim": "meshes/BasicPlayer.dae",
+        "skyatmosphere": "meshes/sky_atmosphere.dae",
+        "skyclouds": "meshes/sky_clouds_01.osgt",
+        "skynight01": "meshes/sky_night_01.osgt",
+        "xbaseanim": "meshes/BasicPlayer.dae",
+        "xbaseanim1st": "meshes/BasicPlayer.dae",
+        "xbaseanimkf": "meshes/BasicPlayer.dae"
+      }
+    },
+    "suspicious_paths": []
+  },
+  "failures": [],
+  "pass": true,
+  "scope": "Static checks over actual source stage; not an assembled APK or game launch",
+  "unknown": []
+}

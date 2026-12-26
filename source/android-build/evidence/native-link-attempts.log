@@ -1,0 +1,49 @@
+First full native attempt; verbatim selected build lines with local absolute roots removed:
+checking if aarch64-linux-android-clang supports -fno-rtti -fno-exceptions... [ 12%] Completed 'zlib'
+[ 18%] Completed 'libjpeg-turbo'
+[ 23%] Completed 'libpng'
+[ 24%] Completed 'boost'
+[ 32%] Completed 'gl4es'
+[ 35%] Completed 'freetype2'
+[ 47%] Completed 'ffmpeg'
+[ 52%] Completed 'sdl2'
+[ 54%] Completed 'openal'
+[ 63%] Completed 'mygui'
+[ 65%] Completed 'bullet'
+[ 70%] Completed 'lz4'
+[ 78%] Completed 'libxml'
+[ 85%] Completed 'luajit'
+[ 87%] Completed 'libicu'
+[ 88%] Completed 'libcollada'
+[ 93%] Completed 'osg'
+[ 58%] Built target components
+[100%] Built target openmw-lib
+[100%] Linking CXX shared library ../../libopenmw.so
+clang++: error: unable to execute command: Killed
+clang++: error: linker command failed due to signal (use -v to see invocation)
+
+Incremental retry after CMake applied bounded LLD threads (at checkpoint):
+[ 58%] Built target components
+[100%] Built target openmw-lib
+[100%] Linking CXX shared library ../../libopenmw.so
+
+Neither code excerpt alone verifies an APK launch or TES IV gameplay.
+
+Retry outcome: serial ThinLTO completed (real 20m32.393s entire incremental run).
+[100%] Linking CXX shared library ../../libopenmw.so
+[100%] Built target openmw
+[ 95%] No install step for 'openmw'
+[ 96%] Completed 'openmw'
+[100%] Built target openmw
+ELF64, DYN, AArch64: 1,046,077,632 bytes; SHA256 39dd3fc54f51375510f4cadcfb7fa5c8d153d16f4fdf5e282c0317d12da77922.
+Next step (install into JNI) initially hit "No space left on device" while copying COLLADA, after duplicating the unstripped engine. Original remained intact; duplicate verified equal by size and SHA before removal. Low-space deploy writes independent stripped JNI output directly from original and hardlinks debug symbols to the unchanged direct linker artifact in the same build volume.
+
+Low-space retry after verified ELF link (original ELF unchanged):
+[100%] Built target openmw
+==> Installing shared libraries
+==> Deploying resources
+==> Making your debugging life easier
+==> Success
+Exit 0. Own stripped runtime: 108,162,200 bytes; SHA256 635b151c33ad99d81f22fddfb202ed89c16eb73286ed318b8aabb0a3904c99e0.
+Baseline Gradle: BUILD SUCCESSFUL in 1m 30s; 57 actionable tasks: 44 executed, 13 up-to-date.
+Stock1 Gradle in separate fresh staging: BUILD SUCCESSFUL in 50s; 57 actionable tasks: 56 executed, 1 up-to-date.

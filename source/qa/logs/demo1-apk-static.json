@@ -1,0 +1,717 @@
+{
+  "abis": [
+    "arm64-v8a"
+  ],
+  "archive_bytes_uncompressed": 286163598,
+  "badging": [
+    "package: name='com.ast.openmw.demo' versionCode='5201' versionName='0.52.0-1-demo1' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'",
+    "sdkVersion:'21'",
+    "targetSdkVersion:'29'",
+    "launchable-activity: name='ui.activity.MainActivity'  label='Frostpine Demo' icon=''",
+    "native-code: 'arm64-v8a'"
+  ],
+  "bytes": 88808973,
+  "commercial_asset_filename_scan": {
+    "known_names": [],
+    "review_plugin_archive_names": [],
+    "scope": "Filename triage only; renamed data and licensing require separate provenance review."
+  },
+  "demo1_bundle": {
+    "bytes": 142659748,
+    "content": {
+      "plugins": {
+        "Frostpine.omwaddon": {
+          "cells": [
+            {
+              "interior": false,
+              "name": "",
+              "x": -1,
+              "y": -1
+            },
+            {
+              "interior": false,
+              "name": "",
+              "x": 0,
+              "y": -1
+            },
+            {
+              "interior": false,
+              "name": "",
+              "x": 1,
+              "y": -1
+            },
+            {
+              "interior": false,
+              "name": "",
+              "x": -1,
+              "y": 0
+            },
+            {
+              "interior": false,
+              "name": "Frostpine Village",
+              "x": 0,
+              "y": 0
+            },
+            {
+              "interior": false,
+              "name": "",
+              "x": 1,
+              "y": 0
+            },
+            {
+              "interior": false,
+              "name": "",
+              "x": -1,
+              "y": 1
+            },
+            {
+              "interior": false,
+              "name": "",
+              "x": 0,
+              "y": 1
+            },
+            {
+              "interior": false,
+              "name": "",
+              "x": 1,
+              "y": 1
+            }
+          ],
+          "counts": {
+            "CELL": 9,
+            "LAND": 9,
+            "LTEX": 2,
+            "REGN": 1,
+            "STAT": 5
+          },
+          "land": [
+            [
+              -1,
+              -1
+            ],
+            [
+              0,
+              -1
+            ],
+            [
+              1,
+              -1
+            ],
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              -1,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "land_textures": [
+            "textures\\fantasy\\grass.dds",
+            "textures\\fantasy\\path.dds"
+          ],
+          "masters": [
+            "template.omwgame"
+          ],
+          "models": [
+            "fantasy\\cottage_01.dae",
+            "fantasy\\fern_01.dae",
+            "fantasy\\moss_rock_01.dae",
+            "fantasy\\pine_01.dae",
+            "fantasy\\ruin_wall_01.dae"
+          ],
+          "static_ids": [
+            "fp_cottage",
+            "fp_fern",
+            "fp_pine",
+            "fp_rock",
+            "fp_wall"
+          ]
+        },
+        "template.omwgame": {
+          "cells": [
+            {
+              "interior": false,
+              "name": "",
+              "x": 0,
+              "y": 0
+            }
+          ],
+          "counts": {
+            "BODY": 1,
+            "CELL": 1,
+            "CLAS": 1,
+            "DIAL": 28,
+            "DOOR": 1,
+            "GLOB": 10,
+            "GMST": 1521,
+            "LAND": 1,
+            "LTEX": 1,
+            "MGEF": 143,
+            "NPC_": 1,
+            "RACE": 1,
+            "REGN": 1,
+            "SCPT": 2,
+            "SKIL": 27,
+            "SOUN": 107,
+            "STAT": 5
+          },
+          "land": [
+            [
+              0,
+              0
+            ]
+          ],
+          "land_textures": [
+            "tx_rock_01.dds"
+          ],
+          "masters": [],
+          "models": [
+            "basicplayerbody.dae",
+            "marker_divine.dae",
+            "marker_door.dae",
+            "marker_north.dae",
+            "marker_prison.dae",
+            "marker_temple.dae",
+            "marker_travel.dae"
+          ],
+          "static_ids": [
+            "DivineMarker",
+            "DoorMarker",
+            "NorthMarker",
+            "TempleMarker",
+            "TravelMarker"
+          ]
+        }
+      },
+      "unresolved_direct_vfs_references": []
+    },
+    "entries": 411,
+    "inventory": {
+      "count": 410,
+      "different": [],
+      "extra": [],
+      "missing": []
+    },
+    "license_inventory": {
+      "issues": [],
+      "license_counts": {
+        "CC0-1.0": 23,
+        "Public-Domain": 386
+      },
+      "required_entries": 405,
+      "scope": "Declared license/source and exact content hashes independently reconciled; does not by itself prove legal title or arbitrary renamed-file origins.",
+      "source_counts": {
+        "Original Frostpine geometry and Poly Haven CC0 materials; source/asset digests FANTASY_ASSETS.json; branch agent/game-assets fcb0a55": 21,
+        "Original Frostpine project world generator 21d94d54f22d1629319eda49a19115f4afbffe6f": 2,
+        "https://gitlab.com/OpenMW/example-suite/-/tree/5cfb3cf53db4e744ef7a2f0b37f59e53719f2ad9/game_template": 386
+      },
+      "unlicensed_paths": [],
+      "valid_entries": 409
+    },
+    "manifest_sha256": "75587c9ff1dc52f8338746c5ce84dc81f1dfc1cbe4116be2f82e98f34264a199",
+    "settings": {
+      "missing": [],
+      "required_model_aliases": {
+        "baseanim": "meshes/BasicPlayer.dae",
+        "skyatmosphere": "meshes/sky_atmosphere.dae",
+        "skyclouds": "meshes/sky_clouds_01.osgt",
+        "skynight01": "meshes/sky_night_01.osgt",
+        "xbaseanim": "meshes/BasicPlayer.dae",
+        "xbaseanim1st": "meshes/BasicPlayer.dae",
+        "xbaseanimkf": "meshes/BasicPlayer.dae"
+      }
+    },
+    "suspicious_paths": []
+  },
+  "demo1_dex_markers": {
+    "markers": {
+      "FROSTPINE_BUNDLED_DEMO_V1": true,
+      "Frostpine Village": true,
+      "Frostpine.omwaddon": true,
+      "demo_world/": true,
+      "manifest.json": true,
+      "new-game=0": true,
+      "skip-menu=1": true,
+      "template.omwgame": true
+    },
+    "scope": "consistency only; runtime path and old route exclusion must also be reviewed against source; old vanilla UI classes can exist but must not be used by demo."
+  },
+  "dex": {
+    "classes.dex": {
+      "bytes": 6987188,
+      "header_and_checksums_valid": true
+    },
+    "classes10.dex": {
+      "bytes": 108884,
+      "header_and_checksums_valid": true
+    },
+    "classes11.dex": {
+      "bytes": 2632,
+      "header_and_checksums_valid": true
+    },
+    "classes12.dex": {
+      "bytes": 97960,
+      "header_and_checksums_valid": true
+    },
+    "classes13.dex": {
+      "bytes": 91700,
+      "header_and_checksums_valid": true
+    },
+    "classes14.dex": {
+      "bytes": 4044,
+      "header_and_checksums_valid": true
+    },
+    "classes2.dex": {
+      "bytes": 83716,
+      "header_and_checksums_valid": true
+    },
+    "classes3.dex": {
+      "bytes": 568016,
+      "header_and_checksums_valid": true
+    },
+    "classes4.dex": {
+      "bytes": 38772,
+      "header_and_checksums_valid": true
+    },
+    "classes5.dex": {
+      "bytes": 62260,
+      "header_and_checksums_valid": true
+    },
+    "classes6.dex": {
+      "bytes": 4776,
+      "header_and_checksums_valid": true
+    },
+    "classes7.dex": {
+      "bytes": 77412,
+      "header_and_checksums_valid": true
+    },
+    "classes8.dex": {
+      "bytes": 1148,
+      "header_and_checksums_valid": true
+    },
+    "classes9.dex": {
+      "bytes": 230216,
+      "header_and_checksums_valid": true
+    }
+  },
+  "elapsed_s": 4.454,
+  "engine_commit_label": [
+    "OpenMW 0.52.0 Final",
+    "commit=6624b6b9355a58d3f6f79a629c9694d904dc1b3c"
+  ],
+  "engine_version_file": [
+    "0.52.0"
+  ],
+  "expected_identity": [
+    "com.ast.openmw.demo",
+    "5201",
+    "0.52.0-1-demo1"
+  ],
+  "extract_native_libs": true,
+  "failures": [],
+  "file": "Frostpine-Demo-0.52.0-1-demo1-arm64-debug.apk",
+  "native": {
+    "libGL.so": {
+      "DT_NEEDED": [
+        "liblog.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "bytes": 1323688,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "491def2ed367916f50a1b2decba70cd9ac559fc1d9277ab61f26e44fe3714eba",
+      "zip_data_offset": 3446352,
+      "zip_stored": false
+    },
+    "libSDL2.so": {
+      "DT_NEEDED": [
+        "libdl.so",
+        "libGLESv1_CM.so",
+        "libGLESv2.so",
+        "libOpenSLES.so",
+        "liblog.so",
+        "libandroid.so",
+        "libc.so",
+        "libm.so",
+        "libc++_shared.so"
+      ],
+      "bytes": 1573232,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "e1dd5f1c15f16c29028e8f32bcc632150ee302b9c66276003d5d5cc670876b96",
+      "zip_data_offset": 3973466,
+      "zip_stored": false
+    },
+    "libbugsnag-ndk.so": {
+      "DT_NEEDED": [
+        "liblog.so",
+        "libm.so",
+        "libstdc++.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "bytes": 833776,
+      "min_PT_LOAD_align": 65536,
+      "sha256": "025394763c6deaf9b0ee3bc9fdd3bb51b7367a595306c3649e4356301f877de0",
+      "zip_data_offset": 4544434,
+      "zip_stored": false
+    },
+    "libbugsnag-plugin-android-anr.so": {
+      "DT_NEEDED": [
+        "liblog.so",
+        "libm.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "bytes": 9992,
+      "min_PT_LOAD_align": 65536,
+      "sha256": "d2e4ce70313ef210f91dc2bebad89a44b151fe942066ecb92eb8e7c6845cbf2f",
+      "zip_data_offset": 4831393,
+      "zip_stored": false
+    },
+    "libc++_shared.so": {
+      "DT_NEEDED": [
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "bytes": 1330392,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "3df4bc35be3fe35751b632a0be1d58a16e1c47b49816e8ccf956d6386299d83f",
+      "zip_data_offset": 4834444,
+      "zip_stored": false
+    },
+    "libcollada-dom2.5-dp.so": {
+      "DT_NEEDED": [
+        "libz.so",
+        "libm.so",
+        "libc++_shared.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "bytes": 9130472,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "33a035e237d0b2a6c99904ad6a66416847a62cc1b69d87555199c43d44a6120b",
+      "zip_data_offset": 5297007,
+      "zip_stored": false
+    },
+    "libhandheld.so": {
+      "DT_NEEDED": [
+        "liblog.so",
+        "libdl.so",
+        "libc.so",
+        "libm.so"
+      ],
+      "bytes": 5464,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "6b63014ddca6538f87a13a0d9b16ee0b45a957d83d3b7fa217cab5775f0441bb",
+      "zip_data_offset": 7656055,
+      "zip_stored": false
+    },
+    "libopenal.so": {
+      "DT_NEEDED": [
+        "libOpenSLES.so",
+        "libdl.so",
+        "liblog.so",
+        "libm.so",
+        "libc++_shared.so",
+        "libc.so"
+      ],
+      "bytes": 973256,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "67b05b2b00223c35ab899931d0b704a93aa19e61bcaf0da71bf1bf42a85ac466",
+      "zip_data_offset": 7658302,
+      "zip_stored": false
+    },
+    "libopenmw.so": {
+      "DT_NEEDED": [
+        "libopenal.so",
+        "libSDL2.so",
+        "libGL.so",
+        "libdl.so",
+        "libcollada-dom2.5-dp.so",
+        "libz.so",
+        "libEGL.so",
+        "libandroid.so",
+        "liblog.so",
+        "libm.so",
+        "libc++_shared.so",
+        "libc.so"
+      ],
+      "bytes": 108162200,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "635b151c33ad99d81f22fddfb202ed89c16eb73286ed318b8aabb0a3904c99e0",
+      "zip_data_offset": 8178991,
+      "zip_stored": false
+    }
+  },
+  "native_bytes_uncompressed": 123342472,
+  "not_verified": [],
+  "notes": [
+    "16KiB PT_LOAD alignment not met by all native libraries; not a 16KiB-device pass"
+  ],
+  "page_size_16k": {
+    "all_ELF_aligned": false,
+    "direct_mapping_unaligned_or_compressed": [
+      "libGL.so",
+      "libSDL2.so",
+      "libbugsnag-ndk.so",
+      "libbugsnag-plugin-android-anr.so",
+      "libc++_shared.so",
+      "libcollada-dom2.5-dp.so",
+      "libhandheld.so",
+      "libopenal.so",
+      "libopenmw.so"
+    ],
+    "extractNativeLibs": true,
+    "warning": "A successful 4KiB build/install does not prove 16KiB device compatibility."
+  },
+  "profile": "demo1",
+  "scope": "static mainline 0.52.0-1-demo1 package; not an installation, game-data, or FPS test",
+  "sha256": "b04df5dbf4a395ede47a569eaec9f77c09947bc70de669d7563dfa33bd1e024b",
+  "signature": {
+    "details": [
+      "Verifies",
+      "Verified using v1 scheme (JAR signing): true",
+      "Verified using v2 scheme (APK Signature Scheme v2): true",
+      "Verified using v3 scheme (APK Signature Scheme v3): false",
+      "Verified using v3.1 scheme (APK Signature Scheme v3.1): false",
+      "Verified using v4 scheme (APK Signature Scheme v4): false",
+      "Signer #1 certificate DN: C=US, O=Android, CN=Android Debug",
+      "Signer #1 certificate SHA-256 digest: 7933f7b01348adafda376597a8a3cdaa4e21396c4e9ae8f0009911e7fca83623",
+      "Signer #1 certificate SHA-1 digest: 84b5ec473c578d7603f7d52357d3d4a4cacf77a4",
+      "Signer #1 certificate MD5 digest: 30fd592169bf5379026794779d72c12f",
+      "Signer #1 key algorithm: RSA",
+      "Signer #1 key size (bits): 2048",
+      "Signer #1 public key SHA-256 digest: 931d3943c0c432fc36efd0f9d8888f000f74b80a3b099bc828a982670b9a5ba6",
+      "Signer #1 public key SHA-1 digest: 260f2978c3751ee48570cc8f0cde90c025f66283",
+      "Signer #1 public key MD5 digest: e92aa7733567203231be132a867c4922"
+    ],
+    "verified": true
+  },
+  "static_gate": "pass",
+  "stock1_application_labels": {
+    "(default)": "Frostpine Demo",
+    "af": "Frostpine Demo",
+    "am": "Frostpine Demo",
+    "ar": "Frostpine Demo",
+    "as": "Frostpine Demo",
+    "az": "Frostpine Demo",
+    "be": "Frostpine Demo",
+    "bg": "Frostpine Demo",
+    "bn": "Frostpine Demo",
+    "bs": "Frostpine Demo",
+    "ca": "Frostpine Demo",
+    "cs": "Frostpine Demo",
+    "da": "Frostpine Demo",
+    "de": "Frostpine Demo",
+    "el": "Frostpine Demo",
+    "en-AU": "Frostpine Demo",
+    "en-CA": "Frostpine Demo",
+    "en-GB": "Frostpine Demo",
+    "en-IN": "Frostpine Demo",
+    "en-XC": "Frostpine Demo",
+    "es": "Frostpine Demo",
+    "es-419": "Frostpine Demo",
+    "es-US": "Frostpine Demo",
+    "et": "Frostpine Demo",
+    "eu": "Frostpine Demo",
+    "fa": "Frostpine Demo",
+    "fi": "Frostpine Demo",
+    "fr": "Frostpine Demo",
+    "fr-CA": "Frostpine Demo",
+    "gl": "Frostpine Demo",
+    "gu": "Frostpine Demo",
+    "hi": "Frostpine Demo",
+    "hr": "Frostpine Demo",
+    "hu": "Frostpine Demo",
+    "hy": "Frostpine Demo",
+    "in": "Frostpine Demo",
+    "is": "Frostpine Demo",
+    "it": "Frostpine Demo",
+    "iw": "Frostpine Demo",
+    "ja": "Frostpine Demo",
+    "ka": "Frostpine Demo",
+    "kk": "Frostpine Demo",
+    "km": "Frostpine Demo",
+    "kn": "Frostpine Demo",
+    "ko": "Frostpine Demo",
+    "ky": "Frostpine Demo",
+    "lo": "Frostpine Demo",
+    "lt": "Frostpine Demo",
+    "lv": "Frostpine Demo",
+    "mk": "Frostpine Demo",
+    "ml": "Frostpine Demo",
+    "mn": "Frostpine Demo",
+    "mr": "Frostpine Demo",
+    "ms": "Frostpine Demo",
+    "my": "Frostpine Demo",
+    "nb": "Frostpine Demo",
+    "ne": "Frostpine Demo",
+    "nl": "Frostpine Demo",
+    "or": "Frostpine Demo",
+    "pa": "Frostpine Demo",
+    "pl": "Frostpine Demo",
+    "pt": "Frostpine Demo",
+    "pt-BR": "Frostpine Demo",
+    "pt-PT": "Frostpine Demo",
+    "ro": "Frostpine Demo",
+    "ru": "Frostpine Demo",
+    "si": "Frostpine Demo",
+    "sk": "Frostpine Demo",
+    "sl": "Frostpine Demo",
+    "sq": "Frostpine Demo",
+    "sr": "Frostpine Demo",
+    "sr-Latn": "Frostpine Demo",
+    "sv": "Frostpine Demo",
+    "sw": "Frostpine Demo",
+    "ta": "Frostpine Demo",
+    "te": "Frostpine Demo",
+    "th": "Frostpine Demo",
+    "tl": "Frostpine Demo",
+    "tr": "Frostpine Demo",
+    "uk": "Frostpine Demo",
+    "ur": "Frostpine Demo",
+    "uz": "Frostpine Demo",
+    "vi": "Frostpine Demo",
+    "zh-CN": "Frostpine Demo",
+    "zh-HK": "Frostpine Demo",
+    "zh-TW": "Frostpine Demo",
+    "zu": "Frostpine Demo"
+  },
+  "stock1_dex_markers": {
+    "required_markers": {
+      "582212b7f6970c8aa764f044d6faaf7e7dfdc2109867c78bfc6c98a7d74a83a6": true,
+      "android_stock/": true,
+      "android_stock_neutral": true,
+      "stock_neutral": true
+    },
+    "retired_markers": {
+      "Enabled OMWFX OpenMW 0.52 preset (unified optics:": false,
+      "Synced OpenMW 0.52 Android OMWFX payload: unified optics": false,
+      "android_omwfx/": false
+    },
+    "scope": "ASCII DEX string markers only. Retired technique basename is permitted for cleanup; not a bytecode call-graph test."
+  },
+  "stock1_preset_labels": {
+    "issues": [],
+    "resources": {
+      "array/pref_shadersDir_entries": {
+        "(default)": [
+          "Original",
+          "Modified",
+          "Zesterer",
+          "Neutral (no effects)"
+        ],
+        "de": [
+          "Original",
+          "Modifiziert",
+          "Zesterer",
+          "Neutral (keine Effekte)"
+        ],
+        "fr": [
+          "Original",
+          "Modifié",
+          "Zesterer",
+          "Neutre (sans effets)"
+        ],
+        "ko": [
+          "원본",
+          "수정됨",
+          "Zesterer",
+          "중립 (효과 없음)"
+        ],
+        "pl": [
+          "Oryginalne",
+          "Zmodyfikowane",
+          "Zesterer",
+          "Neutralny (bez efektów)"
+        ],
+        "ru": [
+          "Оригинальные",
+          "Изменённые",
+          "Zesterer",
+          "Нейтральный (без эффектов)"
+        ],
+        "sv": [
+          "Original",
+          "Modifierad",
+          "Zesterer",
+          "Neutral (inga effekter)"
+        ]
+      },
+      "array/pref_shadersDir_values": {
+        "(default)": [
+          "none",
+          "modified",
+          "zesterer",
+          "stock_neutral"
+        ]
+      },
+      "string/app_name": {
+        "(default)": [
+          "Frostpine Demo"
+        ],
+        "de": [
+          "Frostpine Demo"
+        ],
+        "fr": [
+          "Frostpine Demo"
+        ],
+        "ko": [
+          "Frostpine Demo"
+        ],
+        "pl": [
+          "Frostpine Demo"
+        ],
+        "ru": [
+          "Frostpine Demo"
+        ],
+        "sv": [
+          "Frostpine Demo"
+        ]
+      }
+    }
+  },
+  "stock1_shaders": {
+    "actual": {
+      "assets/android_stock/android_stock_neutral.omwfx": "582212b7f6970c8aa764f044d6faaf7e7dfdc2109867c78bfc6c98a7d74a83a6",
+      "assets/libopenmw/resources/vfs/shaders/adjustments.omwfx": "5e65150806d217423d70fc640b21387445fdf3804fd3f4f07a73651a334ec5c2",
+      "assets/libopenmw/resources/vfs/shaders/bloomlinear.omwfx": "31ca5ae4331a2af7873d15d51627d8cfcfd16b709fb6bbabf19e08315bd2fec1",
+      "assets/libopenmw/resources/vfs/shaders/debug.omwfx": "2fae544ee4b68f664ef752be4a6b07df93efa08d4d01743ef84fc379fc7f4e60",
+      "assets/libopenmw/resources/vfs/shaders/internal_distortion.omwfx": "b5c552e4d5818db382257a3dc118bfca6d6cf27b397811ea79ba2b9d6f162729"
+    },
+    "digest_mismatches": [],
+    "expected": {
+      "assets/android_stock/android_stock_neutral.omwfx": "582212b7f6970c8aa764f044d6faaf7e7dfdc2109867c78bfc6c98a7d74a83a6",
+      "assets/libopenmw/resources/vfs/shaders/adjustments.omwfx": "5e65150806d217423d70fc640b21387445fdf3804fd3f4f07a73651a334ec5c2",
+      "assets/libopenmw/resources/vfs/shaders/bloomlinear.omwfx": "31ca5ae4331a2af7873d15d51627d8cfcfd16b709fb6bbabf19e08315bd2fec1",
+      "assets/libopenmw/resources/vfs/shaders/debug.omwfx": "2fae544ee4b68f664ef752be4a6b07df93efa08d4d01743ef84fc379fc7f4e60",
+      "assets/libopenmw/resources/vfs/shaders/internal_distortion.omwfx": "b5c552e4d5818db382257a3dc118bfca6d6cf27b397811ea79ba2b9d6f162729"
+    },
+    "missing": [],
+    "old_exact_hash_matches": [],
+    "retired_paths": [],
+    "scope": "Exact file set/hash gate, not exhaustive detection of derived or encoded code.",
+    "unexpected": []
+  },
+  "zip_crc": "ok",
+  "zip_entries": 1686
+}

@@ -1,0 +1,24 @@
+{
+  "checks": {
+    "config_uses_bundle_not_legacy_converter": true,
+    "content_fixed_in_order": true,
+    "demo_entry_direct": true,
+    "demo_home_active": true,
+    "isolated_build_identity": true,
+    "legacy_storage_migration_disabled": true,
+    "manifest_validated": true,
+    "new_data_path_no_bethesda_archives": true,
+    "private_verified_payload": true,
+    "seven_distinct_app_labels": true,
+    "world_auto_start": true
+  },
+  "failures": [],
+  "pass": true,
+  "scope": "Static exact source markers/regions, no Android execution or proof of arbitrary bytecode control flow. Does not forbid engine internal vfs-mw compatibility scripts supplied by OpenMW.",
+  "sha256": {
+    "BundledDemo.kt": "4f6f9411d18f019ece09db5689338a6db551e845d13308f4bfe905e0881ce39d",
+    "MainActivity.kt": "713bf3a22c91b63f4bddb61a04718be9b3881bd777eba2529807d315aabcc614",
+    "MyApp.kt": "404b06452a68966d5f51b175354ce028ce791f2f177c6b47b4167108f0b7dc5e",
+    "build.gradle": "d0c6e8a0762c8f5dfb6aedb25884061a0f53192df571ed0bd4fa1a5d4a39522a"
+  }
+}

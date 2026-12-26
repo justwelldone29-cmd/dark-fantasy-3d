@@ -1,0 +1,3874 @@
+{
+  "schema": 1,
+  "repository": "https://gitlab.com/OpenMW/example-suite",
+  "commit": "5cfb3cf53db4e744ef7a2f0b37f59e53719f2ad9",
+  "git_data_tree": "1c3026f664cef9a863981bf3f9f39c88817f06cf",
+  "license": "CC0 assets; GPLv3 MyGUI configuration (none in this template data selection). See LICENSE and AUTHORS.md.",
+  "source_assets": "Unchanged upstream mesh and texture assets; added hu_male.dds alias only.",
+  "data_entries": 383,
+  "verified_master_records": {
+    "BODY": 1,
+    "CELL": 1,
+    "CLAS": 1,
+    "DIAL": 28,
+    "DOOR": 1,
+    "GLOB": 10,
+    "GMST": 1521,
+    "LAND": 1,
+    "LTEX": 1,
+    "MGEF": 143,
+    "NPC_": 1,
+    "RACE": 1,
+    "REGN": 1,
+    "SCPT": 2,
+    "SKIL": 27,
+    "SOUN": 107,
+    "STAT": 5,
+    "TES3": 1
+  },
+  "files": [
+    {
+      "path": "AUTHORS.md",
+      "bytes": 1413,
+      "sha256": "0dd03f9629432bed96adb9a5de69a4643d1dee10291b63f584bcdb18bd787980",
+      "source": {
+        "kind": "git-blob",
+        "oid": "6addaeabea5ca00e57641d417f2b70c70ca9d044"
+      }
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 144,
+      "sha256": "a027b1fce2fba1f82ebb50d778ff85763347ec2b1e79ec1660da619af34a7f15",
+      "source": {
+        "kind": "git-blob",
+        "oid": "66d05ea8b08223e16cec2dfde9293fcde22fb324"
+      }
+    },
+    {
+      "path": "data/icons/default icon.dds",
+      "bytes": 8320,
+      "sha256": "5d1d4bced2aac1897cd8570e0d89db9835fa263107953ba7c5be3a1bfa913f4e",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "34ff65da64e07b044afbe3822b7e470884063c59",
+        "oid": "5d1d4bced2aac1897cd8570e0d89db9835fa263107953ba7c5be3a1bfa913f4e"
+      }
+    },
+    {
+      "path": "data/icons/k/attribute_agility.dds",
+      "bytes": 16512,
+      "sha256": "be91d86fb64aa9b1d013f92c4195569b5ef78cbe16cec19f8281622fd7b902cb",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "76a49995c650f7c4ce0342715c5437d3520a26df",
+        "oid": "be91d86fb64aa9b1d013f92c4195569b5ef78cbe16cec19f8281622fd7b902cb"
+      }
+    },
+    {
+      "path": "data/icons/k/attribute_endurance.dds",
+      "bytes": 16512,
+      "sha256": "706d3610b0bf4c82f4d080b093d1debbffd8bced5c020d6721fd613c38240642",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b0da8bfb81883295f83b2224de1c49955364e7a6",
+        "oid": "706d3610b0bf4c82f4d080b093d1debbffd8bced5c020d6721fd613c38240642"
+      }
+    },
+    {
+      "path": "data/icons/k/attribute_int.dds",
+      "bytes": 16512,
+      "sha256": "dd1c587dbeffd6af0bbe64a73b9a03a30ebda5c91400b4dbad0ce4c825317ef2",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "4784e5a204951ea1849a5a153304b421248f4133",
+        "oid": "dd1c587dbeffd6af0bbe64a73b9a03a30ebda5c91400b4dbad0ce4c825317ef2"
+      }
+    },
+    {
+      "path": "data/icons/k/attribute_luck.dds",
+      "bytes": 16512,
+      "sha256": "da814580b05b7c894c0904a5a543c130cd901dd19c92d519982ce63ad38ea352",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "5065a0fa01505d78f0012c9d2d01dc721437a2cd",
+        "oid": "da814580b05b7c894c0904a5a543c130cd901dd19c92d519982ce63ad38ea352"
+      }
+    },
+    {
+      "path": "data/icons/k/attribute_personality.dds",
+      "bytes": 16512,
+      "sha256": "7a94eb835b9a8f8e482307b41094853db7de52c2e5093684e441acb06dddff9f",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "26e9a63bd6204870c67e6dad96ced632ca3e40d2",
+        "oid": "7a94eb835b9a8f8e482307b41094853db7de52c2e5093684e441acb06dddff9f"
+      }
+    },
+    {
+      "path": "data/icons/k/attribute_speed.dds",
+      "bytes": 16512,
+      "sha256": "b40737d3350b1566661a27cebb42d08b646519d3886d510659b0c728b495ef0c",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "1cc8fd6e03e49031cfe016432518c54f90fe5624",
+        "oid": "b40737d3350b1566661a27cebb42d08b646519d3886d510659b0c728b495ef0c"
+      }
+    },
+    {
+      "path": "data/icons/k/attribute_strength.dds",
+      "bytes": 16512,
+      "sha256": "65377913f732261ee4c922fbc718a1a99e40c5a7651a03cd6be7a07901c72ae6",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "6d35071cfd7241b8ec4d7d0febf19b30da54af2d",
+        "oid": "65377913f732261ee4c922fbc718a1a99e40c5a7651a03cd6be7a07901c72ae6"
+      }
+    },
+    {
+      "path": "data/icons/k/attribute_wilpower.dds",
+      "bytes": 16512,
+      "sha256": "5d23a86e4b1a37618d102a7e98a428050a985f4266ed180a502890d49c807d47",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "34051a44bb4fedcb28713f02f6d98465ee8a4603",
+        "oid": "5d23a86e4b1a37618d102a7e98a428050a985f4266ed180a502890d49c807d47"
+      }
+    },
+    {
+      "path": "data/icons/k/combat_armor.dds",
+      "bytes": 16512,
+      "sha256": "723df2dc66d86152b53a421331c8773e9876f49be4b66c1ca5f7ee6979418496",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "937bb62306aaa8ef0430ae550ce83d50a67ff32d",
+        "oid": "723df2dc66d86152b53a421331c8773e9876f49be4b66c1ca5f7ee6979418496"
+      }
+    },
+    {
+      "path": "data/icons/k/combat_athletics.dds",
+      "bytes": 16512,
+      "sha256": "4b170051aa0c0dd78bcd1f8d1f4c8b791958e87f09ee8de0110bb36e0e58e6f3",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "c5a2c3f698390a0c8322b1b0c515e63ebe6bae8a",
+        "oid": "4b170051aa0c0dd78bcd1f8d1f4c8b791958e87f09ee8de0110bb36e0e58e6f3"
+      }
+    },
+    {
+      "path": "data/icons/k/combat_axe.dds",
+      "bytes": 16512,
+      "sha256": "ca0ca7a537687ff2b968e941dfbd588ffc92e139c51892553d9c6780619b8090",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "637687f5355a940e1fb5f03c2d569450ac4c0dca",
+        "oid": "ca0ca7a537687ff2b968e941dfbd588ffc92e139c51892553d9c6780619b8090"
+      }
+    },
+    {
+      "path": "data/icons/k/combat_block.dds",
+      "bytes": 16512,
+      "sha256": "0d1b6a94d7b335c94c99a82c350686493322c30f8fffbaa9421f2a839604c07f",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "07be364c931a735422c8d860b26f7193914b555d",
+        "oid": "0d1b6a94d7b335c94c99a82c350686493322c30f8fffbaa9421f2a839604c07f"
+      }
+    },
+    {
+      "path": "data/icons/k/combat_blunt.dds",
+      "bytes": 16512,
+      "sha256": "8c7c89ed294c47ef69fc9f04424058b6dd73fec4f98ac728b2f791bed657b151",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "72fcb2194479f877f49c50e9345e93576594e4e1",
+        "oid": "8c7c89ed294c47ef69fc9f04424058b6dd73fec4f98ac728b2f791bed657b151"
+      }
+    },
+    {
+      "path": "data/icons/k/combat_heavyarmor.dds",
+      "bytes": 16512,
+      "sha256": "acfcdab9921a21288cd5348a8df3506451323ec10745433c8f8011fd41deb071",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "e1a82a2d2c4a1e0837039209113558ea634b69cd",
+        "oid": "acfcdab9921a21288cd5348a8df3506451323ec10745433c8f8011fd41deb071"
+      }
+    },
+    {
+      "path": "data/icons/k/combat_longblade.dds",
+      "bytes": 16512,
+      "sha256": "0059289e67a5849c47d795bc1887eaffaaf8d204e8b62a01142aa050f5110313",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "056f7e750b3c75f48c9877c57950156710cf1648",
+        "oid": "0059289e67a5849c47d795bc1887eaffaaf8d204e8b62a01142aa050f5110313"
+      }
+    },
+    {
+      "path": "data/icons/k/combat_mediumarmor.dds",
+      "bytes": 16512,
+      "sha256": "8d92e7647142b29f123fa82f75f9abc5927f51c47d70d72ac0453b28f0827c4e",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "4477d96da71c894bb96f1da306735deb3b1c1931",
+        "oid": "8d92e7647142b29f123fa82f75f9abc5927f51c47d70d72ac0453b28f0827c4e"
+      }
+    },
+    {
+      "path": "data/icons/k/combat_spear.dds",
+      "bytes": 16512,
+      "sha256": "4692aac0b122782e345025edd3375b099b599dc73da04779fe242cd9857c47b8",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "4b1eeb8271ac28a91b4f40c7a2b64bfbee091e46",
+        "oid": "4692aac0b122782e345025edd3375b099b599dc73da04779fe242cd9857c47b8"
+      }
+    },
+    {
+      "path": "data/icons/k/fatigue.dds",
+      "bytes": 16512,
+      "sha256": "31f537b77c765622f701d47d758a5dde5c931390a920b1249c4405f000125c2b",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "9b0894d092ebc963f51c637f11af2a1dcad2b196",
+        "oid": "31f537b77c765622f701d47d758a5dde5c931390a920b1249c4405f000125c2b"
+      }
+    },
+    {
+      "path": "data/icons/k/health.dds",
+      "bytes": 16512,
+      "sha256": "50a7d703b5a30be63b8ac1f84c9d046ebbb07ef2e1e5f55a8213d2b5ef164786",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "179f623c4e08ee211505d87e86a4d74f4c54c2ad",
+        "oid": "50a7d703b5a30be63b8ac1f84c9d046ebbb07ef2e1e5f55a8213d2b5ef164786"
+      }
+    },
+    {
+      "path": "data/icons/k/magic_alchemy.dds",
+      "bytes": 16512,
+      "sha256": "db6edbbe649955bbad71f8a43fd7ae111566105f105b16e784d04b8e426a4cae",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "5e7284dcc84cb4adffe405ede111babb662b0ebf",
+        "oid": "db6edbbe649955bbad71f8a43fd7ae111566105f105b16e784d04b8e426a4cae"
+      }
+    },
+    {
+      "path": "data/icons/k/magic_alteration.dds",
+      "bytes": 16512,
+      "sha256": "a19ac4cb19e698925c18830f9892db3eaa8a46d8e93cc5ae75511f3ec860420a",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "752374db25809355ec64fb12645c623aee613b09",
+        "oid": "a19ac4cb19e698925c18830f9892db3eaa8a46d8e93cc5ae75511f3ec860420a"
+      }
+    },
+    {
+      "path": "data/icons/k/magic_conjuration.dds",
+      "bytes": 16512,
+      "sha256": "8a47ed458279ad32098c6f4a54f8381c550a1c142f1c37633bf714a68f58674a",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "9911ec7e81da6a430f03d8c30b76e4310e6a6614",
+        "oid": "8a47ed458279ad32098c6f4a54f8381c550a1c142f1c37633bf714a68f58674a"
+      }
+    },
+    {
+      "path": "data/icons/k/magic_destruction.dds",
+      "bytes": 16512,
+      "sha256": "c80ce413cab1acd0b3efa55ea0e0669758f2ad56a26db2e608c90e87d915d51c",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "e2a646d3fc25811af9eb6fde31bb8c99506672bd",
+        "oid": "c80ce413cab1acd0b3efa55ea0e0669758f2ad56a26db2e608c90e87d915d51c"
+      }
+    },
+    {
+      "path": "data/icons/k/magic_enchant.dds",
+      "bytes": 16512,
+      "sha256": "6b1e6a7c479b08833a0b8fcac3d6eb93a9192fa040f3d6222e0fd021b7c95bd8",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "fee2998dd6007519f113bd99fede302d3b681b6f",
+        "oid": "6b1e6a7c479b08833a0b8fcac3d6eb93a9192fa040f3d6222e0fd021b7c95bd8"
+      }
+    },
+    {
+      "path": "data/icons/k/magic_illusion.dds",
+      "bytes": 16512,
+      "sha256": "6942f6200637b8aa8244884ca17b32f8644b7930a696484b207275ab0a2a69f1",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "2626585d409b5f3999a2d04ace85d181d1d7c071",
+        "oid": "6942f6200637b8aa8244884ca17b32f8644b7930a696484b207275ab0a2a69f1"
+      }
+    },
+    {
+      "path": "data/icons/k/magic_mysticism.dds",
+      "bytes": 16512,
+      "sha256": "0bf37e9411ef2a082d6d927c1c530353f3dd11b2514ec051cdb1d8deba114fd9",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "94463a20a4fa54569eadf8d95631fe3b6f8121dd",
+        "oid": "0bf37e9411ef2a082d6d927c1c530353f3dd11b2514ec051cdb1d8deba114fd9"
+      }
+    },
+    {
+      "path": "data/icons/k/magic_restoration.dds",
+      "bytes": 16512,
+      "sha256": "797a2abc8b74b1729d2569274e3710b574d0c139ef04627cab04e8041548e25f",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "ade20ad48f6a98cf9d3542c7db329268a3680ac5",
+        "oid": "797a2abc8b74b1729d2569274e3710b574d0c139ef04627cab04e8041548e25f"
+      }
+    },
+    {
+      "path": "data/icons/k/magic_unarmored.dds",
+      "bytes": 16512,
+      "sha256": "713d9abd79f837401a78081999263edb2ae822bc47fcc466dae99f1e252879b9",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b99860f9c53656507e8423ceb3bb36432f3e3de4",
+        "oid": "713d9abd79f837401a78081999263edb2ae822bc47fcc466dae99f1e252879b9"
+      }
+    },
+    {
+      "path": "data/icons/k/magicka.dds",
+      "bytes": 16512,
+      "sha256": "3487c5ca0ce71f86da1261b6397392b35e359b64e625e2900b8ee2ebe472dce7",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "3152f0449c7d0db29df45f8bc9a8a5aee250b791",
+        "oid": "3487c5ca0ce71f86da1261b6397392b35e359b64e625e2900b8ee2ebe472dce7"
+      }
+    },
+    {
+      "path": "data/icons/k/stealth_acrobatics.dds",
+      "bytes": 16512,
+      "sha256": "444bef4552d984310f4cb003698bb1df2604c69220e1a8fad5bd5a649c43643f",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "94e3729f9f3ae01d8d13e23dc448c2bc4bb6e615",
+        "oid": "444bef4552d984310f4cb003698bb1df2604c69220e1a8fad5bd5a649c43643f"
+      }
+    },
+    {
+      "path": "data/icons/k/stealth_handtohand.dds",
+      "bytes": 16512,
+      "sha256": "9f8247e08574e83890e2f89b1bece5437a6dcd8b2df66809a94e121bbe22c4c8",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "ca06961e12caf4deb3a7e5474ce6117e9f865823",
+        "oid": "9f8247e08574e83890e2f89b1bece5437a6dcd8b2df66809a94e121bbe22c4c8"
+      }
+    },
+    {
+      "path": "data/icons/k/stealth_lightarmor.dds",
+      "bytes": 16512,
+      "sha256": "b6b9c3eb455cfd7d46166f7cc5ed91fa9ab9592903fd1350f57d7f5d102d54ea",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "7d25b5783ba69c2f8e79f62ddcd1c5f500a458cb",
+        "oid": "b6b9c3eb455cfd7d46166f7cc5ed91fa9ab9592903fd1350f57d7f5d102d54ea"
+      }
+    },
+    {
+      "path": "data/icons/k/stealth_marksman.dds",
+      "bytes": 16512,
+      "sha256": "1fb30ccc668c1eb537391e648720d768230589e74c3a1a207879d6e0e9bc66c8",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "a8428930f4d48bbbfe9d8a8396ba3f77baec39af",
+        "oid": "1fb30ccc668c1eb537391e648720d768230589e74c3a1a207879d6e0e9bc66c8"
+      }
+    },
+    {
+      "path": "data/icons/k/stealth_mercantile.dds",
+      "bytes": 16512,
+      "sha256": "5c1fe57ac73c4ee802a59ea16f50ae8783f9e4c03e9affef5253d2f24b4fc731",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "28c862c910f74b155a9d7da93a06be67d59986fe",
+        "oid": "5c1fe57ac73c4ee802a59ea16f50ae8783f9e4c03e9affef5253d2f24b4fc731"
+      }
+    },
+    {
+      "path": "data/icons/k/stealth_security.dds",
+      "bytes": 16512,
+      "sha256": "90f4c831effd6b569279668334a31c617c9bc47d8ad04cb93d160f6f1b4e3536",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "3282b8f7957a4c61497f28e0976a3d62c865b5b8",
+        "oid": "90f4c831effd6b569279668334a31c617c9bc47d8ad04cb93d160f6f1b4e3536"
+      }
+    },
+    {
+      "path": "data/icons/k/stealth_shortblade.dds",
+      "bytes": 16512,
+      "sha256": "ec156b69b6fb70f7018b924244a271eefae1bf05acbec0cb0c64945f0e19a5f0",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "1e29bdd6e870e86e61515690388c3326c89952b8",
+        "oid": "ec156b69b6fb70f7018b924244a271eefae1bf05acbec0cb0c64945f0e19a5f0"
+      }
+    },
+    {
+      "path": "data/icons/k/stealth_sneak.dds",
+      "bytes": 16512,
+      "sha256": "fd3aa1698986d7816a156e7a9891bc84f11f23b3c93f561d1717204a09d6ed2d",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "e7253dad2d2a7ea247074c10d4a7e167112c2dc8",
+        "oid": "fd3aa1698986d7816a156e7a9891bc84f11f23b3c93f561d1717204a09d6ed2d"
+      }
+    },
+    {
+      "path": "data/icons/k/stealth_speechcraft.dds",
+      "bytes": 16512,
+      "sha256": "b6bd288c44acac51a602f8dc69742a60ea93cd6a44fc6df4546369b5696c60ad",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "bba04f724c0591c394659ee901af93f47177f6bc",
+        "oid": "b6bd288c44acac51a602f8dc69742a60ea93cd6a44fc6df4546369b5696c60ad"
+      }
+    },
+    {
+      "path": "data/icons/magic/alteration/burden.dds",
+      "bytes": 16512,
+      "sha256": "c8cca730e068ad538fc41d549f1f45fce26d958c40914e35f3db0e73c3f35744",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "1fd9cc2722ed73e4e41ba61d6a7bf04d44e75902",
+        "oid": "c8cca730e068ad538fc41d549f1f45fce26d958c40914e35f3db0e73c3f35744"
+      }
+    },
+    {
+      "path": "data/icons/magic/alteration/feather.dds",
+      "bytes": 16512,
+      "sha256": "a891f83fbfe065ca24843f2ff62af32ce679f11ca4c6170f2c809d6cbcccaaec",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "02d67927c2cee1f876481aa043d54b2fdc221db9",
+        "oid": "a891f83fbfe065ca24843f2ff62af32ce679f11ca4c6170f2c809d6cbcccaaec"
+      }
+    },
+    {
+      "path": "data/icons/magic/alteration/fire_shield.dds",
+      "bytes": 16512,
+      "sha256": "b2a6b4b691c64e357b5d6bc7b862839602c5e74973e0cd078c4dcea28e86423a",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "7384d638597e39ca7eb1ebdab7d4290b9a91160c",
+        "oid": "b2a6b4b691c64e357b5d6bc7b862839602c5e74973e0cd078c4dcea28e86423a"
+      }
+    },
+    {
+      "path": "data/icons/magic/alteration/frost_shield.dds",
+      "bytes": 16512,
+      "sha256": "4090a7c1423be678d07abe3ab4da4b7b77ac662024069a10a7c8785adda7f2fb",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "d08108b52ec36dbc38db22e726fa449234b39434",
+        "oid": "4090a7c1423be678d07abe3ab4da4b7b77ac662024069a10a7c8785adda7f2fb"
+      }
+    },
+    {
+      "path": "data/icons/magic/alteration/jump.dds",
+      "bytes": 16512,
+      "sha256": "c8aaa1ea31412921651bcb2de83a07d62165d2ef7343344b10b4f7fba643ee39",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "6b8058f6efa0d9792ce1291dbb5d39b2c596ab88",
+        "oid": "c8aaa1ea31412921651bcb2de83a07d62165d2ef7343344b10b4f7fba643ee39"
+      }
+    },
+    {
+      "path": "data/icons/magic/alteration/levitate.dds",
+      "bytes": 16512,
+      "sha256": "e66db366adca42f61039e37736455f1c1c02c47a09f9ff94d343b572216d1a1b",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "e883ec9335c1f3f6952199f4eb4220f27f1b4b3c",
+        "oid": "e66db366adca42f61039e37736455f1c1c02c47a09f9ff94d343b572216d1a1b"
+      }
+    },
+    {
+      "path": "data/icons/magic/alteration/lightning_shield.dds",
+      "bytes": 16512,
+      "sha256": "e2be64c156f3b02472f3ae5c8c392227ecc561e34a5a7ee628a082a8c4d533f9",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "af49396a8d94f1a4b74576ae6e485765b24e315c",
+        "oid": "e2be64c156f3b02472f3ae5c8c392227ecc561e34a5a7ee628a082a8c4d533f9"
+      }
+    },
+    {
+      "path": "data/icons/magic/alteration/lock.dds",
+      "bytes": 16512,
+      "sha256": "5a229446b8c6beefb46b64fa4829f199fb58464e598b8e94242810cb0e309137",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "c722ab06816ab7a3e63c70e5010bd348bbb0539b",
+        "oid": "5a229446b8c6beefb46b64fa4829f199fb58464e598b8e94242810cb0e309137"
+      }
+    },
+    {
+      "path": "data/icons/magic/alteration/open.dds",
+      "bytes": 16512,
+      "sha256": "2a4f04d7d317db91833cd0a483a0c9b97d172ec33e1bc694e804461874d8d998",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b0c3ffb4f9615c9c03bc3944b157234df483f737",
+        "oid": "2a4f04d7d317db91833cd0a483a0c9b97d172ec33e1bc694e804461874d8d998"
+      }
+    },
+    {
+      "path": "data/icons/magic/alteration/shield.dds",
+      "bytes": 16512,
+      "sha256": "1f1468c0320cad2bce534cd47c303951ce0c37d2423a0eafbc14033673b766be",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "de522af9bbb755927748fde0821cd92fb2596ca0",
+        "oid": "1f1468c0320cad2bce534cd47c303951ce0c37d2423a0eafbc14033673b766be"
+      }
+    },
+    {
+      "path": "data/icons/magic/alteration/slowfall.dds",
+      "bytes": 16512,
+      "sha256": "790c72630c5cdccc2ce89ee2107e9842402d9adf05473f39d90b1be7e10739ae",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b40b9da367599765a5c2d465db8ba7288e4098b7",
+        "oid": "790c72630c5cdccc2ce89ee2107e9842402d9adf05473f39d90b1be7e10739ae"
+      }
+    },
+    {
+      "path": "data/icons/magic/alteration/swift_swim.dds",
+      "bytes": 16512,
+      "sha256": "e6d0e5a1eb46a1a6cfb22116eea9582b06c5f2121875d6a4a72ab8c3f54481ad",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "749418c0b3d060c23634a5f751a8849028c0079c",
+        "oid": "e6d0e5a1eb46a1a6cfb22116eea9582b06c5f2121875d6a4a72ab8c3f54481ad"
+      }
+    },
+    {
+      "path": "data/icons/magic/alteration/water_breathing.dds",
+      "bytes": 16512,
+      "sha256": "ecb407c2aa2e97257d89d9df701146ea2fd31d187dafeb86aa7ed12385830ee7",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "8d31c09a63a26d6595d017627f1f109be37a326f",
+        "oid": "ecb407c2aa2e97257d89d9df701146ea2fd31d187dafeb86aa7ed12385830ee7"
+      }
+    },
+    {
+      "path": "data/icons/magic/alteration/water_walking.dds",
+      "bytes": 16512,
+      "sha256": "1dab3d51139838ce6db00e93aaf176f28dfbfaaabf194e9bf728db234ace38d8",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "1a18647e303538b534d17ed4f82f2b5c5fd9b802",
+        "oid": "1dab3d51139838ce6db00e93aaf176f28dfbfaaabf194e9bf728db234ace38d8"
+      }
+    },
+    {
+      "path": "data/icons/magic/conjuration/bound_axe.dds",
+      "bytes": 16512,
+      "sha256": "04eaa32b82f636045de67b9442e358e2c20d06ad691b0348a8f237696dcf90bb",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "1650051f76000dd4cc6ff52fc997793eb8255aea",
+        "oid": "04eaa32b82f636045de67b9442e358e2c20d06ad691b0348a8f237696dcf90bb"
+      }
+    },
+    {
+      "path": "data/icons/magic/conjuration/bound_boots.dds",
+      "bytes": 16512,
+      "sha256": "3f384bea3096c429ddf59d14ba5f6be10cbbc857b578d6118f53588a615a4d6f",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "4b0fec0af7791e61cf27da96ffe189abd9704022",
+        "oid": "3f384bea3096c429ddf59d14ba5f6be10cbbc857b578d6118f53588a615a4d6f"
+      }
+    },
+    {
+      "path": "data/icons/magic/conjuration/bound_cuirass.dds",
+      "bytes": 16512,
+      "sha256": "5e9270ff8c5717025cf1df367c60d5d4bec106d26f7f44b571623f304def54bc",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "351fb3f9f90c619d1f2d61717705db9a2fe24ac7",
+        "oid": "5e9270ff8c5717025cf1df367c60d5d4bec106d26f7f44b571623f304def54bc"
+      }
+    },
+    {
+      "path": "data/icons/magic/conjuration/bound_dagger.dds",
+      "bytes": 16512,
+      "sha256": "0a90dc71f1d0d2d4456c1cf4c6544c9ed6d708919398b91f81684f328ae993f8",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "43f7b6073b351fb5f71a6dc738446027cb64358c",
+        "oid": "0a90dc71f1d0d2d4456c1cf4c6544c9ed6d708919398b91f81684f328ae993f8"
+      }
+    },
+    {
+      "path": "data/icons/magic/conjuration/bound_gauntlets.dds",
+      "bytes": 16512,
+      "sha256": "1edff719e3bb5578b0bb13534571e4610c1e0eb5756aa7d3f18a998a781eb344",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "6608217f317cea3cee99bdf2563999c0393095ff",
+        "oid": "1edff719e3bb5578b0bb13534571e4610c1e0eb5756aa7d3f18a998a781eb344"
+      }
+    },
+    {
+      "path": "data/icons/magic/conjuration/bound_helmet.dds",
+      "bytes": 16512,
+      "sha256": "88ad06e52281a8dd131b2e3de8211673ef75421891a16360f78bffb98fa1695c",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "be5a5758c9131a6783b536845093c8a88f9e5bdf",
+        "oid": "88ad06e52281a8dd131b2e3de8211673ef75421891a16360f78bffb98fa1695c"
+      }
+    },
+    {
+      "path": "data/icons/magic/conjuration/bound_longbow.dds",
+      "bytes": 16512,
+      "sha256": "c23d4767e55da1ed57373d73a3ad15b18a7ea7ff5668ae2df5be3f116b46c528",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "a13492f5707faea47454cf65f2f1c8c146356edc",
+        "oid": "c23d4767e55da1ed57373d73a3ad15b18a7ea7ff5668ae2df5be3f116b46c528"
+      }
+    },
+    {
+      "path": "data/icons/magic/conjuration/bound_longsword.dds",
+      "bytes": 16512,
+      "sha256": "c39025bcdcf29272a0773f1e2f8482be1a7a76733a731fc3672809013a6758f2",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "e064128dd5a384e54f762d03779793cb1d3d908f",
+        "oid": "c39025bcdcf29272a0773f1e2f8482be1a7a76733a731fc3672809013a6758f2"
+      }
+    },
+    {
+      "path": "data/icons/magic/conjuration/bound_mace.dds",
+      "bytes": 16512,
+      "sha256": "6bfe80eec504604a45cf3eaaea0459c876c996a415b61da7b2309f0510ef4cd3",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "3da398365c22647b514667331bf7c115c09df23e",
+        "oid": "6bfe80eec504604a45cf3eaaea0459c876c996a415b61da7b2309f0510ef4cd3"
+      }
+    },
+    {
+      "path": "data/icons/magic/conjuration/bound_shield.dds",
+      "bytes": 16512,
+      "sha256": "4b2579f9b5452480c47d2ad02f949de2ad0671422c14a2ab1fa23f2c3cb2870f",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "d43e5f57dbbf02702c1c3d11b15c926cb3e80972",
+        "oid": "4b2579f9b5452480c47d2ad02f949de2ad0671422c14a2ab1fa23f2c3cb2870f"
+      }
+    },
+    {
+      "path": "data/icons/magic/conjuration/bound_spear.dds",
+      "bytes": 16512,
+      "sha256": "606f409b9dc5a71f05a04f5c1021436fe2f526dfcf7540fe62e1f839278f5ae6",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "97b38d5a1ee6a56dff37aff33831dd643dd43721",
+        "oid": "606f409b9dc5a71f05a04f5c1021436fe2f526dfcf7540fe62e1f839278f5ae6"
+      }
+    },
+    {
+      "path": "data/icons/magic/conjuration/command_creature.dds",
+      "bytes": 16512,
+      "sha256": "84ca7901b3bd278bb6ddb3a34b841d6f7ed0379441b25d7a2176042388476c5c",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "54add93066c6d07023be9c1b425ef23f673d4646",
+        "oid": "84ca7901b3bd278bb6ddb3a34b841d6f7ed0379441b25d7a2176042388476c5c"
+      }
+    },
+    {
+      "path": "data/icons/magic/conjuration/command_humanoid.dds",
+      "bytes": 16512,
+      "sha256": "b04ec2bae75735fcbe79aa0830873ac37707adabef6c66a1289efc49d4ac2f99",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "63d0c1d0c0bd629a7c11518008fd710dfef04d62",
+        "oid": "b04ec2bae75735fcbe79aa0830873ac37707adabef6c66a1289efc49d4ac2f99"
+      }
+    },
+    {
+      "path": "data/icons/magic/conjuration/summon_ancestral_spirit.dds",
+      "bytes": 16512,
+      "sha256": "ae913f7fc671c68c263e5a123276bcfa42818029051f82a3e7801129760c69ae",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b403d190cc8be89b68ad9c9ce22cf76be77e0b69",
+        "oid": "ae913f7fc671c68c263e5a123276bcfa42818029051f82a3e7801129760c69ae"
+      }
+    },
+    {
+      "path": "data/icons/magic/conjuration/summon_bonewolf.dds",
+      "bytes": 16512,
+      "sha256": "0c5242a711f2627acb9e8b936c9371a6f66f4490b56050d94cea2ee2995b412e",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "9c09ae6c6417fdd18ae748f7903df759f69c8822",
+        "oid": "0c5242a711f2627acb9e8b936c9371a6f66f4490b56050d94cea2ee2995b412e"
+      }
+    },
+    {
+      "path": "data/icons/magic/conjuration/summon_creature.dds",
+      "bytes": 16512,
+      "sha256": "a2d5a003ae97e1af198b1d67855878c1f7f2f4297115c76e63f1b3b37876d7bf",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "72024d3fb4e222e0ecbe8ee9393e7e61992c1785",
+        "oid": "a2d5a003ae97e1af198b1d67855878c1f7f2f4297115c76e63f1b3b37876d7bf"
+      }
+    },
+    {
+      "path": "data/icons/magic/conjuration/summon_grizzly_bear.dds",
+      "bytes": 16512,
+      "sha256": "af4ce2191b3cacfb32c43361d1c013f99aafe6c98c96ab617d2c3f8806c51882",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "337029cfd59e4155da9d752d96057f500dabd6ad",
+        "oid": "af4ce2191b3cacfb32c43361d1c013f99aafe6c98c96ab617d2c3f8806c51882"
+      }
+    },
+    {
+      "path": "data/icons/magic/conjuration/summon_skeleton.dds",
+      "bytes": 16512,
+      "sha256": "5c08b864ae3702f63feff3748a27130516265e3ee48c026eb789042da82c788c",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "7216da505bfc3817caa8ae7aee6fa475b7edc155",
+        "oid": "5c08b864ae3702f63feff3748a27130516265e3ee48c026eb789042da82c788c"
+      }
+    },
+    {
+      "path": "data/icons/magic/conjuration/summon_wolf.dds",
+      "bytes": 16512,
+      "sha256": "6c8891e45fd148a16b09b3dfb0c1a353a05357c741eac8d63439db64500a5903",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "d31a5f0262bb6f29ff183cb70e247dec8bcf576c",
+        "oid": "6c8891e45fd148a16b09b3dfb0c1a353a05357c741eac8d63439db64500a5903"
+      }
+    },
+    {
+      "path": "data/icons/magic/conjuration/turn_undead.dds",
+      "bytes": 16512,
+      "sha256": "fae35229593bc65f7debc3b6968546bd817299b8df7ff6c4ca225c9b0eab08f4",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "8f2d43f7cc6c5b4935646c201b07761bc3af6866",
+        "oid": "fae35229593bc65f7debc3b6968546bd817299b8df7ff6c4ca225c9b0eab08f4"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/damage_attribute.dds",
+      "bytes": 16512,
+      "sha256": "ca4639e8587792b84d598a633d0ea8fd3759686e4a193252bba3f3aab75a9d6f",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "77e309a08fca81bb82bcce1a067650b8f3a369a1",
+        "oid": "ca4639e8587792b84d598a633d0ea8fd3759686e4a193252bba3f3aab75a9d6f"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/damage_fatigue.dds",
+      "bytes": 16512,
+      "sha256": "6ae7d0289e51f50d0fcac551a8bd4acc47e9c1fd55892cc38e80831d8e66b54f",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "5b27cc0aaf32a93aedc46eaa461006c1a579a27d",
+        "oid": "6ae7d0289e51f50d0fcac551a8bd4acc47e9c1fd55892cc38e80831d8e66b54f"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/damage_health.dds",
+      "bytes": 16512,
+      "sha256": "291c7bfe64faa64e08730bbfed411b179cbee055f907fa898b91afced81458f2",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "70f951ce08b2fbc551a147700c497838339b7767",
+        "oid": "291c7bfe64faa64e08730bbfed411b179cbee055f907fa898b91afced81458f2"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/damage_magicka.dds",
+      "bytes": 16512,
+      "sha256": "4c17acbe0a46b669af28a4240572e44580c4e53d816b41bbdf39d8635bfdb6b6",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "a74fafde7c5a594f7d9ff8056b6c23c9c1c4d42f",
+        "oid": "4c17acbe0a46b669af28a4240572e44580c4e53d816b41bbdf39d8635bfdb6b6"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/damage_skill.dds",
+      "bytes": 16512,
+      "sha256": "6c8fc11dbe051a3995453499b81cef0578bd7fd6dfffb4ca6e83d35ebdddfabc",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "40cf29c1bd1c0ee2b0287d76e6cb6403680bccc2",
+        "oid": "6c8fc11dbe051a3995453499b81cef0578bd7fd6dfffb4ca6e83d35ebdddfabc"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/disintegrate_armor.dds",
+      "bytes": 16512,
+      "sha256": "b0b0cb18cc662b8283cad7293b14825b6efa36c4ce7cf0cca9b0d0ffb3ab3f0e",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "c28d4f961ba5e88b9113b5f6fb5ffa5f46a015a2",
+        "oid": "b0b0cb18cc662b8283cad7293b14825b6efa36c4ce7cf0cca9b0d0ffb3ab3f0e"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/disintegrate_weapon.dds",
+      "bytes": 16512,
+      "sha256": "5beb89cc8fa2a8b1570927b6e0667ce392acb2dae46c89a3c155dac7c81af45a",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "1b9a7cf90c35b5448549637a2cd32ec181ff20be",
+        "oid": "5beb89cc8fa2a8b1570927b6e0667ce392acb2dae46c89a3c155dac7c81af45a"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/divine_disease.dds",
+      "bytes": 16512,
+      "sha256": "83f0077a9143069b362eb7804eabbbb5c728948a82057fcb9a445aeaf33f3223",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "90adba8c5415bce1298ae2fb7d64cbf901b2fc19",
+        "oid": "83f0077a9143069b362eb7804eabbbb5c728948a82057fcb9a445aeaf33f3223"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/drain_attribute.dds",
+      "bytes": 16512,
+      "sha256": "6d552bffa5259bea17a4c8540b9fca34319fa9cf44db92c021efaaefd8509ab4",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "66c38a2c3ab0d252c27ab6b4c6c4f3354a5d2308",
+        "oid": "6d552bffa5259bea17a4c8540b9fca34319fa9cf44db92c021efaaefd8509ab4"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/drain_fatigue.dds",
+      "bytes": 16512,
+      "sha256": "4819586c8af10d8fb37c5dc71b69796515ae5920df8151b9423ee7cfff5097ca",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "04391c182bfe82ad673997a0c3293808e80beacf",
+        "oid": "4819586c8af10d8fb37c5dc71b69796515ae5920df8151b9423ee7cfff5097ca"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/drain_health.dds",
+      "bytes": 16512,
+      "sha256": "9c0fa0b74a991940bada1959a74f858fdfd1100267d73e7a3d72fa59379a2e0f",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "a43f3c47697d604e01fb5b03f2665ae5fdbe799f",
+        "oid": "9c0fa0b74a991940bada1959a74f858fdfd1100267d73e7a3d72fa59379a2e0f"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/drain_magicka.dds",
+      "bytes": 16512,
+      "sha256": "0bf9801fe9c47223660cd78ce2962b4bacc350dc53ee4f697cd73c7dea539915",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "59a4c4a6f0d4746514e47fd3ee94e36714ddde37",
+        "oid": "0bf9801fe9c47223660cd78ce2962b4bacc350dc53ee4f697cd73c7dea539915"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/drain_skill.dds",
+      "bytes": 16512,
+      "sha256": "fe2afa23c00e00fa3bf22272fd21bec7c27335b220f797319d5bcc794d03cef2",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "bbaf596c247acbba86ce494cc13179cc23e67ed1",
+        "oid": "fe2afa23c00e00fa3bf22272fd21bec7c27335b220f797319d5bcc794d03cef2"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/fire_damage.dds",
+      "bytes": 16512,
+      "sha256": "7ddb1f992780853b441605b121da4df072b8f3c41fc38efc00866a4970d68551",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "5ea8bd1cab7557bf7a3b47192077b8fda868d62d",
+        "oid": "7ddb1f992780853b441605b121da4df072b8f3c41fc38efc00866a4970d68551"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/frost_damage.dds",
+      "bytes": 16512,
+      "sha256": "b6be6278c4d56cf90d4cf2fabbc03ffe5f25bf4b67f72c6e65de1a5bfd4d737b",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "6d9badc38c05e29acfdf23986207c11bae842e5b",
+        "oid": "b6be6278c4d56cf90d4cf2fabbc03ffe5f25bf4b67f72c6e65de1a5bfd4d737b"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/poison.dds",
+      "bytes": 16512,
+      "sha256": "1689ea15899339fc5919ff439950718bd66f984d24e7910d591fc49572974304",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "37d09b0724f52c0c60866108c06f185b65aef3a4",
+        "oid": "1689ea15899339fc5919ff439950718bd66f984d24e7910d591fc49572974304"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/shock_damage.dds",
+      "bytes": 16512,
+      "sha256": "7289541d96bc0283cd8d227d753caefff4c04dbe248603cf5dfd475e9bf771f4",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "afef2b9ff6375593ae953827ecd3381d83bb0dba",
+        "oid": "7289541d96bc0283cd8d227d753caefff4c04dbe248603cf5dfd475e9bf771f4"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/stunted_magicka.dds",
+      "bytes": 16512,
+      "sha256": "7d25f90cf53c9b76024ff23ecf3d734db68a70b497374fd916071970a01075c7",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "272718f5af7979a1f49f1bb26ca1af67acadb287",
+        "oid": "7d25f90cf53c9b76024ff23ecf3d734db68a70b497374fd916071970a01075c7"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/sun_damage.dds",
+      "bytes": 16512,
+      "sha256": "69d27c1f61c44ea3ba64d14fc0192371d646faeae07aecf9f73901cf36b4576b",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "25b3caccee328d581f6af8ee295b03bd8bdb59be",
+        "oid": "69d27c1f61c44ea3ba64d14fc0192371d646faeae07aecf9f73901cf36b4576b"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/vampirism.dds",
+      "bytes": 16512,
+      "sha256": "8635550880e04d1fd3a58fcf620b6e4466346eca12707e04d4d43fcfca40677e",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "f235e4d2d757fcb861ddc4cdda0328908bbbf821",
+        "oid": "8635550880e04d1fd3a58fcf620b6e4466346eca12707e04d4d43fcfca40677e"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/weakness_to_blight_disease.dds",
+      "bytes": 16512,
+      "sha256": "c9dd9dedb927b2379ef559f81b60323c46daf4773c171d5f49ea97857820f544",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "a21c92c652cbb4341df62217769bd13fbe607622",
+        "oid": "c9dd9dedb927b2379ef559f81b60323c46daf4773c171d5f49ea97857820f544"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/weakness_to_commom_disease.dds",
+      "bytes": 16512,
+      "sha256": "ba2c466bccc0fa1e82ec466a7375224402981732bdfb4564f718b1b95a741b5c",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "e62a7a148f0eadb725dec599ca2886c6ea0b77ab",
+        "oid": "ba2c466bccc0fa1e82ec466a7375224402981732bdfb4564f718b1b95a741b5c"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/weakness_to_divine_disease.dds",
+      "bytes": 16512,
+      "sha256": "d44d2a10391d8ddecb9601e82d9a003007d849fd1a59c0a4d49d94fb6dcfbbec",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "d110f95c6f0c5c6d881cac2a71638a54b2311b1f",
+        "oid": "d44d2a10391d8ddecb9601e82d9a003007d849fd1a59c0a4d49d94fb6dcfbbec"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/weakness_to_fire.dds",
+      "bytes": 16512,
+      "sha256": "3a6a5db5e2ca5f16509dcd869db2e13c15abdbf75ba395c25ab0705e7bfc150b",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "8ebdbc5868dba2d871162efeb74d61527fb56d63",
+        "oid": "3a6a5db5e2ca5f16509dcd869db2e13c15abdbf75ba395c25ab0705e7bfc150b"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/weakness_to_frost.dds",
+      "bytes": 16512,
+      "sha256": "cd2a75bd6913e338e1fbeb782b110c914079692e16b4acaa89704f4a9e478f5f",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "ae8726626b4b21d5769ab2c8c236b38f83e67664",
+        "oid": "cd2a75bd6913e338e1fbeb782b110c914079692e16b4acaa89704f4a9e478f5f"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/weakness_to_magicka.dds",
+      "bytes": 16512,
+      "sha256": "51619b0fa5b48a18fbb984019c9e77df3f14d84a10850442f705b2b0aafd0730",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "18e69c43d6e741847c197f49b90840a93d759e4a",
+        "oid": "51619b0fa5b48a18fbb984019c9e77df3f14d84a10850442f705b2b0aafd0730"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/weakness_to_normal_weapons.dds",
+      "bytes": 16512,
+      "sha256": "050a220df5ded9b49250cff02f2df33b9c1f7287b5b8c9b99cdb66fe67eac504",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "701c9b4c5f00ebd63b660db3d0530640775db991",
+        "oid": "050a220df5ded9b49250cff02f2df33b9c1f7287b5b8c9b99cdb66fe67eac504"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/weakness_to_poison.dds",
+      "bytes": 16512,
+      "sha256": "982031b2b502d03214d2534f40e2bb761cf0aec8220f4c98eb3739b977011d4e",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "586409f754031a7c7c20f9f6a7dbe7ddc04adb25",
+        "oid": "982031b2b502d03214d2534f40e2bb761cf0aec8220f4c98eb3739b977011d4e"
+      }
+    },
+    {
+      "path": "data/icons/magic/destruction/weakness_to_shock.dds",
+      "bytes": 16512,
+      "sha256": "11d8b14cb6ca4f73402a901bb60ed3dbac2347472ee33215aa407e871e166628",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "93488cee0a362f2c9d9986bc86f2d0bc6e52dd8d",
+        "oid": "11d8b14cb6ca4f73402a901bb60ed3dbac2347472ee33215aa407e871e166628"
+      }
+    },
+    {
+      "path": "data/icons/magic/illusion/blind.dds",
+      "bytes": 16512,
+      "sha256": "ffe415f5cb830ea9a9e18c899859a038f867dde41e34836a052663cd67a30a77",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "24435928106940fd3c902604f77633edc394059a",
+        "oid": "ffe415f5cb830ea9a9e18c899859a038f867dde41e34836a052663cd67a30a77"
+      }
+    },
+    {
+      "path": "data/icons/magic/illusion/calm_creature.dds",
+      "bytes": 16512,
+      "sha256": "755a55827afd48e86e87091dcb4833e315242a34be19bd3740c64dfb7a667a2c",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "9df691401e592afff211d43f38c611313bcc8777",
+        "oid": "755a55827afd48e86e87091dcb4833e315242a34be19bd3740c64dfb7a667a2c"
+      }
+    },
+    {
+      "path": "data/icons/magic/illusion/calm_humanoid.dds",
+      "bytes": 16512,
+      "sha256": "7785ad979e7028fe020dc227aa9b5d428b978697e5dac6df7a4054c8efc63c53",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "0ec6fb4f3721e857def7c99d069ff1a0b5a003ad",
+        "oid": "7785ad979e7028fe020dc227aa9b5d428b978697e5dac6df7a4054c8efc63c53"
+      }
+    },
+    {
+      "path": "data/icons/magic/illusion/chameleon.dds",
+      "bytes": 16512,
+      "sha256": "be4818bc339f10f9cb8860755e9388a10f9aa7296748e68207c1fe040cbe2043",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "2f48ccd50479c4a07047132f4d5eb7b8d777f196",
+        "oid": "be4818bc339f10f9cb8860755e9388a10f9aa7296748e68207c1fe040cbe2043"
+      }
+    },
+    {
+      "path": "data/icons/magic/illusion/charm.dds",
+      "bytes": 16512,
+      "sha256": "b3f02c9e16fce73782b73dec1d4bc98afb1782a1ed65d58e1dc6f154c21bfe54",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "def6119b36dc094aa3a0d7dd65a12a51a278fee1",
+        "oid": "b3f02c9e16fce73782b73dec1d4bc98afb1782a1ed65d58e1dc6f154c21bfe54"
+      }
+    },
+    {
+      "path": "data/icons/magic/illusion/demoralize_creature.dds",
+      "bytes": 16512,
+      "sha256": "3cd6f1fdfa2b4b630a48719c93a2010e62f3d9e747da2e4684559b3d2bd04903",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "10a8ac7a4c8bbece9aea9b24c28e9bd7f9b79f11",
+        "oid": "3cd6f1fdfa2b4b630a48719c93a2010e62f3d9e747da2e4684559b3d2bd04903"
+      }
+    },
+    {
+      "path": "data/icons/magic/illusion/demoralize_humanoid.dds",
+      "bytes": 16512,
+      "sha256": "6175b281af2377ba5d706c5d0208df1603303be04d213c8f1c537e024fe91d06",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "2b96559659193b7f2fa4ac772f425dd860be8ed4",
+        "oid": "6175b281af2377ba5d706c5d0208df1603303be04d213c8f1c537e024fe91d06"
+      }
+    },
+    {
+      "path": "data/icons/magic/illusion/frenzy_creature.dds",
+      "bytes": 16512,
+      "sha256": "e5aaff4d562e80fed3efa0031f1585cc43e7de60be46b01a6f001cb12b5f905c",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "c4b5537a48165ad10f6be122b90ad95e96efb5f9",
+        "oid": "e5aaff4d562e80fed3efa0031f1585cc43e7de60be46b01a6f001cb12b5f905c"
+      }
+    },
+    {
+      "path": "data/icons/magic/illusion/frenzy_humanoid.dds",
+      "bytes": 16512,
+      "sha256": "d9a8bdff70462f4730fde1cb0d82a94cf211a16bfcbe6123dbb0f5fa91863ca2",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "3db29e5956eb81254fea9f89b55e0e57e75aa3b9",
+        "oid": "d9a8bdff70462f4730fde1cb0d82a94cf211a16bfcbe6123dbb0f5fa91863ca2"
+      }
+    },
+    {
+      "path": "data/icons/magic/illusion/invisibility.dds",
+      "bytes": 16512,
+      "sha256": "7874fef9c8df7907cb50b332cf0c54f86216c72e48bc969e399174a2727d972d",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "1d55d08d3c1342ec4aad4cf1b536f08591cb3889",
+        "oid": "7874fef9c8df7907cb50b332cf0c54f86216c72e48bc969e399174a2727d972d"
+      }
+    },
+    {
+      "path": "data/icons/magic/illusion/light.dds",
+      "bytes": 16512,
+      "sha256": "436c08ab63d05344511325a6928ec4f1b365075799033d37ebd4bbc6a2cb4c35",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "6ff34c557cc1a65b8f5a0e93ea9713d123d9f2d8",
+        "oid": "436c08ab63d05344511325a6928ec4f1b365075799033d37ebd4bbc6a2cb4c35"
+      }
+    },
+    {
+      "path": "data/icons/magic/illusion/night_eye.dds",
+      "bytes": 16512,
+      "sha256": "b01cd05f5b7c204ff79a5eaceef02c8189702ce88a66895f23efcf3e36bbb278",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "917c6353a46ddb743f76f3314c474243ef3d5cd5",
+        "oid": "b01cd05f5b7c204ff79a5eaceef02c8189702ce88a66895f23efcf3e36bbb278"
+      }
+    },
+    {
+      "path": "data/icons/magic/illusion/paralyze.dds",
+      "bytes": 16512,
+      "sha256": "4d4bc7f9360457fe5e0982e2524266637b516dd1527c79b16d8f66df9f1e0018",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "e087f4973f0f965ddd42b027c54d5464aec4d407",
+        "oid": "4d4bc7f9360457fe5e0982e2524266637b516dd1527c79b16d8f66df9f1e0018"
+      }
+    },
+    {
+      "path": "data/icons/magic/illusion/rally_creature.dds",
+      "bytes": 16512,
+      "sha256": "9ae8139a1c9cef7c0565eede0e8a0f3e6fd13cec7942512568583471b56b7ad0",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "f09c4b3ae1d1bbc00e0abf1442c83c54e683babf",
+        "oid": "9ae8139a1c9cef7c0565eede0e8a0f3e6fd13cec7942512568583471b56b7ad0"
+      }
+    },
+    {
+      "path": "data/icons/magic/illusion/rally_humanoid.dds",
+      "bytes": 16512,
+      "sha256": "1a7c0177eb719c0d74383d3ba3880bba051fbc2ae993fc860217bdd6763ead77",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "40b1ae5cef1d8b0fa261ab9dfbcdf446bf50007e",
+        "oid": "1a7c0177eb719c0d74383d3ba3880bba051fbc2ae993fc860217bdd6763ead77"
+      }
+    },
+    {
+      "path": "data/icons/magic/illusion/sanctuary.dds",
+      "bytes": 16512,
+      "sha256": "66763845b07bed6b2adeab1743d7be06ed03f1005553650ffe7eaf5e8dca3011",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "56e67490bdcdf9a26ba6c798237d873ff9787f77",
+        "oid": "66763845b07bed6b2adeab1743d7be06ed03f1005553650ffe7eaf5e8dca3011"
+      }
+    },
+    {
+      "path": "data/icons/magic/illusion/silence.dds",
+      "bytes": 16512,
+      "sha256": "4430ed03021e581ad968f0e5e92162167a4c3f82765d1bfb5b1608535ae87904",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b1ab1aee30b69e0a9065b6a2970e44b0febe30df",
+        "oid": "4430ed03021e581ad968f0e5e92162167a4c3f82765d1bfb5b1608535ae87904"
+      }
+    },
+    {
+      "path": "data/icons/magic/illusion/sound.dds",
+      "bytes": 16512,
+      "sha256": "082ee1e32861b4ce7cddb48054becc08aab6679363d420891fd21a112ed722ae",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "8476bb06fc2301cdf74fea90829622342fbfbd11",
+        "oid": "082ee1e32861b4ce7cddb48054becc08aab6679363d420891fd21a112ed722ae"
+      }
+    },
+    {
+      "path": "data/icons/magic/mysticism/absorb_attribute.dds",
+      "bytes": 16512,
+      "sha256": "8f6e3b32debff62d79f252492ae1ea8cb903bb0d43c4ad4e8707965647d89664",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "d7020a7aa9f2ce8204ef193ae2d24841c457a04f",
+        "oid": "8f6e3b32debff62d79f252492ae1ea8cb903bb0d43c4ad4e8707965647d89664"
+      }
+    },
+    {
+      "path": "data/icons/magic/mysticism/absorb_fatigue.dds",
+      "bytes": 16512,
+      "sha256": "c25c353626d7ef4be4ebb2a74966e6680fffde2bac43cd064d6d386802b56d07",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "ccaa1f510c72a4c90df6a6e7d96ba26594ab9ffd",
+        "oid": "c25c353626d7ef4be4ebb2a74966e6680fffde2bac43cd064d6d386802b56d07"
+      }
+    },
+    {
+      "path": "data/icons/magic/mysticism/absorb_health.dds",
+      "bytes": 16512,
+      "sha256": "043dae167b8f5a985a2f5cba9f31f6219da3533d37d543e8e80fc1840767e037",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "434f6ea88c0021b6298a66240c7af4d069d1900c",
+        "oid": "043dae167b8f5a985a2f5cba9f31f6219da3533d37d543e8e80fc1840767e037"
+      }
+    },
+    {
+      "path": "data/icons/magic/mysticism/absorb_magicka.dds",
+      "bytes": 16512,
+      "sha256": "1a03e9631cdbebdaa796c271992bc9d108bc63c0b1373e14ec6cb53b5b33990f",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "a6251945dcc48ae1959ebc8a44188ef8b1766853",
+        "oid": "1a03e9631cdbebdaa796c271992bc9d108bc63c0b1373e14ec6cb53b5b33990f"
+      }
+    },
+    {
+      "path": "data/icons/magic/mysticism/absorb_skill.dds",
+      "bytes": 16512,
+      "sha256": "3631440a151d9e651d583e9a3dffeeda65d26e25df6825d16591b38a5f215cf3",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "31851a5f711b7c9d37ee39bc31a0c578b0fbd8bb",
+        "oid": "3631440a151d9e651d583e9a3dffeeda65d26e25df6825d16591b38a5f215cf3"
+      }
+    },
+    {
+      "path": "data/icons/magic/mysticism/detect_animal.dds",
+      "bytes": 16512,
+      "sha256": "9956378b9b1f0eda9f8c068cac0ef5abde4458edd288fa36d34866ea6d45724e",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "3b3c51877024b29ac41cffd5de8292720b34549e",
+        "oid": "9956378b9b1f0eda9f8c068cac0ef5abde4458edd288fa36d34866ea6d45724e"
+      }
+    },
+    {
+      "path": "data/icons/magic/mysticism/detect_enchantment.dds",
+      "bytes": 16512,
+      "sha256": "9e4960325c0ee75ea48922362335b4b1fa838b0a01b5c12fb629a8ceb105dcb4",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "a045576d744313d7fd6421608eb3853b2f259337",
+        "oid": "9e4960325c0ee75ea48922362335b4b1fa838b0a01b5c12fb629a8ceb105dcb4"
+      }
+    },
+    {
+      "path": "data/icons/magic/mysticism/detect_key.dds",
+      "bytes": 16512,
+      "sha256": "55be412124c86c2f03e7644991ac3f7f8bc2ebac84033fe03c09cf5658223367",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "e9fd25d54545386854508d8be76ca9664fa92391",
+        "oid": "55be412124c86c2f03e7644991ac3f7f8bc2ebac84033fe03c09cf5658223367"
+      }
+    },
+    {
+      "path": "data/icons/magic/mysticism/dispel.dds",
+      "bytes": 16512,
+      "sha256": "e245b5f9c3e5f43377458dc831acf093cd9a1a1019492a9ce5d89a5dcc779a1d",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "3592188c00cc4150f23a89ed2ce923c188d4d926",
+        "oid": "e245b5f9c3e5f43377458dc831acf093cd9a1a1019492a9ce5d89a5dcc779a1d"
+      }
+    },
+    {
+      "path": "data/icons/magic/mysticism/divine_intervention.dds",
+      "bytes": 16512,
+      "sha256": "51f05bebc042322564bc9726f7236fae65413568d2be64e0395492bd67e3a8e4",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b144eb86c56b13fa59b0befb12e72e693104570f",
+        "oid": "51f05bebc042322564bc9726f7236fae65413568d2be64e0395492bd67e3a8e4"
+      }
+    },
+    {
+      "path": "data/icons/magic/mysticism/mark.dds",
+      "bytes": 16512,
+      "sha256": "ccaa76b4a570695846f36bb816f72a0f18a883d2ff82c94aa8707cd2c87efa96",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "c78314e826406b00ad9a83f9caff24531918843e",
+        "oid": "ccaa76b4a570695846f36bb816f72a0f18a883d2ff82c94aa8707cd2c87efa96"
+      }
+    },
+    {
+      "path": "data/icons/magic/mysticism/recall.dds",
+      "bytes": 16512,
+      "sha256": "425b5035f2287238f9f078196ea8ba9ccbe837e5bbe2265c2ed9a3b49fd97cc1",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "7554a269ec9a30b95e76cc87076a8927fc5f3add",
+        "oid": "425b5035f2287238f9f078196ea8ba9ccbe837e5bbe2265c2ed9a3b49fd97cc1"
+      }
+    },
+    {
+      "path": "data/icons/magic/mysticism/reflect_spell.dds",
+      "bytes": 16512,
+      "sha256": "46e1d9cf8bf9a6499fcdd36be3cfb3235f8f2e097e657497e9057981c4fcb923",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "013d8a4328e3d304de88316e6ee21656465ecb36",
+        "oid": "46e1d9cf8bf9a6499fcdd36be3cfb3235f8f2e097e657497e9057981c4fcb923"
+      }
+    },
+    {
+      "path": "data/icons/magic/mysticism/seraphic_intervention.dds",
+      "bytes": 16512,
+      "sha256": "2a777e6e78f0ee725c76cb1679f2851630ef0bd11282bd335077cc737d11d91a",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "f3db78b7d2ae15b3695818dadfaa9d3af9349c55",
+        "oid": "2a777e6e78f0ee725c76cb1679f2851630ef0bd11282bd335077cc737d11d91a"
+      }
+    },
+    {
+      "path": "data/icons/magic/mysticism/soul_trap.dds",
+      "bytes": 16512,
+      "sha256": "09a6be6cd97dcd8724b9c7583aa5dd812b899bb548e2dfecbb977a9b4d6ed70b",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "25f9a7d2b43559aeaa99a7c48084ddde6dc86131",
+        "oid": "09a6be6cd97dcd8724b9c7583aa5dd812b899bb548e2dfecbb977a9b4d6ed70b"
+      }
+    },
+    {
+      "path": "data/icons/magic/mysticism/spell_absorbtion.dds",
+      "bytes": 16512,
+      "sha256": "79d581e7923d72c1ee99751c94a58b25e561d9284d55bc3b9734115fbd43c70e",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "88ec448dc91be6f3f7561bde7346e0fafa143cc5",
+        "oid": "79d581e7923d72c1ee99751c94a58b25e561d9284d55bc3b9734115fbd43c70e"
+      }
+    },
+    {
+      "path": "data/icons/magic/mysticism/telekinesis.dds",
+      "bytes": 16512,
+      "sha256": "c33b71095dfbd5ada416b029112c1e700afde993ffe50bff94ac13a29c993589",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "1f0f5239a9caff6f6a57ef65d54c56920adcbb8f",
+        "oid": "c33b71095dfbd5ada416b029112c1e700afde993ffe50bff94ac13a29c993589"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/cure_blight_disease.dds",
+      "bytes": 16512,
+      "sha256": "52fdf7053d6f9395839dff4c4a6bf8b2f202a25fab730207392bf7ff8f3a1fd6",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "acdf7bc62ecc44fb080032ded8c8417474824a8f",
+        "oid": "52fdf7053d6f9395839dff4c4a6bf8b2f202a25fab730207392bf7ff8f3a1fd6"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/cure_common_disease.dds",
+      "bytes": 16512,
+      "sha256": "b1502bf3a32f8eb6236506a1cda7067a3a4545ba8785dd7c36aba1c3bd77faad",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "7e2947b76e590fd81587a43d38fb38ff9b932df0",
+        "oid": "b1502bf3a32f8eb6236506a1cda7067a3a4545ba8785dd7c36aba1c3bd77faad"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/cure_divine_disease.dds",
+      "bytes": 16512,
+      "sha256": "555f9a293e56e41b9237c76137ef3c1de3e6df4e812a6e7b1a587c9e2823c32e",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "c080a6fb84395eaf883fd7e0b9fc0513f369fda0",
+        "oid": "555f9a293e56e41b9237c76137ef3c1de3e6df4e812a6e7b1a587c9e2823c32e"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/cure_paralyzation.dds",
+      "bytes": 16512,
+      "sha256": "88148a374684834371a6b4f758bec07570d4e4b154817f439797d4f19da3aed6",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "aaa48126febc45eb9b6699df7d3fbadd6ba558c0",
+        "oid": "88148a374684834371a6b4f758bec07570d4e4b154817f439797d4f19da3aed6"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/cure_poison.dds",
+      "bytes": 16512,
+      "sha256": "69a701b43278b13a9206af372e9578f2012287e0a4db49680c013f483443641b",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "f01594c96268da7b38fe6ca9a2cdea485c712349",
+        "oid": "69a701b43278b13a9206af372e9578f2012287e0a4db49680c013f483443641b"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/fortify_atribute.dds",
+      "bytes": 16512,
+      "sha256": "3063e98e3b5b0c8f62824e89b5b8ccdfd95ba8463bf6a613084599ff38558780",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "d58754af7c9e44686ce56b0b8d8be5ab16b6e627",
+        "oid": "3063e98e3b5b0c8f62824e89b5b8ccdfd95ba8463bf6a613084599ff38558780"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/fortify_attack.dds",
+      "bytes": 16512,
+      "sha256": "371c75b59e88871215e8c896d84aa7ed43c8d5aba5b5553134fb3bf022a3cb88",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "2f9da7b7edad1efc77de714a8f7fa79f99feecb6",
+        "oid": "371c75b59e88871215e8c896d84aa7ed43c8d5aba5b5553134fb3bf022a3cb88"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/fortify_fatigue.dds",
+      "bytes": 16512,
+      "sha256": "fee6f6b3ba4f0c9a7ca301afa5ee73ce5943217bff2c30a733b4a892445eb0e0",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "ef3f7305ddec9e592976118d7530b57734acde18",
+        "oid": "fee6f6b3ba4f0c9a7ca301afa5ee73ce5943217bff2c30a733b4a892445eb0e0"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/fortify_health.dds",
+      "bytes": 16512,
+      "sha256": "dd775e674600f13bd92d001d04718ba972a06e867069589e3704a70bc480ef7b",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "0a1463e691e2f304f43ec2470281c089b8597384",
+        "oid": "dd775e674600f13bd92d001d04718ba972a06e867069589e3704a70bc480ef7b"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/fortify_magicka.dds",
+      "bytes": 16512,
+      "sha256": "91de53e9f7346aa424051e437d8309378c4b8fd255821e37d522a2538a2d9edc",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "daf1d8eaa3db955121c4b8f508b47cad96987b61",
+        "oid": "91de53e9f7346aa424051e437d8309378c4b8fd255821e37d522a2538a2d9edc"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/fortify_maximum_magicka.dds",
+      "bytes": 16512,
+      "sha256": "7c9211cb757e3d90b21e572fdf6a62c70f9d951559f9c8731ec798475c1505eb",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "a44ca1a8d6b797876676a9e9f8ddd595edf83285",
+        "oid": "7c9211cb757e3d90b21e572fdf6a62c70f9d951559f9c8731ec798475c1505eb"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/fortify_skill.dds",
+      "bytes": 16512,
+      "sha256": "3ec711322b50043cba23c6fd13d227fa84960ca912bdf6863f273d056c5cf369",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "75b8241986ccd4a44de65704360bcf56f30ccfa0",
+        "oid": "3ec711322b50043cba23c6fd13d227fa84960ca912bdf6863f273d056c5cf369"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/remove_curse.dds",
+      "bytes": 16512,
+      "sha256": "a064e0cdc9cb134ff6b6a79e948c3b273fa679631a1efa966f554c22a2152510",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "cfd2e27f74d71d3cef4b54b61554b62c4cb670d9",
+        "oid": "a064e0cdc9cb134ff6b6a79e948c3b273fa679631a1efa966f554c22a2152510"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/resist_blight_disease.dds",
+      "bytes": 16512,
+      "sha256": "92fffac0d17f8efcd009e98c9c268757fb62075e70b746a817c9dac0a1c11473",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "a889cf91c734627eb61d1c77583d52f0df5d9584",
+        "oid": "92fffac0d17f8efcd009e98c9c268757fb62075e70b746a817c9dac0a1c11473"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/resist_common_disease.dds",
+      "bytes": 16512,
+      "sha256": "e3814eaaed26b198142f05eb25a804444162642e29047988a02f24ce8abd5465",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "9be1d3371032feed1bc5f6d21f8389d94184a47b",
+        "oid": "e3814eaaed26b198142f05eb25a804444162642e29047988a02f24ce8abd5465"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/resist_divine_disease.dds",
+      "bytes": 16512,
+      "sha256": "1892eb37de1b7c759a66591eb7e3f641f17377cb01a33bf04bd4e1074b607f36",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "f25b16f6b52c2e42fb482930b4c3a81b86cfa2e8",
+        "oid": "1892eb37de1b7c759a66591eb7e3f641f17377cb01a33bf04bd4e1074b607f36"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/resist_fire.dds",
+      "bytes": 16512,
+      "sha256": "f9da456d905c1d70e012954650e64574c9b9af2ca4bd593acbaa75031f5383ac",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "d0e38b9405dc5d84210ad6ee2bd1897cc9d06651",
+        "oid": "f9da456d905c1d70e012954650e64574c9b9af2ca4bd593acbaa75031f5383ac"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/resist_frost.dds",
+      "bytes": 16512,
+      "sha256": "6826fba0b3d9684e5e9f4b99173432a7026f5aefc2d981ad11230f09d28700c6",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "e43d1f86206dcc73664050bc0983d4e3a2615c16",
+        "oid": "6826fba0b3d9684e5e9f4b99173432a7026f5aefc2d981ad11230f09d28700c6"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/resist_magicka.dds",
+      "bytes": 16512,
+      "sha256": "fd741cf00748771486659a0f3504b3a161b76a6eff87c272948a747a2f37c31f",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "a34f06afbb14028a730b5c26199268eac985e198",
+        "oid": "fd741cf00748771486659a0f3504b3a161b76a6eff87c272948a747a2f37c31f"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/resist_normal_weapons.dds",
+      "bytes": 16512,
+      "sha256": "df5bd4da93e00ca46dab2077638fee7f1684b2e1da0f66c4ec200869ea03190e",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "1a29a50fa0fc193c15cd07065872299551bb1ace",
+        "oid": "df5bd4da93e00ca46dab2077638fee7f1684b2e1da0f66c4ec200869ea03190e"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/resist_paralysis.dds",
+      "bytes": 16512,
+      "sha256": "eac60282479ab58a50a2cd6450b4a29d540d46a27e60aa99c8ab8af69c74a549",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "3c0b268d8510f031fcd6e585482ef89b220c93b9",
+        "oid": "eac60282479ab58a50a2cd6450b4a29d540d46a27e60aa99c8ab8af69c74a549"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/resist_poison.dds",
+      "bytes": 16512,
+      "sha256": "dcbab78710553bcc4f35129ba0dc995c92e8fca01cdef4426ded17033be01a59",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "51117ecae60a47872875ec78f8dedea771755567",
+        "oid": "dcbab78710553bcc4f35129ba0dc995c92e8fca01cdef4426ded17033be01a59"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/resist_shock.dds",
+      "bytes": 16512,
+      "sha256": "cc8b353526da472ecae346eefb7890487233e8644a84528c1416b928ee540f92",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "da2422ea6e2966e73e23fda5e2cab106f0cc27a8",
+        "oid": "cc8b353526da472ecae346eefb7890487233e8644a84528c1416b928ee540f92"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/restore_atribute.dds",
+      "bytes": 16512,
+      "sha256": "6f541faeb3e55d57ecbafbd018c54f1dfab560d232f370c42f735d859bddc5be",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "3bfda24ae193e0c0ac5bd60e28aa152b52e529cc",
+        "oid": "6f541faeb3e55d57ecbafbd018c54f1dfab560d232f370c42f735d859bddc5be"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/restore_fatigue.dds",
+      "bytes": 16512,
+      "sha256": "75df62ea18e0f366d2eea88223d7a1c6c614959529be6430fada18fb40b69aea",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "aea5c026f5ad1ecc2b81939483436ff8a20a1485",
+        "oid": "75df62ea18e0f366d2eea88223d7a1c6c614959529be6430fada18fb40b69aea"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/restore_health.dds",
+      "bytes": 16512,
+      "sha256": "2feda011629ce8f4d672e0962d3246142dfff952e2b37a11ddcc1c45004e8aa3",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "7196ada86dbf7913d501beb644d120e6b096fee3",
+        "oid": "2feda011629ce8f4d672e0962d3246142dfff952e2b37a11ddcc1c45004e8aa3"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/restore_magicka.dds",
+      "bytes": 16512,
+      "sha256": "fadf14d0f857279a2a34a0a09728d9cc361aff6927360da0b89c5338ba0dcfdc",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "9f40d4b82db23033b79ee19b3b602d74224b6601",
+        "oid": "fadf14d0f857279a2a34a0a09728d9cc361aff6927360da0b89c5338ba0dcfdc"
+      }
+    },
+    {
+      "path": "data/icons/magic/restoration/restore_skill.dds",
+      "bytes": 16512,
+      "sha256": "726b3f37dde41dbf77af07d393275f6bf833fe0b1c4407deb47e73720971f679",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "50f3413cfa6c94ec6aa89edbb6db14d9ffab9a1c",
+        "oid": "726b3f37dde41dbf77af07d393275f6bf833fe0b1c4407deb47e73720971f679"
+      }
+    },
+    {
+      "path": "data/icons/tx_goldicon.dds",
+      "bytes": 16512,
+      "sha256": "78ea6f1921e1513cdc1dc9b78afbef5e35c750bc334b13915cb68970e457ea25",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "7c8669707a11f86fcefe5500702712dee5a0ff58",
+        "oid": "78ea6f1921e1513cdc1dc9b78afbef5e35c750bc334b13915cb68970e457ea25"
+      }
+    },
+    {
+      "path": "data/icons/weight.dds",
+      "bytes": 16512,
+      "sha256": "82e19868b424aff98808c8fd96411dd5bb20c48aa2b0533488c2607bd20f8e52",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b1952dda7bd7238327a29b003cda114169a1d2b6",
+        "oid": "82e19868b424aff98808c8fd96411dd5bb20c48aa2b0533488c2607bd20f8e52"
+      }
+    },
+    {
+      "path": "data/meshes/BasicPlayer.dae",
+      "bytes": 56167315,
+      "sha256": "350f08ae53c3446582fafd4aeec282f31fd99433c8ec27a21ddbc5139a5abaec",
+      "source": {
+        "kind": "git-blob",
+        "oid": "ce44d1d8be30859fb7c61e986aac9deb301c94ec"
+      }
+    },
+    {
+      "path": "data/meshes/BasicPlayer.txt",
+      "bytes": 20825,
+      "sha256": "ef0b40ef1cfe674b20995b6e128b33a8de1f673972ae6b77cc89f7ba11770e05",
+      "source": {
+        "kind": "git-blob",
+        "oid": "499f01120e56db4f16624d6cb18840f27fa1e395"
+      }
+    },
+    {
+      "path": "data/meshes/BasicPlayerBody.dae",
+      "bytes": 604645,
+      "sha256": "db81ff88cb8805b386731995ab3c7491f0f24d37c14a68f03a847b253b96e178",
+      "source": {
+        "kind": "git-blob",
+        "oid": "1a08f27210afa804348b850f51119aff691c4f1b"
+      }
+    },
+    {
+      "path": "data/meshes/marker_divine.dae",
+      "bytes": 34290,
+      "sha256": "56d1259f121fbf270e57fb54ddf914033d89e171b48971bb0309a421c817f6b3",
+      "source": {
+        "kind": "git-blob",
+        "oid": "40c2c12eb342642a2c3ba78ed47f08a395c8cf30"
+      }
+    },
+    {
+      "path": "data/meshes/marker_door.dae",
+      "bytes": 96898,
+      "sha256": "c0837676152860607248e3ca6f2323ebdfddc91aa2c145da472397962ea93670",
+      "source": {
+        "kind": "git-blob",
+        "oid": "ff5ff25ef43552de618616aa2582b760adb6608f"
+      }
+    },
+    {
+      "path": "data/meshes/marker_error.dae",
+      "bytes": 35577,
+      "sha256": "f6c57f7828bdb44cebb969e2836b16c73b3aac3d1dc73fb29fc6af241df9040f",
+      "source": {
+        "kind": "git-blob",
+        "oid": "0c599f184cf96cb33328765b3e83538956b5ecdb"
+      }
+    },
+    {
+      "path": "data/meshes/marker_north.dae",
+      "bytes": 77092,
+      "sha256": "32c9ba63f45cf1bbe42a28286046ad1c621fd394bff1ae8be35e08c178b31799",
+      "source": {
+        "kind": "git-blob",
+        "oid": "3c834a38ea8300d62f0f197a17a7232a57f04666"
+      }
+    },
+    {
+      "path": "data/meshes/marker_prison.dae",
+      "bytes": 43595,
+      "sha256": "70550eba9a6aba0bb0003362241142d30cf081f9fa8fba58e707e1a3754f0163",
+      "source": {
+        "kind": "git-blob",
+        "oid": "00e3bf38da9ed3b9c92e8798ee0b44aa1d34756d"
+      }
+    },
+    {
+      "path": "data/meshes/marker_temple.dae",
+      "bytes": 39663,
+      "sha256": "1e5db25ad3d5dc601d27c51c406a7d9caae9c611d3d6f781f12ad4d3375d1da0",
+      "source": {
+        "kind": "git-blob",
+        "oid": "221398ae6e1657bf7147f356362a01f2a0eec44c"
+      }
+    },
+    {
+      "path": "data/meshes/marker_travel.dae",
+      "bytes": 43390,
+      "sha256": "fd92c16bb3ace1cf1876cbdb6d79c1ac4ed06c9a381920b37a16e75370bbb13d",
+      "source": {
+        "kind": "git-blob",
+        "oid": "cdd89c0b6e90748b0960ba3a3eeb83b0235535ce"
+      }
+    },
+    {
+      "path": "data/meshes/sky_atmosphere.dae",
+      "bytes": 8098,
+      "sha256": "fc98bfc82619fbb8683065470f3f9c46cd7968ad4a96200a2665ae04fa6b8e99",
+      "source": {
+        "kind": "git-blob",
+        "oid": "201cf03fb2ec3755ccfa1763e9275632093e46a6"
+      }
+    },
+    {
+      "path": "data/meshes/sky_clouds_01.osgt",
+      "bytes": 17581,
+      "sha256": "8a2a8264767ed1040ba95f06f8f8622a3007b32b7138249d7df36d16affe002c",
+      "source": {
+        "kind": "git-blob",
+        "oid": "40e624013903c0b575e49a5f3effc9035e8fac54"
+      }
+    },
+    {
+      "path": "data/meshes/sky_night_01.osgt",
+      "bytes": 18827,
+      "sha256": "a44b2c94977bd35ecbd58075742a451aa2247bb1ec443a39fb844f3508b9610a",
+      "source": {
+        "kind": "git-blob",
+        "oid": "93be40965900dd01e03066213d8f28824c3912fa"
+      }
+    },
+    {
+      "path": "data/template.omwgame",
+      "bytes": 150647,
+      "sha256": "376ed9ee516e26f05a95aae247eaaff49b5f1e51b8bbd0c334994c22ecb29116",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "5215360d03032fc049271ca83bea8018bcff1b5b",
+        "oid": "376ed9ee516e26f05a95aae247eaaff49b5f1e51b8bbd0c334994c22ecb29116"
+      }
+    },
+    {
+      "path": "data/textures/BasicPlayer.dds",
+      "bytes": 699192,
+      "sha256": "6758a68010f1914990b95d16568390ddc81b10c3ce478680697c163b81a64920",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "27f28f521cfe6a83c107f9e58d9ddddf1665912b",
+        "oid": "6758a68010f1914990b95d16568390ddc81b10c3ce478680697c163b81a64920"
+      }
+    },
+    {
+      "path": "data/textures/_land_default.dds",
+      "bytes": 699192,
+      "sha256": "ee2efd2b6a465f948f9cd815213627e358af7cc68da04ad887ae46c9f8f8eb6b",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "30916766e9f970f4ee6557a9d004bd516a39dd30",
+        "oid": "ee2efd2b6a465f948f9cd815213627e358af7cc68da04ad887ae46c9f8f8eb6b"
+      }
+    },
+    {
+      "path": "data/textures/compass.dds",
+      "bytes": 5616,
+      "sha256": "accab0ad03f37c80f14d849c9a701531624a6b8f56313ade7d7100657a144d1a",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "ee882a9754e95f83d91e60dcff7c546bd80a2a36",
+        "oid": "accab0ad03f37c80f14d849c9a701531624a6b8f56313ade7d7100657a144d1a"
+      }
+    },
+    {
+      "path": "data/textures/cursor_drop_ground.dds",
+      "bytes": 1520,
+      "sha256": "ef30d42554ef7e074ec8d517f3bb23528b9a70c8556956a4189583f578d919ce",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "edd9ef20f1f17e210a734f25e82a4578fa85f6c6",
+        "oid": "ef30d42554ef7e074ec8d517f3bb23528b9a70c8556956a4189583f578d919ce"
+      }
+    },
+    {
+      "path": "data/textures/door_icon.dds",
+      "bytes": 5616,
+      "sha256": "83218e659f46a0b48d7927f50e34bf6425c7d641f4fb07c933e4104a896305c4",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "dcd5053545e2ce20c21aef6f8e60c7f206e8dc44",
+        "oid": "83218e659f46a0b48d7927f50e34bf6425c7d641f4fb07c933e4104a896305c4"
+      }
+    },
+    {
+      "path": "data/textures/hu_male.dds",
+      "bytes": 699192,
+      "sha256": "6758a68010f1914990b95d16568390ddc81b10c3ce478680697c163b81a64920",
+      "source": {
+        "kind": "local-alias",
+        "from": "data/textures/BasicPlayer.dds"
+      }
+    },
+    {
+      "path": "data/textures/menu_bar_blue.dds",
+      "bytes": 4224,
+      "sha256": "e7f00b06870430f8429272bd1523475f81e648bc4d09a350638d206128036f6e",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "73cf097b8b82f44d9d76569b144ee479e79b6be8",
+        "oid": "e7f00b06870430f8429272bd1523475f81e648bc4d09a350638d206128036f6e"
+      }
+    },
+    {
+      "path": "data/textures/menu_bar_gray.dds",
+      "bytes": 4224,
+      "sha256": "e094d5a8142b0ce4fda2321d73f5f73e661a5f480cb4dafe967eada8e0cf2e5c",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "5176dd04a0cfbd8ce58b31752f48085d0302022e",
+        "oid": "e094d5a8142b0ce4fda2321d73f5f73e661a5f480cb4dafe967eada8e0cf2e5c"
+      }
+    },
+    {
+      "path": "data/textures/menu_bar_green.dds",
+      "bytes": 4224,
+      "sha256": "71ea62f6dce3771be365515b038c4da3f6b62160533dd15bc160bdbbc2520581",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "7460c5e23fc3814435ea74ea491a8933533c0c39",
+        "oid": "71ea62f6dce3771be365515b038c4da3f6b62160533dd15bc160bdbbc2520581"
+      }
+    },
+    {
+      "path": "data/textures/menu_bar_red.dds",
+      "bytes": 4224,
+      "sha256": "89fdb5418da8c828486428ead6a833d7404c200a2a09245ad58536e5bdcf0e03",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "19ca4ba8b6ad18c8a98a0e676f8c5580b06e377e",
+        "oid": "89fdb5418da8c828486428ead6a833d7404c200a2a09245ad58536e5bdcf0e03"
+      }
+    },
+    {
+      "path": "data/textures/menu_bar_yellow.dds",
+      "bytes": 4224,
+      "sha256": "1664ea8de7e2fe7bff2153cc77955fbc52d65077c6d2a03f7525989af68def1d",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "9617572c9a2b5cc886c0e65ea958f8798f5c3a4b",
+        "oid": "1664ea8de7e2fe7bff2153cc77955fbc52d65077c6d2a03f7525989af68def1d"
+      }
+    },
+    {
+      "path": "data/textures/menu_button_frame_bottom.dds",
+      "bytes": 2960,
+      "sha256": "b50b0410d017744f638bf988e0d713e1b7f2250da96d45ea15f46e385a4b1075",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b7c29a6b1b0f8e26ca56f3c80a11ad3d9b25fea3",
+        "oid": "b50b0410d017744f638bf988e0d713e1b7f2250da96d45ea15f46e385a4b1075"
+      }
+    },
+    {
+      "path": "data/textures/menu_button_frame_bottom_left_corner.dds",
+      "bytes": 496,
+      "sha256": "d006d7193610ff5ae03046ac7b6cd34b2286ff3c0d5d43764b42e33d9b10b377",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "72b091874cb3524ab52e4face075a9ecd5e90535",
+        "oid": "d006d7193610ff5ae03046ac7b6cd34b2286ff3c0d5d43764b42e33d9b10b377"
+      }
+    },
+    {
+      "path": "data/textures/menu_button_frame_bottom_right_corner.dds",
+      "bytes": 496,
+      "sha256": "d65810c09083fc0c96d9abfeac452fedd1278c02accd35781e111ce7c480b96f",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "feead18b1a7dd9cc47f80483d4e2772c796d445d",
+        "oid": "d65810c09083fc0c96d9abfeac452fedd1278c02accd35781e111ce7c480b96f"
+      }
+    },
+    {
+      "path": "data/textures/menu_button_frame_left.dds",
+      "bytes": 1552,
+      "sha256": "c239bf5ea03f3de508b20561a79f38d3911cf5dfbf9e55bd75f3c4b63079de5c",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "52662b1b258f1b35ad8c75abd4228f55393b98b7",
+        "oid": "c239bf5ea03f3de508b20561a79f38d3911cf5dfbf9e55bd75f3c4b63079de5c"
+      }
+    },
+    {
+      "path": "data/textures/menu_button_frame_right.dds",
+      "bytes": 1552,
+      "sha256": "58c449bb74e9341df6cf453cd6d371f9ce7994bbfca96f4eeb83b1c3cc0be63c",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "6a3a6ddce6da1d3bc0866276181bdc5f1003f9e8",
+        "oid": "58c449bb74e9341df6cf453cd6d371f9ce7994bbfca96f4eeb83b1c3cc0be63c"
+      }
+    },
+    {
+      "path": "data/textures/menu_button_frame_top.dds",
+      "bytes": 2960,
+      "sha256": "3859d228f175f29169542012b339fe95a03c1cc87715200b0eb2c31c8aa8cdb8",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "fd7452685047f5ff70461f94ef0dd8a94793be3b",
+        "oid": "3859d228f175f29169542012b339fe95a03c1cc87715200b0eb2c31c8aa8cdb8"
+      }
+    },
+    {
+      "path": "data/textures/menu_button_frame_top_left_corner.dds",
+      "bytes": 496,
+      "sha256": "085fd755b8abda89ba780bbcdbff0292f5131176275b902a08e54e3b2555df4a",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "d2cb866764fc2562f61dc0229bd537e32274e350",
+        "oid": "085fd755b8abda89ba780bbcdbff0292f5131176275b902a08e54e3b2555df4a"
+      }
+    },
+    {
+      "path": "data/textures/menu_button_frame_top_right_corner.dds",
+      "bytes": 496,
+      "sha256": "34bfaf880a2410afab6f118c189eb4d1ed134a31f347487f980d6cd340afea36",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "992dfb10e8dc50f6848dd45a43c472a43b8d6127",
+        "oid": "34bfaf880a2410afab6f118c189eb4d1ed134a31f347487f980d6cd340afea36"
+      }
+    },
+    {
+      "path": "data/textures/menu_credits.dds",
+      "bytes": 65664,
+      "sha256": "f9e34e32e92546553d78be15a85a81339c62a27ecdd847be0c636c9b765cd954",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "202e28389d12c94fe7382af4790a5bd26466b1a0",
+        "oid": "f9e34e32e92546553d78be15a85a81339c62a27ecdd847be0c636c9b765cd954"
+      }
+    },
+    {
+      "path": "data/textures/menu_credits_over.dds",
+      "bytes": 65664,
+      "sha256": "ae4fb5c859b22d4d74badb5e6d38a0c6f48b424b79787aa99acb8f042823ac8a",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "ca1dc8329bf9ccc96ebf4d124b8f0c49bcc63308",
+        "oid": "ae4fb5c859b22d4d74badb5e6d38a0c6f48b424b79787aa99acb8f042823ac8a"
+      }
+    },
+    {
+      "path": "data/textures/menu_credits_pressed.dds",
+      "bytes": 65664,
+      "sha256": "b213e5242b9975ef16afbb4cfa4b9fd76a66c5879620cf6c48abd91cd806ceb4",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "1738bde31e53cd497f257c93be09b1f7b65379b9",
+        "oid": "b213e5242b9975ef16afbb4cfa4b9fd76a66c5879620cf6c48abd91cd806ceb4"
+      }
+    },
+    {
+      "path": "data/textures/menu_exitgame.dds",
+      "bytes": 65664,
+      "sha256": "a1237340085925fee1c51d969ccdeef42c953b088572ea7d977cf35993d403b0",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "3847a59b5dea3c69959940a2600813ddb9a378d9",
+        "oid": "a1237340085925fee1c51d969ccdeef42c953b088572ea7d977cf35993d403b0"
+      }
+    },
+    {
+      "path": "data/textures/menu_exitgame_over.dds",
+      "bytes": 65664,
+      "sha256": "bc3ee2acdcebec154a901cefc0e91a395c77fcd9b673bd4386deae927ab29a53",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "3188fb07a1122ef8474b9849775d22c81d5e46e0",
+        "oid": "bc3ee2acdcebec154a901cefc0e91a395c77fcd9b673bd4386deae927ab29a53"
+      }
+    },
+    {
+      "path": "data/textures/menu_exitgame_pressed.dds",
+      "bytes": 65664,
+      "sha256": "f51bd2f6819bc2c8eca9fc786a7273b42493999a55d674c6780e0188ce35d2c3",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "8658d57f79fda0bbce74935e91d701bc0833a87d",
+        "oid": "f51bd2f6819bc2c8eca9fc786a7273b42493999a55d674c6780e0188ce35d2c3"
+      }
+    },
+    {
+      "path": "data/textures/menu_head_block_bottom.dds",
+      "bytes": 3216,
+      "sha256": "5c6739722b20474cb038199a0bf43c86548eb7562e87c123b8bdc78b52715f34",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "67b4d1b707fbf57bfc2b814e56fb118fddb0774a",
+        "oid": "5c6739722b20474cb038199a0bf43c86548eb7562e87c123b8bdc78b52715f34"
+      }
+    },
+    {
+      "path": "data/textures/menu_head_block_bottom_left_corner.dds",
+      "bytes": 240,
+      "sha256": "6e9f70fa01efdb1a2929fc08caf60cf05ed822388e1c776c98489e03b8a799b2",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "6d9cc66b85a864b440b5d36701b36127284f2fbf",
+        "oid": "6e9f70fa01efdb1a2929fc08caf60cf05ed822388e1c776c98489e03b8a799b2"
+      }
+    },
+    {
+      "path": "data/textures/menu_head_block_bottom_right_corner.dds",
+      "bytes": 240,
+      "sha256": "2b37b604fe89a6452420d207863cc17ac486681f0b8a09139d5845086622caad",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "ad59432ec341d86b205db534bbf907d7f2b142c8",
+        "oid": "2b37b604fe89a6452420d207863cc17ac486681f0b8a09139d5845086622caad"
+      }
+    },
+    {
+      "path": "data/textures/menu_head_block_left.dds",
+      "bytes": 528,
+      "sha256": "71f5f20dcd1147d7cacf6993492bb477ce4a0086b47314e4668547c8c6df7ad5",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "807426e06cd279f3bf55263ce325cc1bdb1775f5",
+        "oid": "71f5f20dcd1147d7cacf6993492bb477ce4a0086b47314e4668547c8c6df7ad5"
+      }
+    },
+    {
+      "path": "data/textures/menu_head_block_middle.dds",
+      "bytes": 11152,
+      "sha256": "956142d8c5fca5378838b066293dcca25ab504c8fdea5d635b214ca06d19d013",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "8c8c10c2c866e25d22767c11843be23a9f5c0432",
+        "oid": "956142d8c5fca5378838b066293dcca25ab504c8fdea5d635b214ca06d19d013"
+      }
+    },
+    {
+      "path": "data/textures/menu_head_block_right.dds",
+      "bytes": 528,
+      "sha256": "b034ee74f677a6f0409d0cbf34cb5ee53148b38287b9b7c9ad962404fd02a683",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "2531954552f0d1376b80b84cd3bb5e92749bc4f3",
+        "oid": "b034ee74f677a6f0409d0cbf34cb5ee53148b38287b9b7c9ad962404fd02a683"
+      }
+    },
+    {
+      "path": "data/textures/menu_head_block_top.dds",
+      "bytes": 3216,
+      "sha256": "5832e66b3871a5381a5c6043216d5eca74b457f13f9ebca9503a3b7d0d4f2813",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "66c28ff919888b9b236d467a386d5dfb5fd534ca",
+        "oid": "5832e66b3871a5381a5c6043216d5eca74b457f13f9ebca9503a3b7d0d4f2813"
+      }
+    },
+    {
+      "path": "data/textures/menu_head_block_top_left_corner.dds",
+      "bytes": 240,
+      "sha256": "ca8dce5e8c745869bf0dcd451074964a03974e6ffcbb2c6acae94aa208464a25",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "77c0fefc62ceffc83e09535fee2879d58625ec66",
+        "oid": "ca8dce5e8c745869bf0dcd451074964a03974e6ffcbb2c6acae94aa208464a25"
+      }
+    },
+    {
+      "path": "data/textures/menu_head_block_top_right_corner.dds",
+      "bytes": 240,
+      "sha256": "ed3187e88fd6e26703ff6f522155f31ef5001ddcda57f4c7640e1c93a50f0fc7",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "5e89ef49c8bb5f8a0d1dcefdc5a36023fbdd9384",
+        "oid": "ed3187e88fd6e26703ff6f522155f31ef5001ddcda57f4c7640e1c93a50f0fc7"
+      }
+    },
+    {
+      "path": "data/textures/menu_loadgame.dds",
+      "bytes": 65664,
+      "sha256": "20363d395dee7159e3e74df95f8f10c20d452d5ad108fddd48f2f6b8cf21e3f8",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "fe9c9d982fa990e88cf0ad09513ce73b243486b0",
+        "oid": "20363d395dee7159e3e74df95f8f10c20d452d5ad108fddd48f2f6b8cf21e3f8"
+      }
+    },
+    {
+      "path": "data/textures/menu_loadgame_over.dds",
+      "bytes": 65664,
+      "sha256": "36205476f525486ce8018e8971e36bade2222546a55b3f5cd2abc3acddbc5564",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "0a328c1238a31505bebb21f0487ff7b9e5c5754b",
+        "oid": "36205476f525486ce8018e8971e36bade2222546a55b3f5cd2abc3acddbc5564"
+      }
+    },
+    {
+      "path": "data/textures/menu_loadgame_pressed.dds",
+      "bytes": 65664,
+      "sha256": "a7675fb6c64927540eb604bb940ad231a2872a69a127d104c078ffad8aba6583",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "7f6ab2cf538e65142af4a00c09e4380d73dc62c9",
+        "oid": "a7675fb6c64927540eb604bb940ad231a2872a69a127d104c078ffad8aba6583"
+      }
+    },
+    {
+      "path": "data/textures/menu_morrowind.dds",
+      "bytes": 8388736,
+      "sha256": "e1dddbc160f76503b35e435a9902f3cfe8b7b7456efde61d5c5feaccf644431d",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "cea712e0394a1a58b1019b8871b830e765374217",
+        "oid": "e1dddbc160f76503b35e435a9902f3cfe8b7b7456efde61d5c5feaccf644431d"
+      }
+    },
+    {
+      "path": "data/textures/menu_newgame.dds",
+      "bytes": 65664,
+      "sha256": "2191625f306a33ebacb89c51283b935ff7cb435a852fe272ca39f35e7206b8cb",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "8258b200226ba3b45e6ef6ea0efe084984c428b5",
+        "oid": "2191625f306a33ebacb89c51283b935ff7cb435a852fe272ca39f35e7206b8cb"
+      }
+    },
+    {
+      "path": "data/textures/menu_newgame_over.dds",
+      "bytes": 65664,
+      "sha256": "178a655ccb987bdfa0b4f7c5b217291de28d49feb63fd7553f2ca29408916881",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "3ffa1b43e3ac2cb33afc6be1eaf60cb3f40b0f14",
+        "oid": "178a655ccb987bdfa0b4f7c5b217291de28d49feb63fd7553f2ca29408916881"
+      }
+    },
+    {
+      "path": "data/textures/menu_newgame_pressed.dds",
+      "bytes": 65664,
+      "sha256": "d8f23bd2b772a785c961750d234f618fbdab32cf48f08ccd812b74377dfdd017",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "73c7d76c87f3033b934c01eaa084128ca1808838",
+        "oid": "d8f23bd2b772a785c961750d234f618fbdab32cf48f08ccd812b74377dfdd017"
+      }
+    },
+    {
+      "path": "data/textures/menu_options.dds",
+      "bytes": 65664,
+      "sha256": "518309f811b0eb22bd17e6bdd4c42c928d8bd3de085da0564ea703cf88167ae0",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "33c34cfb375a1cd1012dd1cd2f9764fac979e0f3",
+        "oid": "518309f811b0eb22bd17e6bdd4c42c928d8bd3de085da0564ea703cf88167ae0"
+      }
+    },
+    {
+      "path": "data/textures/menu_options_over.dds",
+      "bytes": 65664,
+      "sha256": "b9dadb60afa9bd08092038a4ff3d9ee700683f819dab92035b2cd23d42748972",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "2f2b6a534714c1c48f36535cedf91f7e01a3b050",
+        "oid": "b9dadb60afa9bd08092038a4ff3d9ee700683f819dab92035b2cd23d42748972"
+      }
+    },
+    {
+      "path": "data/textures/menu_options_pressed.dds",
+      "bytes": 65664,
+      "sha256": "3e6d5f2a4c6879613dd70f9054b6978f3cb60f4ed50898c0f3137b955d995202",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "9ad35d62955edb5c32e7aaf9c3cc34392d07810b",
+        "oid": "3e6d5f2a4c6879613dd70f9054b6978f3cb60f4ed50898c0f3137b955d995202"
+      }
+    },
+    {
+      "path": "data/textures/menu_return.dds",
+      "bytes": 65664,
+      "sha256": "33407d3faefb8ee8d83b41246927805042eda8b682e16af8badc47cef06b88bc",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "cfc0fe9a594a48e091240b36809f062f2d8f044c",
+        "oid": "33407d3faefb8ee8d83b41246927805042eda8b682e16af8badc47cef06b88bc"
+      }
+    },
+    {
+      "path": "data/textures/menu_return_over.dds",
+      "bytes": 65664,
+      "sha256": "ec9ac09f6489e12651d4159dfa487b169b3edce428158e066209c40f9ca066dc",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "ef8d14e17535cc7e1230f7588a037c329b4a882c",
+        "oid": "ec9ac09f6489e12651d4159dfa487b169b3edce428158e066209c40f9ca066dc"
+      }
+    },
+    {
+      "path": "data/textures/menu_return_pressed.dds",
+      "bytes": 65664,
+      "sha256": "fe9a092df491eba4ad5529f21f467e7258e320d8d2874bcf05b094e6325274d9",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "1215ca6668359419dd0d5cf1530bd8295e6f4bb4",
+        "oid": "fe9a092df491eba4ad5529f21f467e7258e320d8d2874bcf05b094e6325274d9"
+      }
+    },
+    {
+      "path": "data/textures/menu_rightbuttondown_bottom.dds",
+      "bytes": 912,
+      "sha256": "4f457f5d56f4a901e5aed26ab4567aa2e822a17220392907d49fedb2bafdf5af",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "27bc8ba0725210ad1860929c7a0ca3e4962b88c0",
+        "oid": "4f457f5d56f4a901e5aed26ab4567aa2e822a17220392907d49fedb2bafdf5af"
+      }
+    },
+    {
+      "path": "data/textures/menu_rightbuttondown_bottom_left.dds",
+      "bytes": 240,
+      "sha256": "0bb145e363ac0f94d9b821637c049eda74f712e2919f70802bbd7313359b9ab7",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "7d31361b3162316983283b7d5f4151b8f7495601",
+        "oid": "0bb145e363ac0f94d9b821637c049eda74f712e2919f70802bbd7313359b9ab7"
+      }
+    },
+    {
+      "path": "data/textures/menu_rightbuttondown_bottom_right.dds",
+      "bytes": 240,
+      "sha256": "df96b33fc6142c0456f46ae75b72e2e1f524d9244c6c631d6e1ef04c81f7b41a",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "ae0082c3e55194d3d2b4fe86aa19d6f9810a0271",
+        "oid": "df96b33fc6142c0456f46ae75b72e2e1f524d9244c6c631d6e1ef04c81f7b41a"
+      }
+    },
+    {
+      "path": "data/textures/menu_rightbuttondown_center.dds",
+      "bytes": 5616,
+      "sha256": "46ef5cea20e89defba9a53276934430322db8af934d7fafbf7e04a042dcfa2d6",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "edae65014ff09292edffe8a2a67d32719f70bfe8",
+        "oid": "46ef5cea20e89defba9a53276934430322db8af934d7fafbf7e04a042dcfa2d6"
+      }
+    },
+    {
+      "path": "data/textures/menu_rightbuttondown_left.dds",
+      "bytes": 912,
+      "sha256": "2aa558c133fa85d363d146ae31ae50d97dbf440b4cd19524f190b2d2855944a1",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "40f175613d74a2bbd355188b06c175cf77ae79a9",
+        "oid": "2aa558c133fa85d363d146ae31ae50d97dbf440b4cd19524f190b2d2855944a1"
+      }
+    },
+    {
+      "path": "data/textures/menu_rightbuttondown_right.dds",
+      "bytes": 912,
+      "sha256": "aee4976ad84f63f081d6e81a2e4890485756a37bbaccae872826cf3fcca44e6e",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "4b0ef5f8450e3d05b1852527af58d7d9d5204d38",
+        "oid": "aee4976ad84f63f081d6e81a2e4890485756a37bbaccae872826cf3fcca44e6e"
+      }
+    },
+    {
+      "path": "data/textures/menu_rightbuttondown_top.dds",
+      "bytes": 912,
+      "sha256": "d9549cb42798cf2057f88f9aad36056910070b9913eb22a7e0b27fe506742859",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "1c5b87ef27df5c51f6787261c5935a77368d9eec",
+        "oid": "d9549cb42798cf2057f88f9aad36056910070b9913eb22a7e0b27fe506742859"
+      }
+    },
+    {
+      "path": "data/textures/menu_rightbuttondown_top_left.dds",
+      "bytes": 240,
+      "sha256": "1fd5681e14d71875f8a350e5ec399c5ea3af57ab16372703cf1339cfa45f51d7",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b58eec790bbf391fbac3925dcc68ca955da96d22",
+        "oid": "1fd5681e14d71875f8a350e5ec399c5ea3af57ab16372703cf1339cfa45f51d7"
+      }
+    },
+    {
+      "path": "data/textures/menu_rightbuttondown_top_right.dds",
+      "bytes": 240,
+      "sha256": "a2a7f7922fbd611c8b739199f0385ad281d17b476ae9e3f5adf36a51203b1f1f",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "31c5f69a697ea35e540f5c795547a6498a55dbaa",
+        "oid": "a2a7f7922fbd611c8b739199f0385ad281d17b476ae9e3f5adf36a51203b1f1f"
+      }
+    },
+    {
+      "path": "data/textures/menu_rightbuttonup_bottom.dds",
+      "bytes": 912,
+      "sha256": "ee0cf748a50dd52f94b93f657edf1f754e1c14ed67391ab86993ec1ee99271bf",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "51d24ea3ffae1cd9f808e031a7ce86b25a871ba4",
+        "oid": "ee0cf748a50dd52f94b93f657edf1f754e1c14ed67391ab86993ec1ee99271bf"
+      }
+    },
+    {
+      "path": "data/textures/menu_rightbuttonup_bottom_left.dds",
+      "bytes": 240,
+      "sha256": "109e4ad2728bc0a66205960f0139eadc96efe0491ef8d5baf7d198407f06a8e2",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b2397f1967be2ca695fb5e57bdec8a93534a8e8d",
+        "oid": "109e4ad2728bc0a66205960f0139eadc96efe0491ef8d5baf7d198407f06a8e2"
+      }
+    },
+    {
+      "path": "data/textures/menu_rightbuttonup_bottom_right.dds",
+      "bytes": 240,
+      "sha256": "73cc50f5711e3b7732aeb27a33951823f116e458fafdd337ab9963943de44a85",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "a04fe448d310d0ed3f6519eb2568138956d64b17",
+        "oid": "73cc50f5711e3b7732aeb27a33951823f116e458fafdd337ab9963943de44a85"
+      }
+    },
+    {
+      "path": "data/textures/menu_rightbuttonup_center.dds",
+      "bytes": 5616,
+      "sha256": "f04a5ac48d0ace15a0f725a0cdc9e09aee21eca33984d805aea3b794fdb7dc1e",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "5fe3508854fe481a497d95e61e85e15ab66db6ae",
+        "oid": "f04a5ac48d0ace15a0f725a0cdc9e09aee21eca33984d805aea3b794fdb7dc1e"
+      }
+    },
+    {
+      "path": "data/textures/menu_rightbuttonup_left.dds",
+      "bytes": 912,
+      "sha256": "d0f86d63a520c15a4be45891e7e4b775c68d6bc241ad3f508274b3ca27996f21",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "89adeb8affd9a06d74069c3155a9a0cd399a652f",
+        "oid": "d0f86d63a520c15a4be45891e7e4b775c68d6bc241ad3f508274b3ca27996f21"
+      }
+    },
+    {
+      "path": "data/textures/menu_rightbuttonup_right.dds",
+      "bytes": 912,
+      "sha256": "be47ef1c006d3188dab01a54a5bb42a87ebe0bfaf4f2673a1fbd3b642a2b6126",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "eff73df0f27e567518e119256e4191dff7713704",
+        "oid": "be47ef1c006d3188dab01a54a5bb42a87ebe0bfaf4f2673a1fbd3b642a2b6126"
+      }
+    },
+    {
+      "path": "data/textures/menu_rightbuttonup_top.dds",
+      "bytes": 912,
+      "sha256": "42e75c62c22edd74f7247227e2ac1dc3206a615031c55b75e70bc78824644f90",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "8205d8cf7a6a9af00ef468041589ab60b007baf1",
+        "oid": "42e75c62c22edd74f7247227e2ac1dc3206a615031c55b75e70bc78824644f90"
+      }
+    },
+    {
+      "path": "data/textures/menu_rightbuttonup_top_left.dds",
+      "bytes": 240,
+      "sha256": "0d73b90c7b67435f29c1d5455485010fac797cc7f08b4b62db1a1d17efa84c22",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "f40d7a37198c94bd9d36bf0200736f720c519a4e",
+        "oid": "0d73b90c7b67435f29c1d5455485010fac797cc7f08b4b62db1a1d17efa84c22"
+      }
+    },
+    {
+      "path": "data/textures/menu_rightbuttonup_top_right.dds",
+      "bytes": 240,
+      "sha256": "fd46c75aa2af6b8db76a220c9903deb335aca5d1354f7878546724a109126d6f",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "111b269a70d34ed13fa9bede4f66454312f2f728",
+        "oid": "fd46c75aa2af6b8db76a220c9903deb335aca5d1354f7878546724a109126d6f"
+      }
+    },
+    {
+      "path": "data/textures/menu_savegame.dds",
+      "bytes": 65664,
+      "sha256": "6577fe689ac37c0aed4b5cd2a9b5eb7e6adb1dce7467b1e993136cf1f3ca6c73",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "561fd90064be3477aa029f39ec4cab32df095c54",
+        "oid": "6577fe689ac37c0aed4b5cd2a9b5eb7e6adb1dce7467b1e993136cf1f3ca6c73"
+      }
+    },
+    {
+      "path": "data/textures/menu_savegame_over.dds",
+      "bytes": 65664,
+      "sha256": "2cf08118f856fe4c027719d4aa00878401c393fe3acf38eca3dd2129cdfce75a",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "4254cfe2b1e7db697adee198844f519b502d4cb2",
+        "oid": "2cf08118f856fe4c027719d4aa00878401c393fe3acf38eca3dd2129cdfce75a"
+      }
+    },
+    {
+      "path": "data/textures/menu_savegame_pressed.dds",
+      "bytes": 65664,
+      "sha256": "c84bcb33561c6533baeb76165b7bc36c1d3f0316c23ba85fc5ec95ce91174031",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "9a64694b41e64e209f18a93f99584555fdc6254b",
+        "oid": "c84bcb33561c6533baeb76165b7bc36c1d3f0316c23ba85fc5ec95ce91174031"
+      }
+    },
+    {
+      "path": "data/textures/menu_thick_border_bottom.dds",
+      "bytes": 11408,
+      "sha256": "b43270c7952b7e2336822c27978173275d6b0c3361a37a6ac4d3c0ef15b6d475",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "699db8a8261895fd53ee1a220566631a1928dfc3",
+        "oid": "b43270c7952b7e2336822c27978173275d6b0c3361a37a6ac4d3c0ef15b6d475"
+      }
+    },
+    {
+      "path": "data/textures/menu_thick_border_bottom_left_corner.dds",
+      "bytes": 496,
+      "sha256": "ef4513c88eeceec45b465f008ebe51d07ca5b0ad37f9ccc32617db812aa6a043",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "0017de52ab3b803e5bc22d1f7b1c40f6f8fe83d3",
+        "oid": "ef4513c88eeceec45b465f008ebe51d07ca5b0ad37f9ccc32617db812aa6a043"
+      }
+    },
+    {
+      "path": "data/textures/menu_thick_border_bottom_right_corner.dds",
+      "bytes": 496,
+      "sha256": "1854be151c8886571fb120f6bfb481bbf8e68b06760b6a8343eeb827872e89d0",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "381fda34bd7590699f175a08934920493f7fc910",
+        "oid": "1854be151c8886571fb120f6bfb481bbf8e68b06760b6a8343eeb827872e89d0"
+      }
+    },
+    {
+      "path": "data/textures/menu_thick_border_left.dds",
+      "bytes": 11408,
+      "sha256": "53f92c5029ec384982c19c8145ddb024357825a9ed90cb701425cfd4fa37cbbb",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "ede9ee47c34b398a49c4c49a978df1fd87053f4c",
+        "oid": "53f92c5029ec384982c19c8145ddb024357825a9ed90cb701425cfd4fa37cbbb"
+      }
+    },
+    {
+      "path": "data/textures/menu_thick_border_right.dds",
+      "bytes": 11408,
+      "sha256": "d80bb2650559d5370a05a6162e4bc1767f03bab7718690ca4a38b6b9918efeb1",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "f400f3a5442ba3fd60e4fa4c67d5bc54de57b626",
+        "oid": "d80bb2650559d5370a05a6162e4bc1767f03bab7718690ca4a38b6b9918efeb1"
+      }
+    },
+    {
+      "path": "data/textures/menu_thick_border_top.dds",
+      "bytes": 11408,
+      "sha256": "091af2f7ec342c464a5657cf767c99e63119384b6367bb39dda82eef28f5eba8",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "229474a3e103e3d03a6edaaf8074189711000399",
+        "oid": "091af2f7ec342c464a5657cf767c99e63119384b6367bb39dda82eef28f5eba8"
+      }
+    },
+    {
+      "path": "data/textures/menu_thick_border_top_left_corner.dds",
+      "bytes": 496,
+      "sha256": "6cee1c3614014ba8a4ca204a149221c417f97f67af3948fa52dce0a5b42058d7",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "27a408472049de5ee9fabd6a0b0081200ddd256e",
+        "oid": "6cee1c3614014ba8a4ca204a149221c417f97f67af3948fa52dce0a5b42058d7"
+      }
+    },
+    {
+      "path": "data/textures/menu_thick_border_top_right_corner.dds",
+      "bytes": 496,
+      "sha256": "de0bac5581526c33c596b6b77b3b738f8ea8e8b32715c44b4a4971c7835be2b3",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "d997651d2bc26848d75c70d1d054f51f4adc90de",
+        "oid": "de0bac5581526c33c596b6b77b3b738f8ea8e8b32715c44b4a4971c7835be2b3"
+      }
+    },
+    {
+      "path": "data/textures/menu_thin_border_bottom.dds",
+      "bytes": 6288,
+      "sha256": "0fbdc848f62412a96a477feac37db4fe42ef7dfa0e5314df440512c96f66f152",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b1cc24634b72495d251f5654c5cf0055414c5e4e",
+        "oid": "0fbdc848f62412a96a477feac37db4fe42ef7dfa0e5314df440512c96f66f152"
+      }
+    },
+    {
+      "path": "data/textures/menu_thin_border_bottom_left_corner.dds",
+      "bytes": 240,
+      "sha256": "527165f7433710a95e390d6fdaa8d61add4a0fd55614735a7fcdabcc049e5fc6",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "71dbdf9a075d772dffdb308e470dd775bb97cba6",
+        "oid": "527165f7433710a95e390d6fdaa8d61add4a0fd55614735a7fcdabcc049e5fc6"
+      }
+    },
+    {
+      "path": "data/textures/menu_thin_border_bottom_right_corner.dds",
+      "bytes": 240,
+      "sha256": "9199e04e31a1498affd95da069f5fd60411ae368407ff2121e378f829129a5ad",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "6e28c840d1d50624878f0ba11c2e1328e204c8e1",
+        "oid": "9199e04e31a1498affd95da069f5fd60411ae368407ff2121e378f829129a5ad"
+      }
+    },
+    {
+      "path": "data/textures/menu_thin_border_left.dds",
+      "bytes": 6288,
+      "sha256": "0e4fa294ac48ddc4b52de082d2b057e042811e2465fe66133a5b9af83ea787ee",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "dd177740d5928a486e352aea8d652cc8f1649f42",
+        "oid": "0e4fa294ac48ddc4b52de082d2b057e042811e2465fe66133a5b9af83ea787ee"
+      }
+    },
+    {
+      "path": "data/textures/menu_thin_border_right.dds",
+      "bytes": 6288,
+      "sha256": "cf92261df93f8ec96ff719ec715259b562414a7068b3fe08355fead8ed05267e",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "c16d36fabed1b24d624d984f26914f863bd32dcb",
+        "oid": "cf92261df93f8ec96ff719ec715259b562414a7068b3fe08355fead8ed05267e"
+      }
+    },
+    {
+      "path": "data/textures/menu_thin_border_top.dds",
+      "bytes": 6288,
+      "sha256": "5277edd3ede6d7a987588e19de0d126c1dfbd59d72eb8378cb4523645cb3cf7c",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "2d68fba5bad1b71343b2d5e8fd13ceb72e51658c",
+        "oid": "5277edd3ede6d7a987588e19de0d126c1dfbd59d72eb8378cb4523645cb3cf7c"
+      }
+    },
+    {
+      "path": "data/textures/menu_thin_border_top_left_corner.dds",
+      "bytes": 240,
+      "sha256": "9a332504a08187b027c1bbf139753508766b2469260c433b1517fcd39bc1b67a",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "76f41e9fccc57a77d3506015174eaa7c1d989884",
+        "oid": "9a332504a08187b027c1bbf139753508766b2469260c433b1517fcd39bc1b67a"
+      }
+    },
+    {
+      "path": "data/textures/menu_thin_border_top_right_corner.dds",
+      "bytes": 240,
+      "sha256": "16dcfbd0c0283328306cdc8954d2e83926c11a67da184d8c41fe6e538fce2541",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "a191eb4238fbddd35d6f0cfa940296de602abafa",
+        "oid": "16dcfbd0c0283328306cdc8954d2e83926c11a67da184d8c41fe6e538fce2541"
+      }
+    },
+    {
+      "path": "data/textures/omw_menu_scroll_center_h.dds",
+      "bytes": 2896,
+      "sha256": "4cc23b8daaf8b45f46e403c756563452142eb73d9720e37680251eab79cc0207",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b2f4c70ef215507a5dfbbb2527fb16e74e4c8eb7",
+        "oid": "4cc23b8daaf8b45f46e403c756563452142eb73d9720e37680251eab79cc0207"
+      }
+    },
+    {
+      "path": "data/textures/omw_menu_scroll_center_v.dds",
+      "bytes": 2896,
+      "sha256": "4726e09e246b5c7dc9f185d5ee2cc76270c9bc7a364700d5a1d9f2ca2184c59e",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "0d9266f58641144204d5d8a729993f6c32bd5ffa",
+        "oid": "4726e09e246b5c7dc9f185d5ee2cc76270c9bc7a364700d5a1d9f2ca2184c59e"
+      }
+    },
+    {
+      "path": "data/textures/omw_menu_scroll_down.dds",
+      "bytes": 5616,
+      "sha256": "89b6237be1776d06e730dcc6ade619b39e51b6c073dd7129a31278747919ed1e",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "135a2b5dec52294f7fe2a7150ad9235b223fb911",
+        "oid": "89b6237be1776d06e730dcc6ade619b39e51b6c073dd7129a31278747919ed1e"
+      }
+    },
+    {
+      "path": "data/textures/omw_menu_scroll_left.dds",
+      "bytes": 5616,
+      "sha256": "a525b3db9e67d302c9a412bb893e888a11a5faf1834d88f7004c75c83de35f9e",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "6d26dcaa668418c9cbd1c602185d3ce9ef874dd1",
+        "oid": "a525b3db9e67d302c9a412bb893e888a11a5faf1834d88f7004c75c83de35f9e"
+      }
+    },
+    {
+      "path": "data/textures/omw_menu_scroll_right.dds",
+      "bytes": 5616,
+      "sha256": "c7438acbf7fefbef43bfa19dd6f2ccbc01a21ceca515b346411540de196e3017",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "eb602ebdc1749472df39baae91363bed4de9e3da",
+        "oid": "c7438acbf7fefbef43bfa19dd6f2ccbc01a21ceca515b346411540de196e3017"
+      }
+    },
+    {
+      "path": "data/textures/omw_menu_scroll_up.dds",
+      "bytes": 5616,
+      "sha256": "455144679cc74b79549d76a2639b5659e0a552b8efb753902fb2e41d68100b15",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "8c7860bcd52916d5b32c8f440b6be77d4894110c",
+        "oid": "455144679cc74b79549d76a2639b5659e0a552b8efb753902fb2e41d68100b15"
+      }
+    },
+    {
+      "path": "data/textures/player_hit_01.dds",
+      "bytes": 87536,
+      "sha256": "dad27e8f255d3166039cf5a6fd2c20e044ed53b0d3f97598fb349852f1c9dce5",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "673fd9804e72e119e5cf8a491f72cec43cde4dee",
+        "oid": "dad27e8f255d3166039cf5a6fd2c20e044ed53b0d3f97598fb349852f1c9dce5"
+      }
+    },
+    {
+      "path": "data/textures/scroll.dds",
+      "bytes": 1048704,
+      "sha256": "27dfa4556fab006420ec292505aac23a3627522f065385a83e3194afe694cca8",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "9d284c7783aed88361e2ce3d245ab33122bbacd7",
+        "oid": "27dfa4556fab006420ec292505aac23a3627522f065385a83e3194afe694cca8"
+      }
+    },
+    {
+      "path": "data/textures/target.dds",
+      "bytes": 16512,
+      "sha256": "19d2c1b4ca8061c83660b2192803a3acad9321f3ad1799e986779dc454d7da23",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "2a67c862de91a81ef6f1ed62bd5644b60253aafd",
+        "oid": "19d2c1b4ca8061c83660b2192803a3acad9321f3ad1799e986779dc454d7da23"
+      }
+    },
+    {
+      "path": "data/textures/tx_cursor.dds",
+      "bytes": 1520,
+      "sha256": "3f85c7fa55ba53acb33b4d41257d158d85f590eec505ff6662d7e854d62e961f",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "4daf337204007c360b9ba0bdeab2be83000ef386",
+        "oid": "3f85c7fa55ba53acb33b4d41257d158d85f590eec505ff6662d7e854d62e961f"
+      }
+    },
+    {
+      "path": "data/textures/tx_cursormove.dds",
+      "bytes": 5616,
+      "sha256": "036acda8a51079d301211d0ffc795b9a2cec5feb3783423d465b0ca27ee27f1f",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "a15555d430f09a69914ee478c3709d64f9e32b67",
+        "oid": "036acda8a51079d301211d0ffc795b9a2cec5feb3783423d465b0ca27ee27f1f"
+      }
+    },
+    {
+      "path": "data/textures/tx_masser_full.dds",
+      "bytes": 524416,
+      "sha256": "3d4e516381100931415ea5bafa7dab49af4e7e4e75a4077f3e9740badfa4a661",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "78a7752e863bd60401ff72ea72ee04f981fdd77f",
+        "oid": "3d4e516381100931415ea5bafa7dab49af4e7e4e75a4077f3e9740badfa4a661"
+      }
+    },
+    {
+      "path": "data/textures/tx_masser_half_wan.dds",
+      "bytes": 524416,
+      "sha256": "7cca39c47e9580909316c5623a03b4cf17057eb49ba3c910536a3962a902bac4",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "9ab63fb1461796ef88691dd864093db4121ae090",
+        "oid": "7cca39c47e9580909316c5623a03b4cf17057eb49ba3c910536a3962a902bac4"
+      }
+    },
+    {
+      "path": "data/textures/tx_masser_half_wax.dds",
+      "bytes": 524416,
+      "sha256": "2a9bcb81ea934cbcffc99691433b02604a67a6abcf95c6e2ac0ce6f5fe48401c",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "33a3c4d38b25cc9008ca4ab277dec2572b7ce940",
+        "oid": "2a9bcb81ea934cbcffc99691433b02604a67a6abcf95c6e2ac0ce6f5fe48401c"
+      }
+    },
+    {
+      "path": "data/textures/tx_masser_new.dds",
+      "bytes": 8320,
+      "sha256": "cd075aaca62dd68b519618a28237de4605389ca38c3d742559603ca647d3dff5",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "baa31aaf24e694e55e4d81912b6584277127f7cc",
+        "oid": "cd075aaca62dd68b519618a28237de4605389ca38c3d742559603ca647d3dff5"
+      }
+    },
+    {
+      "path": "data/textures/tx_masser_one_wan.dds",
+      "bytes": 524416,
+      "sha256": "0c0b6946e3de1ef88c167164dfa45980748be668857a35c7264cb2922394c781",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "544056fc8e043be0cbbbe9df9ba00977c5324d5c",
+        "oid": "0c0b6946e3de1ef88c167164dfa45980748be668857a35c7264cb2922394c781"
+      }
+    },
+    {
+      "path": "data/textures/tx_masser_one_wax.dds",
+      "bytes": 524416,
+      "sha256": "7cfe123fdaad62e5f936362c1feca1a759c79ca1ba81eea34c87703b8dceb1dd",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "3cb1ab6efa12edb8ef4eaed74cb161cae3342747",
+        "oid": "7cfe123fdaad62e5f936362c1feca1a759c79ca1ba81eea34c87703b8dceb1dd"
+      }
+    },
+    {
+      "path": "data/textures/tx_masser_three_wan.dds",
+      "bytes": 524416,
+      "sha256": "70244a478bbe66b0c344902706b647775bcbd1a54c4499945568bab02ed585a8",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "a36ae9ba67442d59d70c61a49151038078bd9f4f",
+        "oid": "70244a478bbe66b0c344902706b647775bcbd1a54c4499945568bab02ed585a8"
+      }
+    },
+    {
+      "path": "data/textures/tx_masser_three_wax.dds",
+      "bytes": 524416,
+      "sha256": "6bf6580db124c14cd07b1566fe10cd4a5081c13899616edba82ae2d8b579b6b5",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "4b445868d5c7079f40721abfc4db316e618f4888",
+        "oid": "6bf6580db124c14cd07b1566fe10cd4a5081c13899616edba82ae2d8b579b6b5"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook.dds",
+      "bytes": 2097280,
+      "sha256": "018878c145286d0727b38c97d7a6d196f37c5d906200e5e9cbf7b9475628c793",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "c71ab6ec6b9545acf4b5d88850bc8f079915e9ab",
+        "oid": "018878c145286d0727b38c97d7a6d196f37c5d906200e5e9cbf7b9475628c793"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_bookmark.dds",
+      "bytes": 1048704,
+      "sha256": "2535f4eda00963651dd5a4d0079c521e9ab4f160993926f30b17ed147defa8d5",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b6651a89a930b7a1a3338b0d45d2e2861e896ff3",
+        "oid": "2535f4eda00963651dd5a4d0079c521e9ab4f160993926f30b17ed147defa8d5"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_cancel_idle.dds",
+      "bytes": 43856,
+      "sha256": "c70d88160cb6223d2000517821ed54c9a9b5049983f2c8656b7ad929e29ab9d3",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "8856e6ca63f0189048518f0b7fb6e9ab2aba26ea",
+        "oid": "c70d88160cb6223d2000517821ed54c9a9b5049983f2c8656b7ad929e29ab9d3"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_cancel_over.dds",
+      "bytes": 43856,
+      "sha256": "c70d88160cb6223d2000517821ed54c9a9b5049983f2c8656b7ad929e29ab9d3",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "8856e6ca63f0189048518f0b7fb6e9ab2aba26ea",
+        "oid": "c70d88160cb6223d2000517821ed54c9a9b5049983f2c8656b7ad929e29ab9d3"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_cancel_pressed.dds",
+      "bytes": 43856,
+      "sha256": "c70d88160cb6223d2000517821ed54c9a9b5049983f2c8656b7ad929e29ab9d3",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "8856e6ca63f0189048518f0b7fb6e9ab2aba26ea",
+        "oid": "c70d88160cb6223d2000517821ed54c9a9b5049983f2c8656b7ad929e29ab9d3"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_close_idle.dds",
+      "bytes": 43856,
+      "sha256": "482c26321de71e0d3dd2fa95b05128e4f59f71dd17179726370fad778dbd3376",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "fca03053cce3f8bbdad33632b403f4e20c5384ae",
+        "oid": "482c26321de71e0d3dd2fa95b05128e4f59f71dd17179726370fad778dbd3376"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_close_over.dds",
+      "bytes": 43856,
+      "sha256": "ba2d9481b98ec2f4b765b9436e561cf4e10404342a465a398bbcbb9626108504",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "89ea92fe36a3ab1ddb606dd4ea4bccdaea7066b4",
+        "oid": "ba2d9481b98ec2f4b765b9436e561cf4e10404342a465a398bbcbb9626108504"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_close_pressed.dds",
+      "bytes": 43856,
+      "sha256": "6ec3da4d7d01127e3c24cd778a35ce707cf1549693a296f3fa9b6571d7a69329",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "d56d684c9ac3dfd9c59aa1dd221f101e633c09cf",
+        "oid": "6ec3da4d7d01127e3c24cd778a35ce707cf1549693a296f3fa9b6571d7a69329"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_journal_idle.dds",
+      "bytes": 43856,
+      "sha256": "e7715bb577b4dec4361707991f1243a864b96da1f9bba8ce0c32a53fd22536a7",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "c801a99e6c539668d569921538447ccef4ade09b",
+        "oid": "e7715bb577b4dec4361707991f1243a864b96da1f9bba8ce0c32a53fd22536a7"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_journal_over.dds",
+      "bytes": 43856,
+      "sha256": "e7715bb577b4dec4361707991f1243a864b96da1f9bba8ce0c32a53fd22536a7",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "c801a99e6c539668d569921538447ccef4ade09b",
+        "oid": "e7715bb577b4dec4361707991f1243a864b96da1f9bba8ce0c32a53fd22536a7"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_journal_pressed.dds",
+      "bytes": 43856,
+      "sha256": "e7715bb577b4dec4361707991f1243a864b96da1f9bba8ce0c32a53fd22536a7",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "c801a99e6c539668d569921538447ccef4ade09b",
+        "oid": "e7715bb577b4dec4361707991f1243a864b96da1f9bba8ce0c32a53fd22536a7"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_next_idle.dds",
+      "bytes": 43856,
+      "sha256": "f67b61ec7653e75b8dd10f50cece4e4f36f25b71e9540d48566d0fc5b71cd0df",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "902f6afa2208c99f3fc8cfcad22b6aaa452f5e8d",
+        "oid": "f67b61ec7653e75b8dd10f50cece4e4f36f25b71e9540d48566d0fc5b71cd0df"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_next_over.dds",
+      "bytes": 43856,
+      "sha256": "f67b61ec7653e75b8dd10f50cece4e4f36f25b71e9540d48566d0fc5b71cd0df",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "902f6afa2208c99f3fc8cfcad22b6aaa452f5e8d",
+        "oid": "f67b61ec7653e75b8dd10f50cece4e4f36f25b71e9540d48566d0fc5b71cd0df"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_next_pressed.dds",
+      "bytes": 43856,
+      "sha256": "f67b61ec7653e75b8dd10f50cece4e4f36f25b71e9540d48566d0fc5b71cd0df",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "902f6afa2208c99f3fc8cfcad22b6aaa452f5e8d",
+        "oid": "f67b61ec7653e75b8dd10f50cece4e4f36f25b71e9540d48566d0fc5b71cd0df"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_options_idle.dds",
+      "bytes": 43856,
+      "sha256": "ecd1ff5ec8c31b4d0acf5b9eb5ef1d303ff514bcdd0942940031bf402395a3b3",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "4547f53fe2850dd142251818825122800ef78046",
+        "oid": "ecd1ff5ec8c31b4d0acf5b9eb5ef1d303ff514bcdd0942940031bf402395a3b3"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_options_over.dds",
+      "bytes": 43856,
+      "sha256": "ecd1ff5ec8c31b4d0acf5b9eb5ef1d303ff514bcdd0942940031bf402395a3b3",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "4547f53fe2850dd142251818825122800ef78046",
+        "oid": "ecd1ff5ec8c31b4d0acf5b9eb5ef1d303ff514bcdd0942940031bf402395a3b3"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_options_pressed.dds",
+      "bytes": 43856,
+      "sha256": "ecd1ff5ec8c31b4d0acf5b9eb5ef1d303ff514bcdd0942940031bf402395a3b3",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "4547f53fe2850dd142251818825122800ef78046",
+        "oid": "ecd1ff5ec8c31b4d0acf5b9eb5ef1d303ff514bcdd0942940031bf402395a3b3"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_prev_idle.dds",
+      "bytes": 43856,
+      "sha256": "e8c73c697c0eac2cf853177926049acd9cadef58f833ff13beafd60f7847b755",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b70c5e2e11d2af9918fcce8cec6d7c8aaa498998",
+        "oid": "e8c73c697c0eac2cf853177926049acd9cadef58f833ff13beafd60f7847b755"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_prev_over.dds",
+      "bytes": 43856,
+      "sha256": "e8c73c697c0eac2cf853177926049acd9cadef58f833ff13beafd60f7847b755",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b70c5e2e11d2af9918fcce8cec6d7c8aaa498998",
+        "oid": "e8c73c697c0eac2cf853177926049acd9cadef58f833ff13beafd60f7847b755"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_prev_pressed.dds",
+      "bytes": 43856,
+      "sha256": "e8c73c697c0eac2cf853177926049acd9cadef58f833ff13beafd60f7847b755",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b70c5e2e11d2af9918fcce8cec6d7c8aaa498998",
+        "oid": "e8c73c697c0eac2cf853177926049acd9cadef58f833ff13beafd60f7847b755"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_quests_active_idle.dds",
+      "bytes": 43856,
+      "sha256": "cb0e14e1fe6426a9fff42e01b9da9b48ce32535e4764deeb874dbe2c3a404378",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "eca974ebe3695fe7d21b3dd886652b55005eeb98",
+        "oid": "cb0e14e1fe6426a9fff42e01b9da9b48ce32535e4764deeb874dbe2c3a404378"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_quests_active_over.dds",
+      "bytes": 43856,
+      "sha256": "cb0e14e1fe6426a9fff42e01b9da9b48ce32535e4764deeb874dbe2c3a404378",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "eca974ebe3695fe7d21b3dd886652b55005eeb98",
+        "oid": "cb0e14e1fe6426a9fff42e01b9da9b48ce32535e4764deeb874dbe2c3a404378"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_quests_active_pressed.dds",
+      "bytes": 43856,
+      "sha256": "cb0e14e1fe6426a9fff42e01b9da9b48ce32535e4764deeb874dbe2c3a404378",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "eca974ebe3695fe7d21b3dd886652b55005eeb98",
+        "oid": "cb0e14e1fe6426a9fff42e01b9da9b48ce32535e4764deeb874dbe2c3a404378"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_quests_all_idle.dds",
+      "bytes": 43856,
+      "sha256": "12493c5e0864a644e33c2091674695bc0125d9889297210d0596e6c7dd252c74",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "377997974d4fa0826cf316d96d9929cedbd0360f",
+        "oid": "12493c5e0864a644e33c2091674695bc0125d9889297210d0596e6c7dd252c74"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_quests_all_over.dds",
+      "bytes": 43856,
+      "sha256": "12493c5e0864a644e33c2091674695bc0125d9889297210d0596e6c7dd252c74",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "377997974d4fa0826cf316d96d9929cedbd0360f",
+        "oid": "12493c5e0864a644e33c2091674695bc0125d9889297210d0596e6c7dd252c74"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_quests_all_pressed.dds",
+      "bytes": 43856,
+      "sha256": "12493c5e0864a644e33c2091674695bc0125d9889297210d0596e6c7dd252c74",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "377997974d4fa0826cf316d96d9929cedbd0360f",
+        "oid": "12493c5e0864a644e33c2091674695bc0125d9889297210d0596e6c7dd252c74"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_quests_idle.dds",
+      "bytes": 43856,
+      "sha256": "b4bda8db42651c722691dad4a9a21b99cf2ae3d4afc138e518b7650c19ee2b69",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "ffd258e942947979b64b4e67710a55a56df91456",
+        "oid": "b4bda8db42651c722691dad4a9a21b99cf2ae3d4afc138e518b7650c19ee2b69"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_quests_over.dds",
+      "bytes": 43856,
+      "sha256": "b4bda8db42651c722691dad4a9a21b99cf2ae3d4afc138e518b7650c19ee2b69",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "ffd258e942947979b64b4e67710a55a56df91456",
+        "oid": "b4bda8db42651c722691dad4a9a21b99cf2ae3d4afc138e518b7650c19ee2b69"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_quests_pressed.dds",
+      "bytes": 43856,
+      "sha256": "b4bda8db42651c722691dad4a9a21b99cf2ae3d4afc138e518b7650c19ee2b69",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "ffd258e942947979b64b4e67710a55a56df91456",
+        "oid": "b4bda8db42651c722691dad4a9a21b99cf2ae3d4afc138e518b7650c19ee2b69"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_take_idle.dds",
+      "bytes": 43856,
+      "sha256": "7f11b2874f2e792c13ed8058fde1d2caf74565058184f1d6a4c4d2f99a331899",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "f7da28995df9d9868cde641247f5a8c3f4083c09",
+        "oid": "7f11b2874f2e792c13ed8058fde1d2caf74565058184f1d6a4c4d2f99a331899"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_take_over.dds",
+      "bytes": 43856,
+      "sha256": "7f11b2874f2e792c13ed8058fde1d2caf74565058184f1d6a4c4d2f99a331899",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "f7da28995df9d9868cde641247f5a8c3f4083c09",
+        "oid": "7f11b2874f2e792c13ed8058fde1d2caf74565058184f1d6a4c4d2f99a331899"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_take_pressed.dds",
+      "bytes": 43856,
+      "sha256": "7f11b2874f2e792c13ed8058fde1d2caf74565058184f1d6a4c4d2f99a331899",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "f7da28995df9d9868cde641247f5a8c3f4083c09",
+        "oid": "7f11b2874f2e792c13ed8058fde1d2caf74565058184f1d6a4c4d2f99a331899"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_topics_idle.dds",
+      "bytes": 43856,
+      "sha256": "3c83e16511a006ea5fdd1aa59e65b8765da465e1c230549a2b2464d8910b3367",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "5a05933a9edb978fe4a265081e320e9af0e9a525",
+        "oid": "3c83e16511a006ea5fdd1aa59e65b8765da465e1c230549a2b2464d8910b3367"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_topics_over.dds",
+      "bytes": 43856,
+      "sha256": "3c83e16511a006ea5fdd1aa59e65b8765da465e1c230549a2b2464d8910b3367",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "5a05933a9edb978fe4a265081e320e9af0e9a525",
+        "oid": "3c83e16511a006ea5fdd1aa59e65b8765da465e1c230549a2b2464d8910b3367"
+      }
+    },
+    {
+      "path": "data/textures/tx_menubook_topics_pressed.dds",
+      "bytes": 43856,
+      "sha256": "3c83e16511a006ea5fdd1aa59e65b8765da465e1c230549a2b2464d8910b3367",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "5a05933a9edb978fe4a265081e320e9af0e9a525",
+        "oid": "3c83e16511a006ea5fdd1aa59e65b8765da465e1c230549a2b2464d8910b3367"
+      }
+    },
+    {
+      "path": "data/textures/tx_mooncircle_full_m.dds",
+      "bytes": 1398256,
+      "sha256": "da2a3a0c0334874ebe0a2bb73e56c43cf5b3e73e8de1f985747c8e20cb369432",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "52c25dfb0e6373510dd83840d0f42b08c0097531",
+        "oid": "da2a3a0c0334874ebe0a2bb73e56c43cf5b3e73e8de1f985747c8e20cb369432"
+      }
+    },
+    {
+      "path": "data/textures/tx_mooncircle_full_s.dds",
+      "bytes": 1398256,
+      "sha256": "da2a3a0c0334874ebe0a2bb73e56c43cf5b3e73e8de1f985747c8e20cb369432",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "52c25dfb0e6373510dd83840d0f42b08c0097531",
+        "oid": "da2a3a0c0334874ebe0a2bb73e56c43cf5b3e73e8de1f985747c8e20cb369432"
+      }
+    },
+    {
+      "path": "data/textures/tx_raindrop_01.dds",
+      "bytes": 4224,
+      "sha256": "cc9769b31690a34d2e1436e9448a86d6d2048f936cedd0f4bdfab38a6f4e4dbf",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "5d5c98be3edf2d5b96d6dc75c0f61bd233b0a8df",
+        "oid": "cc9769b31690a34d2e1436e9448a86d6d2048f936cedd0f4bdfab38a6f4e4dbf"
+      }
+    },
+    {
+      "path": "data/textures/tx_rock_01.dds",
+      "bytes": 524416,
+      "sha256": "610b02a9ec9ce099bf1354885509c10b6ba0717dbf065b2e5548a8b6ad247e32",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "44ec08e2f04697257d3c27dc36b34809a741c93f",
+        "oid": "610b02a9ec9ce099bf1354885509c10b6ba0717dbf065b2e5548a8b6ad247e32"
+      }
+    },
+    {
+      "path": "data/textures/tx_secunda_full.dds",
+      "bytes": 524416,
+      "sha256": "a64c35403d1ca0e5b65762b2758047a7310d1946b2c8c22a13955a8325c3a902",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "f305831e7d131856ab62788aaeb1ac42ff4f095b",
+        "oid": "a64c35403d1ca0e5b65762b2758047a7310d1946b2c8c22a13955a8325c3a902"
+      }
+    },
+    {
+      "path": "data/textures/tx_secunda_half_wan.dds",
+      "bytes": 524416,
+      "sha256": "89a694fc9940c44ba2c632fa6e04730a05802bea809d833852339cdab8470a4f",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "e90d5f4e4b24b3b4161b5c76e06d7b3107a68fe6",
+        "oid": "89a694fc9940c44ba2c632fa6e04730a05802bea809d833852339cdab8470a4f"
+      }
+    },
+    {
+      "path": "data/textures/tx_secunda_half_wax.dds",
+      "bytes": 524416,
+      "sha256": "7cec8bf163cfea5f7dacee0f3b3b7a1f36820b05b1e4830812acb96312f0453f",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "fe01997cd22c7723f67949f60165b2b2f86cd723",
+        "oid": "7cec8bf163cfea5f7dacee0f3b3b7a1f36820b05b1e4830812acb96312f0453f"
+      }
+    },
+    {
+      "path": "data/textures/tx_secunda_new.dds",
+      "bytes": 8320,
+      "sha256": "6118666b0e6bd9c954f26c31549c3f33a0bedbc0be5d730e81812348700ea4d3",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "1ebf7e064f854a340cbca5e99985b4ebdfe89a61",
+        "oid": "6118666b0e6bd9c954f26c31549c3f33a0bedbc0be5d730e81812348700ea4d3"
+      }
+    },
+    {
+      "path": "data/textures/tx_secunda_one_wan.dds",
+      "bytes": 524416,
+      "sha256": "7c5bb65307b20e71fce088fdf4e475d1d59b6686c2308441b593c2081313deef",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "44ba8b7954be618f524d0f3a6da1f53ceadb6635",
+        "oid": "7c5bb65307b20e71fce088fdf4e475d1d59b6686c2308441b593c2081313deef"
+      }
+    },
+    {
+      "path": "data/textures/tx_secunda_one_wax.dds",
+      "bytes": 524416,
+      "sha256": "ad6fda13e77eb255c4fa1242827a0496d952badc5e41b71368d81da366b2e496",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "dff071f6a30c59f74363771b8030aa289a57ab77",
+        "oid": "ad6fda13e77eb255c4fa1242827a0496d952badc5e41b71368d81da366b2e496"
+      }
+    },
+    {
+      "path": "data/textures/tx_secunda_three_wan.dds",
+      "bytes": 524416,
+      "sha256": "daa663ac25034473af3460627c2165684259f7291824782eca36fddb41728942",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "5825510cdb7d15df4eca4dc21022473e0346a385",
+        "oid": "daa663ac25034473af3460627c2165684259f7291824782eca36fddb41728942"
+      }
+    },
+    {
+      "path": "data/textures/tx_secunda_three_wax.dds",
+      "bytes": 524416,
+      "sha256": "c0924e003fa50a42a6f68f0265ffb65b5b5f87a20450b94dd3408d3a2271f939",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "7c6834f3152daeeb32729b90eac612bacdb0f846",
+        "oid": "c0924e003fa50a42a6f68f0265ffb65b5b5f87a20450b94dd3408d3a2271f939"
+      }
+    },
+    {
+      "path": "data/textures/tx_sky_clear.dds",
+      "bytes": 4194432,
+      "sha256": "5a3ee5e8eead43ceb3af2a9776c97061353bc37d721156a968ac8dc63a827a30",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "740b605312d247079b56e4e9d2435ba3719da6e7",
+        "oid": "5a3ee5e8eead43ceb3af2a9776c97061353bc37d721156a968ac8dc63a827a30"
+      }
+    },
+    {
+      "path": "data/textures/tx_sky_clear.tga",
+      "bytes": 1528081,
+      "sha256": "02874fbb00de50b23837e1201cb656060e8a9fb0f0842988cefbf1adc03cfc66",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b43ec4f247fad20e9763e72a55c8474f38a2d566",
+        "oid": "02874fbb00de50b23837e1201cb656060e8a9fb0f0842988cefbf1adc03cfc66"
+      }
+    },
+    {
+      "path": "data/textures/tx_sky_cloudy.dds",
+      "bytes": 4194432,
+      "sha256": "192139eb286a6a238486098621dc47944501cb27797692310c35649d5fe6dca1",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "41829080c61f96022a101c34d34226f8b91f601f",
+        "oid": "192139eb286a6a238486098621dc47944501cb27797692310c35649d5fe6dca1"
+      }
+    },
+    {
+      "path": "data/textures/tx_sky_cloudy.tga",
+      "bytes": 3155563,
+      "sha256": "db6e35ef9c6caff08d96aa9a381e76d3020b2d98030210975b1ebf51930ff762",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "e8e5572efacb36b36a6b540a08d74980ddb8c44e",
+        "oid": "db6e35ef9c6caff08d96aa9a381e76d3020b2d98030210975b1ebf51930ff762"
+      }
+    },
+    {
+      "path": "data/textures/tx_sky_foggy.dds",
+      "bytes": 4194432,
+      "sha256": "6c3c750593cc96ec22b51fc38c5e72d2376dc9f48437fc179e77777617c70ad4",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "8ce52ffc6baf9f99d57d48a08219d049f74460b9",
+        "oid": "6c3c750593cc96ec22b51fc38c5e72d2376dc9f48437fc179e77777617c70ad4"
+      }
+    },
+    {
+      "path": "data/textures/tx_sky_foggy.tga",
+      "bytes": 2053237,
+      "sha256": "e12b95bedaebf0284ebde1a1415d141ab48a948bf03db3cacce25cb7a2ed920d",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "cd2e3fe6dc968fad8302b660456d6a8234aa0fe9",
+        "oid": "e12b95bedaebf0284ebde1a1415d141ab48a948bf03db3cacce25cb7a2ed920d"
+      }
+    },
+    {
+      "path": "data/textures/tx_sky_overcast.dds",
+      "bytes": 4194432,
+      "sha256": "418095369f480ddd0465260d508da174bc31a8af78496ded886c65e6317a6633",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "3e14c00bc900c678ca170d9a7da28904e60c6baf",
+        "oid": "418095369f480ddd0465260d508da174bc31a8af78496ded886c65e6317a6633"
+      }
+    },
+    {
+      "path": "data/textures/tx_sky_overcast.tga",
+      "bytes": 1634440,
+      "sha256": "78e60b82b87efff2cbecf6ad67e32bf5622d57f96a34959556c33d3b25f26875",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "0f79f8a4e6223937090fc832dd98c14d5a53d6a0",
+        "oid": "78e60b82b87efff2cbecf6ad67e32bf5622d57f96a34959556c33d3b25f26875"
+      }
+    },
+    {
+      "path": "data/textures/tx_sky_rainy.dds",
+      "bytes": 4194432,
+      "sha256": "49bb228155cd5e0f91694d11eea6b72a4da0bcfd4de0d1aab7cb9687b9734eb2",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "bc4fe265338835e361202fd968c89b8bce53df0a",
+        "oid": "49bb228155cd5e0f91694d11eea6b72a4da0bcfd4de0d1aab7cb9687b9734eb2"
+      }
+    },
+    {
+      "path": "data/textures/tx_sky_rainy.tga",
+      "bytes": 2438313,
+      "sha256": "66959357849992baad6614e81fa5c72dedacf9e05a3b9100ecdf803c512fd0c3",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "19d83cf47063a3adaf88043d84c42bb1d95d7064",
+        "oid": "66959357849992baad6614e81fa5c72dedacf9e05a3b9100ecdf803c512fd0c3"
+      }
+    },
+    {
+      "path": "data/textures/tx_sky_thunder.dds",
+      "bytes": 4194432,
+      "sha256": "04c1dc85fe38a48ed1e77751388b092209fbbdf0e2251062354372b410d49cf0",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "62323d5841ed64d91bd53b210396b54e46b84dd6",
+        "oid": "04c1dc85fe38a48ed1e77751388b092209fbbdf0e2251062354372b410d49cf0"
+      }
+    },
+    {
+      "path": "data/textures/tx_sky_thunder.tga",
+      "bytes": 2847946,
+      "sha256": "ced934ba8dd9d6efc0328e9afc82fe32f2067df1b959431c6fb5871f7cefa73a",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "4ba87d43bda1aaad2101aaab1cdfc6ab63b22d0b",
+        "oid": "ced934ba8dd9d6efc0328e9afc82fe32f2067df1b959431c6fb5871f7cefa73a"
+      }
+    },
+    {
+      "path": "data/textures/tx_stars.dds",
+      "bytes": 1048704,
+      "sha256": "293f11597a706d69994b5cf13d43c1031b8356e41e38ca6c728fc926647774e7",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "fee4cff0d3ceb5b4d19f3c3b4f89bbb7e66414a2",
+        "oid": "293f11597a706d69994b5cf13d43c1031b8356e41e38ca6c728fc926647774e7"
+      }
+    },
+    {
+      "path": "data/textures/tx_sun_05.dds",
+      "bytes": 349680,
+      "sha256": "1820afff9cea78991f3234d4678abc4d9e4684c97b7ff12397ff8861904cc0f6",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b695c89998dc21eeeda9acda214925e8274083e0",
+        "oid": "1820afff9cea78991f3234d4678abc4d9e4684c97b7ff12397ff8861904cc0f6"
+      }
+    },
+    {
+      "path": "data/textures/tx_sun_flash_grey_05.dds",
+      "bytes": 1048704,
+      "sha256": "ea9fd6c0b8954ae8e653c02b8f502c3528641435a8a51ba0bea1938681382edf",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "01abee5dd42b91b307ef8b750fd7a65dc302029d",
+        "oid": "ea9fd6c0b8954ae8e653c02b8f502c3528641435a8a51ba0bea1938681382edf"
+      }
+    },
+    {
+      "path": "data/textures/water/ripple00.dds",
+      "bytes": 22000,
+      "sha256": "65541510cea72d9b90a0eb5195cb6989f92f19f9c90b986fd19028bf4bf0b459",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "fb0e3fea12d1dc2c676f2cbd02367b92fbdd73d3",
+        "oid": "65541510cea72d9b90a0eb5195cb6989f92f19f9c90b986fd19028bf4bf0b459"
+      }
+    },
+    {
+      "path": "data/textures/water/ripple01.dds",
+      "bytes": 22000,
+      "sha256": "af3d6c4662c53dc973a1a976f1f10bb3e3175cdd15b9a2f066f174a222c6417f",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "4ab997272e804f4831243aecdf001e4c0bf09646",
+        "oid": "af3d6c4662c53dc973a1a976f1f10bb3e3175cdd15b9a2f066f174a222c6417f"
+      }
+    },
+    {
+      "path": "data/textures/water/ripple02.dds",
+      "bytes": 22000,
+      "sha256": "936229e78166b74678e9cb23aff907640d72e8f85ef803178b384489a42de5bd",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "3fd2927518ee196e56d6e04e8563e14793553626",
+        "oid": "936229e78166b74678e9cb23aff907640d72e8f85ef803178b384489a42de5bd"
+      }
+    },
+    {
+      "path": "data/textures/water/ripple03.dds",
+      "bytes": 22000,
+      "sha256": "05d973db1b397b9ef6e45c094bd0af2daa9d1f623406321879a4931dce54b145",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "6fa67dcdca91f4805aea3b9d61f3c6003128a7f0",
+        "oid": "05d973db1b397b9ef6e45c094bd0af2daa9d1f623406321879a4931dce54b145"
+      }
+    },
+    {
+      "path": "data/textures/water/water00.dds",
+      "bytes": 87536,
+      "sha256": "00ed2837457e6ba20c1a4d4f99bf18d29785e1f6da71a6c72f38b742d1b419cd",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "4215d11bcf6addbcd50621f30127e62add093887",
+        "oid": "00ed2837457e6ba20c1a4d4f99bf18d29785e1f6da71a6c72f38b742d1b419cd"
+      }
+    },
+    {
+      "path": "data/textures/water/water01.dds",
+      "bytes": 87536,
+      "sha256": "7012bc6a59523c6df680194f2aad918d858c7dac642cdbfd13735b7026776d46",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "16e44edbb6f54f3b2e7f0459baf4bd9b405fde73",
+        "oid": "7012bc6a59523c6df680194f2aad918d858c7dac642cdbfd13735b7026776d46"
+      }
+    },
+    {
+      "path": "data/textures/water/water02.dds",
+      "bytes": 87536,
+      "sha256": "81698822a3e769eb4db683da6db6439301f7513b8617f7e8d9d6ea459f051a4c",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "913b21ba23aa7355054b03196d8348ae41dcf964",
+        "oid": "81698822a3e769eb4db683da6db6439301f7513b8617f7e8d9d6ea459f051a4c"
+      }
+    },
+    {
+      "path": "data/textures/water/water03.dds",
+      "bytes": 87536,
+      "sha256": "320ea72b4666f4563fb8414bd7252d03151dcc012fa2d9e312df808f5e19bc56",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b45bd3247ce3dc6684a61648840d66f3d2ff6c6b",
+        "oid": "320ea72b4666f4563fb8414bd7252d03151dcc012fa2d9e312df808f5e19bc56"
+      }
+    },
+    {
+      "path": "data/textures/water/water04.dds",
+      "bytes": 87536,
+      "sha256": "73fb25781fdbc0c7f4158614fee6adc173fb3048148121796234fea285f9129e",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "bca7853187fb16c3f99f2d4d50917d30e63b4711",
+        "oid": "73fb25781fdbc0c7f4158614fee6adc173fb3048148121796234fea285f9129e"
+      }
+    },
+    {
+      "path": "data/textures/water/water05.dds",
+      "bytes": 87536,
+      "sha256": "9c32321383bf515941698f3e9b6e56b3aeae12cf3c78bee6cb13b101b3d13bae",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "c7e7f0e8c9547d56d76c59d82cdd1d700c4399fe",
+        "oid": "9c32321383bf515941698f3e9b6e56b3aeae12cf3c78bee6cb13b101b3d13bae"
+      }
+    },
+    {
+      "path": "data/textures/water/water06.dds",
+      "bytes": 87536,
+      "sha256": "db0113406fcc58279dfda9eb3853791fcb4d8bd4bb254914299a28b6d6b03a7a",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "4bd9f54d70764313de2976a8318274e602454df1",
+        "oid": "db0113406fcc58279dfda9eb3853791fcb4d8bd4bb254914299a28b6d6b03a7a"
+      }
+    },
+    {
+      "path": "data/textures/water/water07.dds",
+      "bytes": 87536,
+      "sha256": "10f0b41cf72e55e0478a0323b3a486276f7884af84d0eb4a17286e6bd57d9071",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "dcd9f6e8d17844c7a03a864c36adc9f8eba92ac1",
+        "oid": "10f0b41cf72e55e0478a0323b3a486276f7884af84d0eb4a17286e6bd57d9071"
+      }
+    },
+    {
+      "path": "data/textures/water/water08.dds",
+      "bytes": 87536,
+      "sha256": "81b0264f0c18eb88f6ca30ba94de5a559a61a987a4a357d01392eade9bfee91f",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "6fd9bd78bca484e4c17a1f83192cc6be2b0a43e8",
+        "oid": "81b0264f0c18eb88f6ca30ba94de5a559a61a987a4a357d01392eade9bfee91f"
+      }
+    },
+    {
+      "path": "data/textures/water/water09.dds",
+      "bytes": 87536,
+      "sha256": "90d25022513feab265d12fdab54688b1f03f06c31cbc292464772b5dac806d7a",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "a0248b70841689c586de56cdcf2797d94cb3d572",
+        "oid": "90d25022513feab265d12fdab54688b1f03f06c31cbc292464772b5dac806d7a"
+      }
+    },
+    {
+      "path": "data/textures/water/water10.dds",
+      "bytes": 87536,
+      "sha256": "8941e6929b928135f2544a4b74df06974a308c820a51589678ae9a82bc390a1a",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "f7c2012788047253d87747aaa4f2ac395deb44d3",
+        "oid": "8941e6929b928135f2544a4b74df06974a308c820a51589678ae9a82bc390a1a"
+      }
+    },
+    {
+      "path": "data/textures/water/water11.dds",
+      "bytes": 87536,
+      "sha256": "61ea834f577df84d355170c233885bd084ec29f01f055a704d31c0e6015ec3a9",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "886b5f5d862901f6146fc142259c0dbe3e0b1675",
+        "oid": "61ea834f577df84d355170c233885bd084ec29f01f055a704d31c0e6015ec3a9"
+      }
+    },
+    {
+      "path": "data/textures/water/water12.dds",
+      "bytes": 87536,
+      "sha256": "fa3abd54c15f7e584a44fd702211ededfe3c9a1ec2fdd333349225724e151694",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "e7721709b61591bbd7c6cba35bc4ab3c91e323e5",
+        "oid": "fa3abd54c15f7e584a44fd702211ededfe3c9a1ec2fdd333349225724e151694"
+      }
+    },
+    {
+      "path": "data/textures/water/water13.dds",
+      "bytes": 87536,
+      "sha256": "434cbf2f565fa30c25638b0e5d2a04dbfec5544be29dc7abf62df7f1740d7226",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "9ecc5eb58fbf31338af1224de91d4be1b6231c81",
+        "oid": "434cbf2f565fa30c25638b0e5d2a04dbfec5544be29dc7abf62df7f1740d7226"
+      }
+    },
+    {
+      "path": "data/textures/water/water14.dds",
+      "bytes": 87536,
+      "sha256": "3508c3df7032d46640a40921ca435b154bc9cddea03f3f0ac9870ed43da94e71",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "bd2f22e3a204dcb8e5cc69a5d0195e2f17f75c2a",
+        "oid": "3508c3df7032d46640a40921ca435b154bc9cddea03f3f0ac9870ed43da94e71"
+      }
+    },
+    {
+      "path": "data/textures/water/water15.dds",
+      "bytes": 87536,
+      "sha256": "cfacf8c05cb6318746e0fcc7482c82b48716682c4a903b7601770c09c949ce59",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b66c9cb7055d9733a31c4229aa482498ec771137",
+        "oid": "cfacf8c05cb6318746e0fcc7482c82b48716682c4a903b7601770c09c949ce59"
+      }
+    },
+    {
+      "path": "data/textures/water/water16.dds",
+      "bytes": 87536,
+      "sha256": "52a58fdffb2eebec20223620bba9c0997da5a6c8edcba83280df934ea8e868bb",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "5621cee9affd629e9b2a30bdc952e14fa986a1f3",
+        "oid": "52a58fdffb2eebec20223620bba9c0997da5a6c8edcba83280df934ea8e868bb"
+      }
+    },
+    {
+      "path": "data/textures/water/water17.dds",
+      "bytes": 87536,
+      "sha256": "1056e77b6598d631b1b64a9637e9f0b62c810f6da48a94795568c5565f9b6066",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b1a3984fc26b5d2f69dc57501041a196a15934b6",
+        "oid": "1056e77b6598d631b1b64a9637e9f0b62c810f6da48a94795568c5565f9b6066"
+      }
+    },
+    {
+      "path": "data/textures/water/water18.dds",
+      "bytes": 87536,
+      "sha256": "425ac2e7b12b1e1f1f757a9b6c4a8b434710ee25b04832e46f82938b32e6d421",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b81a05a98135e6120876b18a7c273a42c5326f85",
+        "oid": "425ac2e7b12b1e1f1f757a9b6c4a8b434710ee25b04832e46f82938b32e6d421"
+      }
+    },
+    {
+      "path": "data/textures/water/water19.dds",
+      "bytes": 87536,
+      "sha256": "7a0aca5e5ca80ebda44e47114c50e4998b827dc0cde307c625cd0d78654d1726",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "5be76c734890929a311fdd9789628c7447721951",
+        "oid": "7a0aca5e5ca80ebda44e47114c50e4998b827dc0cde307c625cd0d78654d1726"
+      }
+    },
+    {
+      "path": "data/textures/water/water20.dds",
+      "bytes": 87536,
+      "sha256": "7e3154cca257c6aa992c8344a48ef18dcbbb99512c1ebe198d88b753bb487ab3",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "0bcd73f8ccec17a09f7fe8e94992e2d9ca1d774a",
+        "oid": "7e3154cca257c6aa992c8344a48ef18dcbbb99512c1ebe198d88b753bb487ab3"
+      }
+    },
+    {
+      "path": "data/textures/water/water21.dds",
+      "bytes": 87536,
+      "sha256": "9bd7c089ac8a62c7e0698d61b8f73f6f6f3246fc30399b10d34edb41d5d36b63",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "97f7b87a0cb0cc07aa948968e82fb32123950ea9",
+        "oid": "9bd7c089ac8a62c7e0698d61b8f73f6f6f3246fc30399b10d34edb41d5d36b63"
+      }
+    },
+    {
+      "path": "data/textures/water/water22.dds",
+      "bytes": 87536,
+      "sha256": "a38b4d0a7434fcd7a8811acaf547c03f3d8c43b461b7112495046d8973fb5982",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "7e9a632440269913871697f583da84a94d61c388",
+        "oid": "a38b4d0a7434fcd7a8811acaf547c03f3d8c43b461b7112495046d8973fb5982"
+      }
+    },
+    {
+      "path": "data/textures/water/water23.dds",
+      "bytes": 87536,
+      "sha256": "54d0f7d78fb8434418bd14374d76de602fc3ea2e2ddb70cca89556a1f319eabb",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "fe88d51c34e26820542ae2ec8e30150c2a464505",
+        "oid": "54d0f7d78fb8434418bd14374d76de602fc3ea2e2ddb70cca89556a1f319eabb"
+      }
+    },
+    {
+      "path": "data/textures/water/water24.dds",
+      "bytes": 87536,
+      "sha256": "96f25bb8b8ed5ea3947ba08115cdabf4022a2ac351bf8dc5481d7d51ad50f349",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "67ae1a4ad2460d4b3292c19acfc107578097fa6f",
+        "oid": "96f25bb8b8ed5ea3947ba08115cdabf4022a2ac351bf8dc5481d7d51ad50f349"
+      }
+    },
+    {
+      "path": "data/textures/water/water25.dds",
+      "bytes": 87536,
+      "sha256": "fba0b7427b7b86e190fae4f5196cb25be3d123271b8d07860cf3d530de0b70b9",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "8f0300d9193f3cbdd305aa6a6a9d8c721a1a91fb",
+        "oid": "fba0b7427b7b86e190fae4f5196cb25be3d123271b8d07860cf3d530de0b70b9"
+      }
+    },
+    {
+      "path": "data/textures/water/water26.dds",
+      "bytes": 87536,
+      "sha256": "094c1be2bcc3e3a289d013df2750bced88cf4a4b6ac0185a27d2220320151574",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "4d84a41271b012fed41fd1d4b98daaa19eab7e7e",
+        "oid": "094c1be2bcc3e3a289d013df2750bced88cf4a4b6ac0185a27d2220320151574"
+      }
+    },
+    {
+      "path": "data/textures/water/water27.dds",
+      "bytes": 87536,
+      "sha256": "3fa936f0fe57ddc6bdfa440cac5f76eca1f85cddff12586bfddfdaaecfeea352",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "7d843ecd4a5b572ae0db1533be69d05098f7667a",
+        "oid": "3fa936f0fe57ddc6bdfa440cac5f76eca1f85cddff12586bfddfdaaecfeea352"
+      }
+    },
+    {
+      "path": "data/textures/water/water28.dds",
+      "bytes": 87536,
+      "sha256": "5b188888593561f9bfd721a45a41d7f4eaf27dbd2805159e2eda7ec01a874de0",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "70d5903e2841f1b347c9cdd27d96231d08c76550",
+        "oid": "5b188888593561f9bfd721a45a41d7f4eaf27dbd2805159e2eda7ec01a874de0"
+      }
+    },
+    {
+      "path": "data/textures/water/water29.dds",
+      "bytes": 87536,
+      "sha256": "53e87da43f1cbf57f1bebe2e873c40c7cc6948800bf86c90969c95831182e17a",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "b95f13d3302e2f1626d4d75837a11c02e97c6f68",
+        "oid": "53e87da43f1cbf57f1bebe2e873c40c7cc6948800bf86c90969c95831182e17a"
+      }
+    },
+    {
+      "path": "data/textures/water/water30.dds",
+      "bytes": 87536,
+      "sha256": "168c9dd58fba0d5eb71db22353d5fa274e0b8a00621feddfe45340ab438a1e02",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "dcbe6de510da83d022a5deb69a1e6ce8cc7c7609",
+        "oid": "168c9dd58fba0d5eb71db22353d5fa274e0b8a00621feddfe45340ab438a1e02"
+      }
+    },
+    {
+      "path": "data/textures/water/water31.dds",
+      "bytes": 87536,
+      "sha256": "9a892c2a4e2c831299e62e28adac0996edc4ae221dcd67a6cc63f1bfbed767cf",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "cd1adb80a1b8fe27aeb6b9dc50bd9d06fdda559b",
+        "oid": "9a892c2a4e2c831299e62e28adac0996edc4ae221dcd67a6cc63f1bfbed767cf"
+      }
+    },
+    {
+      "path": "data/textures/werewolfOverlay.dds",
+      "bytes": 262272,
+      "sha256": "a3ce18760c81f9637cb7462156aae8c94cf065beb09d08d626cdcd824c09be33",
+      "source": {
+        "kind": "git-lfs",
+        "pointer_blob": "e2ba79fd8b1c0b7f706ea624489e05beba4fda29",
+        "oid": "a3ce18760c81f9637cb7462156aae8c94cf065beb09d08d626cdcd824c09be33"
+      }
+    },
+    {
+      "path": "settings.cfg",
+      "bytes": 2012,
+      "sha256": "15e7ad43f165667b92350a3338a7bfee4ad3b186cf6808d9574646b9f9e0e889",
+      "source": {
+        "kind": "git-blob",
+        "oid": "400cdb5d6d8d7c948c7713d7a12347d858bd20ad"
+      }
+    }
+  ]
+}

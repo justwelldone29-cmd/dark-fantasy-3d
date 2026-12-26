@@ -1,0 +1,12 @@
+{
+  "variant": "0.52.0-1-stock1",
+  "applicationId": "com.ast.openmw.stock",
+  "openmw_android_commit": "138d8ac496a8c65aba542db92685ce782a64352f",
+  "openmw_commit": "6624b6b9355a58d3f6f79a629c9694d904dc1b3c",
+  "neutral_asset": "assets/android_stock/android_stock_neutral.omwfx",
+  "neutral_sha256": "582212b7f6970c8aa764f044d6faaf7e7dfdc2109867c78bfc6c98a7d74a83a6",
+  "neutral_license": "GPL-3.0-or-later",
+  "origin": "New independent passthrough written using the pinned OpenMW OMWFX API; not derived from combined Android optics resource or other third-party effect code",
+  "must_not_package": "android_optics_051.omwfx",
+  "engine_assets": ["adjustments.omwfx", "bloomlinear.omwfx", "debug.omwfx", "internal_distortion.omwfx"]
+}

@@ -1,0 +1,9 @@
+{'file': 'cottage_01.dae', 'triangles': 5204, 'local_mesh_dimensions': [452.0, 375.5, 380.5], 'vfs_image_paths_resolved_on_disk': ['textures/fantasy/plaster.jpg', 'textures/fantasy/roof.jpg', 'textures/fantasy/stone.jpg', 'textures/fantasy/timber.jpg', 'textures/fantasy/wood.jpg'], 'host_assimp_import': 'pass'}
+{'file': 'fern_01.dae', 'triangles': 784, 'local_mesh_dimensions': [49.48759841918945, 55.0, 25.715099334716797], 'vfs_image_paths_resolved_on_disk': ['textures/fantasy/fern.png'], 'host_assimp_import': 'pass'}
+{'file': 'moss_rock_01.dae', 'triangles': 1840, 'local_mesh_dimensions': [96.0, 77.86859893798828, 41.40439987182617], 'vfs_image_paths_resolved_on_disk': ['textures/fantasy/moss_rock.jpg'], 'host_assimp_import': 'pass'}
+{'file': 'moss_rock_02.dae', 'triangles': 1736, 'local_mesh_dimensions': [108.0, 67.408203125, 40.309200286865234], 'vfs_image_paths_resolved_on_disk': ['textures/fantasy/moss_rock.jpg'], 'host_assimp_import': 'pass'}
+{'file': 'pine_01.dae', 'triangles': 3480, 'local_mesh_dimensions': [278.58599853515625, 269.13499450683594, 520.4012007713318], 'vfs_image_paths_resolved_on_disk': ['textures/fantasy/bark.jpg', 'textures/fantasy/needles.jpg'], 'host_assimp_import': 'pass'}
+{'file': 'ruin_wall_01.dae', 'triangles': 540, 'local_mesh_dimensions': [270.0, 56.0, 158.9969940185547], 'vfs_image_paths_resolved_on_disk': ['textures/fantasy/stone.jpg'], 'host_assimp_import': 'pass'}
+grass DXT1, 1024x1024, 11 mips, decoded
+path DXT1, 1024x1024, 11 mips, decoded
+paving DXT1, 1024x1024, 11 mips, decoded

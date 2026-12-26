@@ -1,0 +1,149 @@
+{
+  "scope": "real pinned source fragments and reviewed transformation, temporary fixture, no native or Android assembly; not the actual stock stage.",
+  "apply_log": "APPLIED stock1: 10 files; SHA256=582212b7f6970c8aa764f044d6faaf7e7dfdc2109867c78bfc6c98a7d74a83a6\n",
+  "pass": true,
+  "positive": {
+    "recorded_sources": {
+      "assets/android_stock/android_stock_neutral.omwfx": {
+        "source": "render/stock_variant/android_stock_neutral.omwfx",
+        "commit": "9339fc7c4461a07e5de6d1ed457bde0d65b9136b",
+        "sha256": "582212b7f6970c8aa764f044d6faaf7e7dfdc2109867c78bfc6c98a7d74a83a6",
+        "matches_independent_pin": true
+      },
+      "assets/libopenmw/resources/vfs/shaders/adjustments.omwfx": {
+        "source": "files/data/shaders/adjustments.omwfx",
+        "commit": "6624b6b9355a58d3f6f79a629c9694d904dc1b3c",
+        "sha256": "5e65150806d217423d70fc640b21387445fdf3804fd3f4f07a73651a334ec5c2",
+        "matches_independent_pin": true
+      },
+      "assets/libopenmw/resources/vfs/shaders/bloomlinear.omwfx": {
+        "source": "files/data/shaders/bloomlinear.omwfx",
+        "commit": "6624b6b9355a58d3f6f79a629c9694d904dc1b3c",
+        "sha256": "31ca5ae4331a2af7873d15d51627d8cfcfd16b709fb6bbabf19e08315bd2fec1",
+        "matches_independent_pin": true
+      },
+      "assets/libopenmw/resources/vfs/shaders/debug.omwfx": {
+        "source": "files/data/shaders/debug.omwfx",
+        "commit": "6624b6b9355a58d3f6f79a629c9694d904dc1b3c",
+        "sha256": "2fae544ee4b68f664ef752be4a6b07df93efa08d4d01743ef84fc379fc7f4e60",
+        "matches_independent_pin": true
+      },
+      "assets/libopenmw/resources/vfs/shaders/internal_distortion.omwfx": {
+        "source": "files/data/shaders/internal_distortion.omwfx",
+        "commit": "6624b6b9355a58d3f6f79a629c9694d904dc1b3c",
+        "sha256": "b5c552e4d5818db382257a3dc118bfca6d6cf27b397811ea79ba2b9d6f162729",
+        "matches_independent_pin": true
+      }
+    },
+    "variant_manifest": {
+      "variant": "0.52.0-1-stock1",
+      "applicationId": "com.ast.openmw.stock",
+      "openmw_android_commit": "138d8ac496a8c65aba542db92685ce782a64352f",
+      "openmw_commit": "6624b6b9355a58d3f6f79a629c9694d904dc1b3c",
+      "neutral_asset": "assets/android_stock/android_stock_neutral.omwfx",
+      "neutral_sha256": "582212b7f6970c8aa764f044d6faaf7e7dfdc2109867c78bfc6c98a7d74a83a6",
+      "neutral_license": "GPL-3.0-or-later",
+      "origin": "New independent passthrough written using the pinned OpenMW OMWFX API; not derived from combined Android optics resource or other third-party effect code",
+      "must_not_package": "android_optics_051.omwfx",
+      "engine_assets": [
+        "adjustments.omwfx",
+        "bloomlinear.omwfx",
+        "debug.omwfx",
+        "internal_distortion.omwfx"
+      ]
+    },
+    "stage": {
+      "consistency_checks": {
+        "gradle-identity": true,
+        "gradle-shader-checks": true,
+        "kotlin-shader-checks": true,
+        "no-upstream-update-call-in-activity": true,
+        "retired-resource-not-opened": true,
+        "distinct-ui": true,
+        "pinned-neutral-bytes": true,
+        "no-unexpected-staged-omwfx": true,
+        "no-old-preset-assets": true
+      },
+      "omwfx_present": [
+        "android_stock/android_stock_neutral.omwfx"
+      ],
+      "all_generated_omwfx_present": false
+    },
+    "failures": [],
+    "scope": "Pinned git object bytes; optional source markers. Does not verify provenance of arbitrary APK machine code.",
+    "pass": true
+  },
+  "negative": {
+    "recorded_sources": {
+      "assets/android_stock/android_stock_neutral.omwfx": {
+        "source": "render/stock_variant/android_stock_neutral.omwfx",
+        "commit": "9339fc7c4461a07e5de6d1ed457bde0d65b9136b",
+        "sha256": "582212b7f6970c8aa764f044d6faaf7e7dfdc2109867c78bfc6c98a7d74a83a6",
+        "matches_independent_pin": true
+      },
+      "assets/libopenmw/resources/vfs/shaders/adjustments.omwfx": {
+        "source": "files/data/shaders/adjustments.omwfx",
+        "commit": "6624b6b9355a58d3f6f79a629c9694d904dc1b3c",
+        "sha256": "5e65150806d217423d70fc640b21387445fdf3804fd3f4f07a73651a334ec5c2",
+        "matches_independent_pin": true
+      },
+      "assets/libopenmw/resources/vfs/shaders/bloomlinear.omwfx": {
+        "source": "files/data/shaders/bloomlinear.omwfx",
+        "commit": "6624b6b9355a58d3f6f79a629c9694d904dc1b3c",
+        "sha256": "31ca5ae4331a2af7873d15d51627d8cfcfd16b709fb6bbabf19e08315bd2fec1",
+        "matches_independent_pin": true
+      },
+      "assets/libopenmw/resources/vfs/shaders/debug.omwfx": {
+        "source": "files/data/shaders/debug.omwfx",
+        "commit": "6624b6b9355a58d3f6f79a629c9694d904dc1b3c",
+        "sha256": "2fae544ee4b68f664ef752be4a6b07df93efa08d4d01743ef84fc379fc7f4e60",
+        "matches_independent_pin": true
+      },
+      "assets/libopenmw/resources/vfs/shaders/internal_distortion.omwfx": {
+        "source": "files/data/shaders/internal_distortion.omwfx",
+        "commit": "6624b6b9355a58d3f6f79a629c9694d904dc1b3c",
+        "sha256": "b5c552e4d5818db382257a3dc118bfca6d6cf27b397811ea79ba2b9d6f162729",
+        "matches_independent_pin": true
+      }
+    },
+    "variant_manifest": {
+      "variant": "0.52.0-1-stock1",
+      "applicationId": "com.ast.openmw.stock",
+      "openmw_android_commit": "138d8ac496a8c65aba542db92685ce782a64352f",
+      "openmw_commit": "6624b6b9355a58d3f6f79a629c9694d904dc1b3c",
+      "neutral_asset": "assets/android_stock/android_stock_neutral.omwfx",
+      "neutral_sha256": "582212b7f6970c8aa764f044d6faaf7e7dfdc2109867c78bfc6c98a7d74a83a6",
+      "neutral_license": "GPL-3.0-or-later",
+      "origin": "New independent passthrough written using the pinned OpenMW OMWFX API; not derived from combined Android optics resource or other third-party effect code",
+      "must_not_package": "android_optics_051.omwfx",
+      "engine_assets": [
+        "adjustments.omwfx",
+        "bloomlinear.omwfx",
+        "debug.omwfx",
+        "internal_distortion.omwfx"
+      ]
+    },
+    "stage": {
+      "consistency_checks": {
+        "gradle-identity": true,
+        "gradle-shader-checks": true,
+        "kotlin-shader-checks": false,
+        "no-upstream-update-call-in-activity": true,
+        "retired-resource-not-opened": true,
+        "distinct-ui": true,
+        "pinned-neutral-bytes": true,
+        "no-unexpected-staged-omwfx": true,
+        "no-old-preset-assets": true
+      },
+      "omwfx_present": [
+        "android_stock/android_stock_neutral.omwfx"
+      ],
+      "all_generated_omwfx_present": false
+    },
+    "failures": [
+      "kotlin-shader-checks"
+    ],
+    "scope": "Pinned git object bytes; optional source markers. Does not verify provenance of arbitrary APK machine code.",
+    "pass": false
+  }
+}

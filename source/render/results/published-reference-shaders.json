@@ -1,0 +1,9 @@
+{
+  "libopenmw_sha256": "9d42cc1a30390591d31129fd99f4ad74766aa60c7e41c8d9f9c80a17d3098b73",
+  "checks": {
+    "sDepthPackVertex": true,
+    "sDepthPackFragment": true,
+    "decode_equation_in_packaged_asset": true
+  },
+  "scope": "static shader presence; not an installation or visible frame"
+}

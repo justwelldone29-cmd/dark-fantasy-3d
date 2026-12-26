@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "expected_patched_files": 3789,
+  "expected_patched_fingerprint": "7ba8ecfa753e0f3799080f015af3544b4afd935a3fbf04bdcb3370c49431e2ac",
+  "engine": {
+    "upstream": "https://gitlab.com/OpenMW/openmw",
+    "mirror": "https://github.com/OpenMW/openmw.git",
+    "tag": "openmw-0.52.0",
+    "commit": "6624b6b9355a58d3f6f79a629c9694d904dc1b3c",
+    "git_tree": "4d1a7ad6275e7f2794a7cb624b5e0b1aaa202558",
+    "archive_root": "openmw-0.52.0",
+    "tracked_files": 3783,
+    "license_file": "LICENSE",
+    "license_sha256": "a187395428b34e87a0279ba67f1dba3c929eec303bea0d2200a2effd55787829",
+    "license": "GPLv3 as declared by upstream; preserve third-party notices and font licenses."
+  },
+  "android_port": {
+    "upstream": "https://github.com/Andiweli/OpenMW-Android.git",
+    "tag": "0.52.0-1",
+    "commit": "138d8ac496a8c65aba542db92685ce782a64352f",
+    "git_tree": "125a3a43c6a34b1a51c6b8972244e104415b4858",
+    "archive_root": "openmw-android-0.52.0-1",
+    "tracked_files": 739,
+    "license_file": "LICENSE",
+    "license_sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+    "license": "Top-level GPLv3 text; not a blanket license for every dependency or resource."
+  }
+}

@@ -1,0 +1,17 @@
+ORIGINAL FANTASY DEMO / ASSET NOTICE
+All named art files covered by CC0 1.0, using original project geometry or documented Poly Haven CC0 materials. No Bethesda assets included.
+CC0: https://creativecommons.org/publicdomain/zero/1.0/
+Poly Haven: https://polyhaven.com/en/license
+
+CREDITS
+- aerial_grass_rock: Rob Tuytel. https://polyhaven.com/a/aerial_grass_rock
+- fern_02: Rob Tuytel, Rico Cilliers. https://polyhaven.com/a/fern_02
+- forrest_ground_01: Rob Tuytel. https://polyhaven.com/a/forrest_ground_01
+- grassy_cobblestone: Dario Barresi, Charlotte Baglioni. https://polyhaven.com/a/grassy_cobblestone
+- mossy_stone_wall: Amal Kumar. https://polyhaven.com/a/mossy_stone_wall
+- pine_bark: Dimitrios Savva. https://polyhaven.com/a/pine_bark
+- rock_moss_set_02: Kless Gyzen. https://polyhaven.com/a/rock_moss_set_02
+- wooden_rough_planks: Rob Tuytel. https://polyhaven.com/a/wooden_rough_planks
+- Original Fantasy Demo contributors: cottage, ruin wall, pine, foliage, stucco textures, conversions, placement integration. New art contributions dedicated CC0 1.0.
+
+All asset hashes, source URLs, source MD5/SHA256, transformations, geometry counts and host parser results in FANTASY_ASSETS.json. Attribution retained for provenance (CC0 does not require attribution).

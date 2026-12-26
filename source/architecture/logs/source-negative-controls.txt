@@ -1,0 +1,2 @@
+PASS negative control: rejected changed content with unaltered claimed commit
+PASS negative control: rejected changed executable-mode with unaltered claimed commit

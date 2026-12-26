@@ -1,0 +1,29 @@
+PASS openmw-0.52.0 commit=6624b6b9355a58d3f6f79a629c9694d904dc1b3c tree=4d1a7ad6275e7f2794a7cb624b5e0b1aaa202558 entries=3783 worktree=clean
+PASS offline archive openmw-0.52.0: all 3783 file contents/modes verified
+archive 7e39f74e491b6786417f15a64d542ac566ff208bb8c095d13394e393c7c12694  openmw-0.52.0.tar.gz
+PASS 0.52.0-1 commit=138d8ac496a8c65aba542db92685ce782a64352f tree=125a3a43c6a34b1a51c6b8972244e104415b4858 entries=739 worktree=clean
+PASS offline archive 0.52.0-1: all 739 file contents/modes verified
+archive b4c8de22a78dc5d0294e20bb41af0fa1cefc91d5fc668324ce7a9b95043532d4  openmw-android-0.52.0-1.tar.gz
+ok 0001-ndk-r26-stringstream-compat
+ok apply-ndk-r26-format
+ok apply-android-runtime-baseline
+ok apply-android-gl4es-core-inline
+ok apply-android-graphics-followup
+ok apply-android-graphics-followup2
+ok apply-android-graphics-followup3
+ok apply-android-graphics-followup4
+ok apply-android-best-attack
+ok apply-android-levelup-cancel
+ok apply-android-performance-0522
+ok apply-android-utf8-content
+ok apply-android-korean-topics
+ok apply-android-video-subtitles
+ok apply-android-voice-subtitles
+ok apply-android-build-052
+ok apply-android-shadow-receiver
+ok apply-android-opaque-depth
+ok apply-android-gles2-state
+OpenMW 0.52 Android patch chain: READY
+OpenMW 0.52 Android patch chain: already applied
+PASS Android patch entry point twice: 3789 files, content/mode fingerprint=7ba8ecfa753e0f3799080f015af3544b4afd935a3fbf04bdcb3370c49431e2ac
+NOT TESTED here: cross-compilation, installation, runtime, graphics and commercial data.

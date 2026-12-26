@@ -1,0 +1,275 @@
+{
+  "abis": [
+    "arm64-v8a"
+  ],
+  "archive_bytes_uncompressed": 143406917,
+  "badging": [
+    "package: name='com.ast.openmw' versionCode='5201' versionName='0.52.0-1' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'",
+    "sdkVersion:'21'",
+    "targetSdkVersion:'29'",
+    "launchable-activity: name='ui.activity.MainActivity'  label='OpenMW' icon=''",
+    "native-code: 'arm64-v8a'"
+  ],
+  "bytes": 53594278,
+  "commercial_asset_filename_scan": {
+    "known_names": [],
+    "review_plugin_archive_names": [],
+    "scope": "Filename triage only; renamed data and licensing require separate provenance review."
+  },
+  "dex": {
+    "classes.dex": {
+      "bytes": 6987188,
+      "header_and_checksums_valid": true
+    },
+    "classes10.dex": {
+      "bytes": 108884,
+      "header_and_checksums_valid": true
+    },
+    "classes11.dex": {
+      "bytes": 2632,
+      "header_and_checksums_valid": true
+    },
+    "classes12.dex": {
+      "bytes": 99008,
+      "header_and_checksums_valid": true
+    },
+    "classes13.dex": {
+      "bytes": 91700,
+      "header_and_checksums_valid": true
+    },
+    "classes14.dex": {
+      "bytes": 4044,
+      "header_and_checksums_valid": true
+    },
+    "classes2.dex": {
+      "bytes": 83716,
+      "header_and_checksums_valid": true
+    },
+    "classes3.dex": {
+      "bytes": 568016,
+      "header_and_checksums_valid": true
+    },
+    "classes4.dex": {
+      "bytes": 38772,
+      "header_and_checksums_valid": true
+    },
+    "classes5.dex": {
+      "bytes": 62260,
+      "header_and_checksums_valid": true
+    },
+    "classes6.dex": {
+      "bytes": 4776,
+      "header_and_checksums_valid": true
+    },
+    "classes7.dex": {
+      "bytes": 60056,
+      "header_and_checksums_valid": true
+    },
+    "classes8.dex": {
+      "bytes": 1136,
+      "header_and_checksums_valid": true
+    },
+    "classes9.dex": {
+      "bytes": 234272,
+      "header_and_checksums_valid": true
+    }
+  },
+  "elapsed_s": 2.764,
+  "engine_commit_label": [
+    "OpenMW 0.52.0 Final",
+    "commit=6624b6b9355a58d3f6f79a629c9694d904dc1b3c"
+  ],
+  "engine_version_file": [
+    "0.52.0"
+  ],
+  "expected_identity": [
+    "com.ast.openmw",
+    "5201",
+    "0.52.0-1"
+  ],
+  "extract_native_libs": true,
+  "failures": [],
+  "file": "OpenMW-0.52.0-1-local-arm64-debug.apk",
+  "native": {
+    "libGL.so": {
+      "DT_NEEDED": [
+        "liblog.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "bytes": 1323688,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "491def2ed367916f50a1b2decba70cd9ac559fc1d9277ab61f26e44fe3714eba",
+      "zip_data_offset": 3439611,
+      "zip_stored": false
+    },
+    "libSDL2.so": {
+      "DT_NEEDED": [
+        "libdl.so",
+        "libGLESv1_CM.so",
+        "libGLESv2.so",
+        "libOpenSLES.so",
+        "liblog.so",
+        "libandroid.so",
+        "libc.so",
+        "libm.so",
+        "libc++_shared.so"
+      ],
+      "bytes": 1573232,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "e1dd5f1c15f16c29028e8f32bcc632150ee302b9c66276003d5d5cc670876b96",
+      "zip_data_offset": 3966725,
+      "zip_stored": false
+    },
+    "libbugsnag-ndk.so": {
+      "DT_NEEDED": [
+        "liblog.so",
+        "libm.so",
+        "libstdc++.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "bytes": 833776,
+      "min_PT_LOAD_align": 65536,
+      "sha256": "025394763c6deaf9b0ee3bc9fdd3bb51b7367a595306c3649e4356301f877de0",
+      "zip_data_offset": 4537693,
+      "zip_stored": false
+    },
+    "libbugsnag-plugin-android-anr.so": {
+      "DT_NEEDED": [
+        "liblog.so",
+        "libm.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "bytes": 9992,
+      "min_PT_LOAD_align": 65536,
+      "sha256": "d2e4ce70313ef210f91dc2bebad89a44b151fe942066ecb92eb8e7c6845cbf2f",
+      "zip_data_offset": 4824652,
+      "zip_stored": false
+    },
+    "libc++_shared.so": {
+      "DT_NEEDED": [
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "bytes": 1330392,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "3df4bc35be3fe35751b632a0be1d58a16e1c47b49816e8ccf956d6386299d83f",
+      "zip_data_offset": 4827703,
+      "zip_stored": false
+    },
+    "libcollada-dom2.5-dp.so": {
+      "DT_NEEDED": [
+        "libz.so",
+        "libm.so",
+        "libc++_shared.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "bytes": 9130472,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "33a035e237d0b2a6c99904ad6a66416847a62cc1b69d87555199c43d44a6120b",
+      "zip_data_offset": 5290266,
+      "zip_stored": false
+    },
+    "libhandheld.so": {
+      "DT_NEEDED": [
+        "liblog.so",
+        "libdl.so",
+        "libc.so",
+        "libm.so"
+      ],
+      "bytes": 5464,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "56640ba3db51f2ecd0d4e181cd9b65525fdd7996dd5ab76c56422cf581e267a9",
+      "zip_data_offset": 7649314,
+      "zip_stored": false
+    },
+    "libopenal.so": {
+      "DT_NEEDED": [
+        "libOpenSLES.so",
+        "libdl.so",
+        "liblog.so",
+        "libm.so",
+        "libc++_shared.so",
+        "libc.so"
+      ],
+      "bytes": 973256,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "67b05b2b00223c35ab899931d0b704a93aa19e61bcaf0da71bf1bf42a85ac466",
+      "zip_data_offset": 7651560,
+      "zip_stored": false
+    },
+    "libopenmw.so": {
+      "DT_NEEDED": [
+        "libopenal.so",
+        "libSDL2.so",
+        "libGL.so",
+        "libdl.so",
+        "libcollada-dom2.5-dp.so",
+        "libz.so",
+        "libEGL.so",
+        "libandroid.so",
+        "liblog.so",
+        "libm.so",
+        "libc++_shared.so",
+        "libc.so"
+      ],
+      "bytes": 108162200,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "635b151c33ad99d81f22fddfb202ed89c16eb73286ed318b8aabb0a3904c99e0",
+      "zip_data_offset": 8172249,
+      "zip_stored": false
+    }
+  },
+  "native_bytes_uncompressed": 123342472,
+  "not_verified": [],
+  "notes": [
+    "16KiB PT_LOAD alignment not met by all native libraries; not a 16KiB-device pass"
+  ],
+  "page_size_16k": {
+    "all_ELF_aligned": false,
+    "direct_mapping_unaligned_or_compressed": [
+      "libGL.so",
+      "libSDL2.so",
+      "libbugsnag-ndk.so",
+      "libbugsnag-plugin-android-anr.so",
+      "libc++_shared.so",
+      "libcollada-dom2.5-dp.so",
+      "libhandheld.so",
+      "libopenal.so",
+      "libopenmw.so"
+    ],
+    "extractNativeLibs": true,
+    "warning": "A successful 4KiB build/install does not prove 16KiB device compatibility."
+  },
+  "profile": "reference",
+  "scope": "static mainline 0.52.0-1 package; not an installation, game-data, or FPS test",
+  "sha256": "67921bec4ece0899301ecd6f3adfccb3528696f29faf9d049730fab3c3cfe4f9",
+  "signature": {
+    "details": [
+      "Verifies",
+      "Verified using v1 scheme (JAR signing): true",
+      "Verified using v2 scheme (APK Signature Scheme v2): true",
+      "Verified using v3 scheme (APK Signature Scheme v3): false",
+      "Verified using v3.1 scheme (APK Signature Scheme v3.1): false",
+      "Verified using v4 scheme (APK Signature Scheme v4): false",
+      "Signer #1 certificate DN: C=US, O=Android, CN=Android Debug",
+      "Signer #1 certificate SHA-256 digest: 7933f7b01348adafda376597a8a3cdaa4e21396c4e9ae8f0009911e7fca83623",
+      "Signer #1 certificate SHA-1 digest: 84b5ec473c578d7603f7d52357d3d4a4cacf77a4",
+      "Signer #1 certificate MD5 digest: 30fd592169bf5379026794779d72c12f",
+      "Signer #1 key algorithm: RSA",
+      "Signer #1 key size (bits): 2048",
+      "Signer #1 public key SHA-256 digest: 931d3943c0c432fc36efd0f9d8888f000f74b80a3b099bc828a982670b9a5ba6",
+      "Signer #1 public key SHA-1 digest: 260f2978c3751ee48570cc8f0cde90c025f66283",
+      "Signer #1 public key MD5 digest: e92aa7733567203231be132a867c4922"
+    ],
+    "verified": true
+  },
+  "static_gate": "pass",
+  "zip_crc": "ok",
+  "zip_entries": 1275
+}

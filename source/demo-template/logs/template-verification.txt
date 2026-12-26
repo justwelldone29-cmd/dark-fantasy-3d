@@ -1,0 +1,11 @@
+UTC 2026-12-26T06:10:24Z
+5cfb3cf53db4e744ef7a2f0b37f59e53719f2ad9
+1c3026f664cef9a863981bf3f9f39c88817f06cf
+376ed9ee516e26f05a95aae247eaaff49b5f1e51b8bbd0c334994c22ecb29116  /tmp/openmw-demo-template/bundle/data/template.omwgame
+6bafec845b746452501db7d1f103dfeae87b53788b79ece2d4fbed8dcb711343  demo-template/template-manifest.json
+PASS exact template bundle: 383 data files, all hashes and essential reference paths verified
+Files by provenance: {'git-blob': 16, 'git-lfs': 369, 'local-alias': 1}
+Verified actual master records: {'BODY': 1, 'CELL': 1, 'CLAS': 1, 'DIAL': 28, 'DOOR': 1, 'GLOB': 10, 'GMST': 1521, 'LAND': 1, 'LTEX': 1, 'MGEF': 143, 'NPC_': 1, 'RACE': 1, 'REGN': 1, 'SCPT': 2, 'SKIL': 27, 'SOUN': 107, 'STAT': 5, 'TES3': 1}
+Verified data size: 133019343
+Non-game notices/settings included; protected game assets/fonts/audio: none in selected tree.
+NOT TESTED: engine import, texture UV appearance, Android runtime, audio effects, gameplay.

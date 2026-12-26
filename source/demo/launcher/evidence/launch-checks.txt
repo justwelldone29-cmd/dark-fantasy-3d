@@ -1,0 +1,13 @@
+Frostpine separate ARM64 APK variant; package com.ast.openmw.demo, version 0.52.0-1-demo1 / 5201.
+Real Gradle Kotlin target before world data available: first attempt failed upstream visual gate (startup window background check); restored actual upstream window painting. Next compile :app:compileMainlineDebugKotlin SUCCESS in 40s, 28 actionable tasks (27 executed).
+Dedicated asset gate test against no manifest: expected BUILD FAILED in 13s, "Unable to process file .../assets/demo_world/manifest.json". No APK generated without validated demo data.
+Source master pinned SHA256 376ed9ee516e26f05a95aae247eaaff49b5f1e51b8bbd0c334994c22ecb29116.
+Original world pinned SHA256 14e117e571f1002b9769784dd5dbc948f7ded4bd0e4e104a67e51325e593e378.
+Aggregate data manifest SHA256 75587c9ff1dc52f8338746c5ce84dc81f1dfc1cbe4116be2f82e98f34264a199: 410 members, 142,588,505 bytes.
+All hydrated template file hashes verified against independent pinned architecture manifest; generated art hashes verified against render agent manifest; no LFS pointers or commercial game data copied. No device or emulator session.
+
+Final package: :app:verifyOpenMwPayload + :app:verifyBundledDemoPayload passed. Frostpine verified 410 demo members, manifest SHA-256 75587c9ff1dc52f8338746c5ce84dc81f1dfc1cbe4116be2f82e98f34264a199.
+Final assembleMainlineDebug BUILD SUCCESSFUL in 35s, 58 tasks (33 executed, 25 up-to-date). Independent archive read-back checked exact complete demo assets including notices+manifest, 6 local source-built JNI inputs, ZIP CRC. 
+Frostpine-Demo-0.52.0-1-demo1-arm64-debug.apk: 88,808,973 bytes; SHA256 b04df5dbf4a395ede47a569eaec9f77c09947bc70de669d7563dfa33bd1e024b.
+aapt: package com.ast.openmw.demo, versionCode 5201, versionName 0.52.0-1-demo1, minSdk 21, targetSdk 29, native-code arm64-v8a, label Frostpine Demo.
+apksigner verify: authentic local debug signature v1/v2. No device/emulator, no asserted 16KiB page support; this is a standalone original demo, not Oblivion.

@@ -1,0 +1,17 @@
+OpenMW Android fork: 138d8ac496a8c65aba542db92685ce782a64352f
+Host JVM synthetic tests; no Android runtime or game files involved.
+
+$ touch/test/run.sh <fork> --baseline
+info: kotlinc-jvm 1.9.24 (JRE 21.0.13.1+2-1-deb13u1-Debian)
+PASS: 4 synthetic directory probes; stock TES4-shaped layout rejected, truncated header rejected; alternate four-byte marker accepted. Selection is not engine compatibility.
+Exception in thread "main" java.lang.IllegalStateException: interrupted move: expected axes (0.0,0.0), got (0.9,0.0)
+	at JoystickLifecycleKt.main$axes(JoystickLifecycle.kt:19)
+	at JoystickLifecycleKt.main(JoystickLifecycle.kt:28)
+	at JoystickLifecycleKt.main(JoystickLifecycle.kt)
+exit: 1 (expected reproduction)
+
+$ touch/test/run.sh <fork> --patched
+info: kotlinc-jvm 1.9.24 (JRE 21.0.13.1+2-1-deb13u1-Debian)
+PASS: 4 synthetic directory probes; stock TES4-shaped layout rejected, truncated header rejected; alternate four-byte marker accepted. Selection is not engine compatibility.
+PASS: floating and fixed stick; 8 synthetic events → 16 recorded SDL axis calls, one virtual device registration.
+exit: 0

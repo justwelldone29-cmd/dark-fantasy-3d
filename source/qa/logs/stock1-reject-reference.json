@@ -1,0 +1,475 @@
+{
+  "abis": [
+    "arm64-v8a"
+  ],
+  "archive_bytes_uncompressed": 134542560,
+  "badging": [
+    "package: name='com.ast.openmw' versionCode='5201' versionName='0.52.0-1' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'",
+    "sdkVersion:'21'",
+    "targetSdkVersion:'29'",
+    "launchable-activity: name='ui.activity.MainActivity'  label='OpenMW' icon=''",
+    "native-code: 'arm64-v8a'"
+  ],
+  "bytes": 46658664,
+  "commercial_asset_filename_scan": {
+    "known_names": [],
+    "review_plugin_archive_names": [],
+    "scope": "Filename triage only; renamed data and licensing require separate provenance review."
+  },
+  "dex": {
+    "classes.dex": {
+      "bytes": 6944072,
+      "header_and_checksums_valid": true
+    }
+  },
+  "elapsed_s": 2.448,
+  "engine_commit_label": [
+    "OpenMW 0.52.0 Final",
+    "commit=6624b6b9355a58d3f6f79a629c9694d904dc1b3c"
+  ],
+  "engine_version_file": [
+    "0.52.0"
+  ],
+  "expected_identity": [
+    "com.ast.openmw.stock",
+    "5201",
+    "0.52.0-1-stock1"
+  ],
+  "extract_native_libs": true,
+  "failures": [
+    "stock1 shader inventory/identity failed",
+    "stock1 DEX variant resource markers inconsistent",
+    "could not verify pinned applicationId/versionCode/versionName",
+    "stock1 application label missing or leaked old variant",
+    "stock1 actual launcher label is not OpenMW Stock",
+    "stock1 compiled preset/app label table failed",
+    "stock1 must not claim original release signing identity"
+  ],
+  "file": "upstream-reference.apk",
+  "native": {
+    "libGL.so": {
+      "DT_NEEDED": [
+        "liblog.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "bytes": 1323176,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "1420e7197bf095656044ecb6e403bc271dceaef1ec32107ffa31646a8b09118b",
+      "zip_data_offset": 2617988,
+      "zip_stored": false
+    },
+    "libSDL2.so": {
+      "DT_NEEDED": [
+        "libdl.so",
+        "libGLESv1_CM.so",
+        "libGLESv2.so",
+        "libOpenSLES.so",
+        "liblog.so",
+        "libandroid.so",
+        "libc.so",
+        "libm.so",
+        "libc++_shared.so"
+      ],
+      "bytes": 1573200,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "92853d91fd8454eaa35691fc5a7bc2cfbc3c5f889aaad8fda2573862d4ccd49a",
+      "zip_data_offset": 3102741,
+      "zip_stored": false
+    },
+    "libbugsnag-ndk.so": {
+      "DT_NEEDED": [
+        "liblog.so",
+        "libm.so",
+        "libstdc++.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "bytes": 833776,
+      "min_PT_LOAD_align": 65536,
+      "sha256": "025394763c6deaf9b0ee3bc9fdd3bb51b7367a595306c3649e4356301f877de0",
+      "zip_data_offset": 3632678,
+      "zip_stored": false
+    },
+    "libbugsnag-plugin-android-anr.so": {
+      "DT_NEEDED": [
+        "liblog.so",
+        "libm.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "bytes": 9992,
+      "min_PT_LOAD_align": 65536,
+      "sha256": "d2e4ce70313ef210f91dc2bebad89a44b151fe942066ecb92eb8e7c6845cbf2f",
+      "zip_data_offset": 3894134,
+      "zip_stored": false
+    },
+    "libc++_shared.so": {
+      "DT_NEEDED": [
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "bytes": 1330392,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "3df4bc35be3fe35751b632a0be1d58a16e1c47b49816e8ccf956d6386299d83f",
+      "zip_data_offset": 3896986,
+      "zip_stored": false
+    },
+    "libcollada-dom2.5-dp.so": {
+      "DT_NEEDED": [
+        "libz.so",
+        "libm.so",
+        "libc++_shared.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "bytes": 9226128,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "2aceb0df4c2d77de8c388ead442575cfc77438e604deeacccb8feffcbe42ab1a",
+      "zip_data_offset": 4314480,
+      "zip_stored": false
+    },
+    "libhandheld.so": {
+      "DT_NEEDED": [
+        "liblog.so",
+        "libdl.so",
+        "libc.so",
+        "libm.so"
+      ],
+      "bytes": 5320,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "b2f4173bcf23375c6fdd0d3f4f40f246dfec5d44514f3f6ade30b88c350e4a76",
+      "zip_data_offset": 6671016,
+      "zip_stored": false
+    },
+    "libopenal.so": {
+      "DT_NEEDED": [
+        "libOpenSLES.so",
+        "libdl.so",
+        "liblog.so",
+        "libm.so",
+        "libc++_shared.so",
+        "libc.so"
+      ],
+      "bytes": 925840,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "fd14e803ab92578db87c8b975313b5d463b736a45934a841845bb7bfa9b7bc02",
+      "zip_data_offset": 6673077,
+      "zip_stored": false
+    },
+    "libopenmw.so": {
+      "DT_NEEDED": [
+        "libopenal.so",
+        "libSDL2.so",
+        "libGL.so",
+        "libdl.so",
+        "libcollada-dom2.5-dp.so",
+        "libz.so",
+        "libEGL.so",
+        "libandroid.so",
+        "liblog.so",
+        "libm.so",
+        "libc++_shared.so",
+        "libc.so"
+      ],
+      "bytes": 100822832,
+      "min_PT_LOAD_align": 4096,
+      "sha256": "9d42cc1a30390591d31129fd99f4ad74766aa60c7e41c8d9f9c80a17d3098b73",
+      "zip_data_offset": 7150101,
+      "zip_stored": false
+    }
+  },
+  "native_bytes_uncompressed": 116050656,
+  "not_verified": [],
+  "notes": [
+    "16KiB PT_LOAD alignment not met by all native libraries; not a 16KiB-device pass"
+  ],
+  "page_size_16k": {
+    "all_ELF_aligned": false,
+    "direct_mapping_unaligned_or_compressed": [
+      "libGL.so",
+      "libSDL2.so",
+      "libbugsnag-ndk.so",
+      "libbugsnag-plugin-android-anr.so",
+      "libc++_shared.so",
+      "libcollada-dom2.5-dp.so",
+      "libhandheld.so",
+      "libopenal.so",
+      "libopenmw.so"
+    ],
+    "extractNativeLibs": true,
+    "warning": "A successful 4KiB build/install does not prove 16KiB device compatibility."
+  },
+  "profile": "stock1",
+  "scope": "static mainline 0.52.0-1-stock1 package; not an installation, game-data, or FPS test",
+  "sha256": "132e5c8a6245db5d036ac8d60050729fb17e7d549d63ed9525993e699bac6773",
+  "signature": {
+    "details": [
+      "Verifies",
+      "Verified using v1 scheme (JAR signing): true",
+      "Verified using v2 scheme (APK Signature Scheme v2): true",
+      "Verified using v3 scheme (APK Signature Scheme v3): false",
+      "Verified using v3.1 scheme (APK Signature Scheme v3.1): false",
+      "Verified using v4 scheme (APK Signature Scheme v4): false",
+      "Signer #1 certificate DN: CN=Andreas St., OU=CEO, C=AT",
+      "Signer #1 certificate SHA-256 digest: a3810c7ae720118333f68c55f49cd4145fd4a02ec01127f8cc6256d6a507f41a",
+      "Signer #1 certificate SHA-1 digest: 805274a1ac9fc1c083d1208e12320b5d73f889c4",
+      "Signer #1 certificate MD5 digest: 704703faff300cf3ef912bcf4f2eadf9",
+      "Signer #1 key algorithm: RSA",
+      "Signer #1 key size (bits): 2048",
+      "Signer #1 public key SHA-256 digest: 3b5f02b20acd3a67154d6f00f853ef08200c5a32a1a6ee4b83c847fc46e5b159",
+      "Signer #1 public key SHA-1 digest: 87eca78ffac7643f1a512b8cae25c37558f2cb6b",
+      "Signer #1 public key MD5 digest: 2787fd1e678ea3d8013b58e24d686a26"
+    ],
+    "verified": true
+  },
+  "static_gate": "fail",
+  "stock1_application_labels": {
+    "(default)": "OpenMW",
+    "af": "OpenMW",
+    "am": "OpenMW",
+    "ar": "OpenMW",
+    "as": "OpenMW",
+    "az": "OpenMW",
+    "be": "OpenMW",
+    "bg": "OpenMW",
+    "bn": "OpenMW",
+    "bs": "OpenMW",
+    "ca": "OpenMW",
+    "cs": "OpenMW",
+    "da": "OpenMW",
+    "de": "OpenMW",
+    "el": "OpenMW",
+    "en-AU": "OpenMW",
+    "en-CA": "OpenMW",
+    "en-GB": "OpenMW",
+    "en-IN": "OpenMW",
+    "en-XC": "OpenMW",
+    "es": "OpenMW",
+    "es-419": "OpenMW",
+    "es-US": "OpenMW",
+    "et": "OpenMW",
+    "eu": "OpenMW",
+    "fa": "OpenMW",
+    "fi": "OpenMW",
+    "fr": "OpenMW",
+    "fr-CA": "OpenMW",
+    "gl": "OpenMW",
+    "gu": "OpenMW",
+    "hi": "OpenMW",
+    "hr": "OpenMW",
+    "hu": "OpenMW",
+    "hy": "OpenMW",
+    "in": "OpenMW",
+    "is": "OpenMW",
+    "it": "OpenMW",
+    "iw": "OpenMW",
+    "ja": "OpenMW",
+    "ka": "OpenMW",
+    "kk": "OpenMW",
+    "km": "OpenMW",
+    "kn": "OpenMW",
+    "ko": "OpenMW",
+    "ky": "OpenMW",
+    "lo": "OpenMW",
+    "lt": "OpenMW",
+    "lv": "OpenMW",
+    "mk": "OpenMW",
+    "ml": "OpenMW",
+    "mn": "OpenMW",
+    "mr": "OpenMW",
+    "ms": "OpenMW",
+    "my": "OpenMW",
+    "nb": "OpenMW",
+    "ne": "OpenMW",
+    "nl": "OpenMW",
+    "or": "OpenMW",
+    "pa": "OpenMW",
+    "pl": "OpenMW",
+    "pt": "OpenMW",
+    "pt-BR": "OpenMW",
+    "pt-PT": "OpenMW",
+    "ro": "OpenMW",
+    "ru": "OpenMW",
+    "si": "OpenMW",
+    "sk": "OpenMW",
+    "sl": "OpenMW",
+    "sq": "OpenMW",
+    "sr": "OpenMW",
+    "sr-Latn": "OpenMW",
+    "sv": "OpenMW",
+    "sw": "OpenMW",
+    "ta": "OpenMW",
+    "te": "OpenMW",
+    "th": "OpenMW",
+    "tl": "OpenMW",
+    "tr": "OpenMW",
+    "uk": "OpenMW",
+    "ur": "OpenMW",
+    "uz": "OpenMW",
+    "vi": "OpenMW",
+    "zh-CN": "OpenMW",
+    "zh-HK": "OpenMW",
+    "zh-TW": "OpenMW",
+    "zu": "OpenMW"
+  },
+  "stock1_dex_markers": {
+    "required_markers": {
+      "582212b7f6970c8aa764f044d6faaf7e7dfdc2109867c78bfc6c98a7d74a83a6": false,
+      "android_stock/": false,
+      "android_stock_neutral": false,
+      "stock_neutral": false
+    },
+    "retired_markers": {
+      "Enabled OMWFX OpenMW 0.52 preset (unified optics:": true,
+      "Synced OpenMW 0.52 Android OMWFX payload: unified optics": true,
+      "android_omwfx/": true
+    },
+    "scope": "ASCII DEX string markers only. Retired technique basename is permitted for cleanup; not a bytecode call-graph test."
+  },
+  "stock1_preset_labels": {
+    "issues": [
+      "bad app_name: (default)",
+      "bad app_name: de",
+      "bad app_name: fr",
+      "bad app_name: ko",
+      "bad app_name: pl",
+      "bad app_name: ru",
+      "bad app_name: sv",
+      "bad preset entries: (default)",
+      "bad preset entries: de",
+      "bad preset entries: fr",
+      "bad preset entries: ko",
+      "bad preset entries: pl",
+      "bad preset entries: ru",
+      "bad preset entries: sv",
+      "old/unexpected application label: (default)",
+      "old/unexpected application label: de",
+      "old/unexpected application label: fr",
+      "old/unexpected application label: ko",
+      "old/unexpected application label: pl",
+      "old/unexpected application label: ru",
+      "old/unexpected application label: sv",
+      "old/unknown preset labels: (default)",
+      "old/unknown preset labels: de",
+      "old/unknown preset labels: fr",
+      "old/unknown preset labels: ko",
+      "old/unknown preset labels: pl",
+      "old/unknown preset labels: ru",
+      "old/unknown preset labels: sv",
+      "preset values mismatch",
+      "unexpected resource package com.ast.openmw"
+    ],
+    "resources": {
+      "array/pref_shadersDir_entries": {
+        "(default)": [
+          "Original",
+          "Modified",
+          "Zesterer",
+          "OMWFX"
+        ],
+        "de": [
+          "Original",
+          "Modifiziert",
+          "Zesterer",
+          "OMWFX"
+        ],
+        "fr": [
+          "Original",
+          "Modifié",
+          "Zesterer",
+          "OMWFX"
+        ],
+        "ko": [
+          "원본",
+          "수정됨",
+          "Zesterer",
+          "OMWFX"
+        ],
+        "pl": [
+          "Oryginalne",
+          "Zmodyfikowane",
+          "Zesterer",
+          "OMWFX"
+        ],
+        "ru": [
+          "Оригинальные",
+          "Изменённые",
+          "Zesterer",
+          "OMWFX"
+        ],
+        "sv": [
+          "Original",
+          "Modifierad",
+          "Zesterer",
+          "OMWFX"
+        ]
+      },
+      "array/pref_shadersDir_values": {
+        "(default)": [
+          "none",
+          "modified",
+          "zesterer",
+          "omwfx"
+        ]
+      },
+      "string/app_name": {
+        "(default)": [
+          "OpenMW"
+        ],
+        "de": [
+          "OpenMW"
+        ],
+        "fr": [
+          "OpenMW"
+        ],
+        "ko": [
+          "OpenMW"
+        ],
+        "pl": [
+          "OpenMW"
+        ],
+        "ru": [
+          "OpenMW"
+        ],
+        "sv": [
+          "OpenMW"
+        ]
+      }
+    }
+  },
+  "stock1_shaders": {
+    "actual": {
+      "assets/android_omwfx/android_optics_051.omwfx": "9ca31ee7e093e5a07f92c66626f08387b45c03fbd11ab6c77feeaa755f0ca5b6",
+      "assets/libopenmw/resources/vfs/shaders/adjustments.omwfx": "5e65150806d217423d70fc640b21387445fdf3804fd3f4f07a73651a334ec5c2",
+      "assets/libopenmw/resources/vfs/shaders/bloomlinear.omwfx": "31ca5ae4331a2af7873d15d51627d8cfcfd16b709fb6bbabf19e08315bd2fec1",
+      "assets/libopenmw/resources/vfs/shaders/debug.omwfx": "2fae544ee4b68f664ef752be4a6b07df93efa08d4d01743ef84fc379fc7f4e60",
+      "assets/libopenmw/resources/vfs/shaders/internal_distortion.omwfx": "b5c552e4d5818db382257a3dc118bfca6d6cf27b397811ea79ba2b9d6f162729"
+    },
+    "digest_mismatches": [],
+    "expected": {
+      "assets/android_stock/android_stock_neutral.omwfx": "582212b7f6970c8aa764f044d6faaf7e7dfdc2109867c78bfc6c98a7d74a83a6",
+      "assets/libopenmw/resources/vfs/shaders/adjustments.omwfx": "5e65150806d217423d70fc640b21387445fdf3804fd3f4f07a73651a334ec5c2",
+      "assets/libopenmw/resources/vfs/shaders/bloomlinear.omwfx": "31ca5ae4331a2af7873d15d51627d8cfcfd16b709fb6bbabf19e08315bd2fec1",
+      "assets/libopenmw/resources/vfs/shaders/debug.omwfx": "2fae544ee4b68f664ef752be4a6b07df93efa08d4d01743ef84fc379fc7f4e60",
+      "assets/libopenmw/resources/vfs/shaders/internal_distortion.omwfx": "b5c552e4d5818db382257a3dc118bfca6d6cf27b397811ea79ba2b9d6f162729"
+    },
+    "missing": [
+      "assets/android_stock/android_stock_neutral.omwfx"
+    ],
+    "old_exact_hash_matches": [
+      "assets/android_omwfx/android_optics_051.omwfx"
+    ],
+    "retired_paths": [
+      "assets/android_omwfx/android_optics_051.omwfx"
+    ],
+    "scope": "Exact file set/hash gate, not exhaustive detection of derived or encoded code.",
+    "unexpected": [
+      "assets/android_omwfx/android_optics_051.omwfx"
+    ]
+  },
+  "zip_crc": "ok",
+  "zip_entries": 1264
+}

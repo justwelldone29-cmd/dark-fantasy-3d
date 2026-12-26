@@ -1,0 +1,10 @@
+APPLIED stock1: 10 files; SHA256=582212b7f6970c8aa764f044d6faaf7e7dfdc2109867c78bfc6c98a7d74a83a6
+Pinned source preflight: 10 generated paths
+Unrecognized anchor: rejected
+Contaminated reference staging: rejected
+7 locale XML files valid; 10 emitted paths byte-identical to preflight
+Build and runtime digest constants agree
+Synthetic APK valid: accepted
+Synthetic APK changed: rejected
+Synthetic APK extra: rejected
+Synthetic APK missing: rejected

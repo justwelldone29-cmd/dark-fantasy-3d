@@ -1,0 +1,15 @@
+fragment neutralPass {
+    // SPDX-License-Identifier: GPL-3.0-or-later
+    // Independent diagnostic pass: preserve the preceding color buffer.
+    omw_In vec2 omw_TexCoord;
+    void main() {
+        omw_FragColor = omw_GetLastShader(omw_TexCoord);
+    }
+}
+
+technique {
+    description = "Neutral diagnostic pass (no additional effects)";
+    version = "1.0-stock";
+    author = "OpenMW Android integration project";
+    passes = neutralPass;
+}

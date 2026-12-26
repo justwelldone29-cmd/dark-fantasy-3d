@@ -1,0 +1,4 @@
+PASS: BUILD SUCCESSFUL
+REJECTED AS EXPECTED: Stock neutral shader bytes do not match
+REJECTED AS EXPECTED: Stock package must be staged without
+REJECTED AS EXPECTED: Unexpected OMWFX file in stock assets

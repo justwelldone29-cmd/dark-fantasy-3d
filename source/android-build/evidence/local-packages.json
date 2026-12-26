@@ -1,0 +1,80 @@
+{
+  "engine_origin": {
+    "openmw_commit": "6624b6b9355a58d3f6f79a629c9694d904dc1b3c",
+    "android_commit": "138d8ac496a8c65aba542db92685ce782a64352f",
+    "unstripped_elf_bytes": 1046077632,
+    "unstripped_elf_sha256": "39dd3fc54f51375510f4cadcfb7fa5c8d153d16f4fdf5e282c0317d12da77922",
+    "source_target_objects": 818,
+    "serialized_thinlto": true
+  },
+  "local_baseline": {
+    "filename": "OpenMW-0.52.0-1-local-arm64-debug.apk",
+    "bytes": 53594278,
+    "sha256": "67921bec4ece0899301ecd6f3adfccb3528696f29faf9d049730fab3c3cfe4f9",
+    "abi": [
+      "arm64-v8a"
+    ],
+    "static_gate": "pass",
+    "native_elf_count": 9,
+    "engine_sha256": "635b151c33ad99d81f22fddfb202ed89c16eb73286ed318b8aabb0a3904c99e0",
+    "engine_bytes": 108162200,
+    "signature_verified": true,
+    "signature_schemes": [
+      "Verified using v1 scheme (JAR signing): true",
+      "Verified using v2 scheme (APK Signature Scheme v2): true",
+      "Verified using v3 scheme (APK Signature Scheme v3): false",
+      "Verified using v3.1 scheme (APK Signature Scheme v3.1): false",
+      "Verified using v4 scheme (APK Signature Scheme v4): false"
+    ],
+    "known_commercial_filenames": [],
+    "device_validation": "not performed",
+    "16k_byte_page_result": [
+      "16KiB PT_LOAD alignment not met by all native libraries; not a 16KiB-device pass"
+    ]
+  },
+  "stock1": {
+    "filename": "OpenMW-0.52.0-1-stock1-arm64-debug.apk",
+    "bytes": 53588233,
+    "sha256": "a66c1fed54acc7dda4afea2b9b9ac9c8ab79311206b682c76aa379fd8a69c682",
+    "abi": [
+      "arm64-v8a"
+    ],
+    "static_gate": "pass",
+    "native_elf_count": 9,
+    "engine_sha256": "635b151c33ad99d81f22fddfb202ed89c16eb73286ed318b8aabb0a3904c99e0",
+    "engine_bytes": 108162200,
+    "signature_verified": true,
+    "signature_schemes": [
+      "Verified using v1 scheme (JAR signing): true",
+      "Verified using v2 scheme (APK Signature Scheme v2): true",
+      "Verified using v3 scheme (APK Signature Scheme v3): false",
+      "Verified using v3.1 scheme (APK Signature Scheme v3.1): false",
+      "Verified using v4 scheme (APK Signature Scheme v4): false"
+    ],
+    "known_commercial_filenames": [],
+    "device_validation": "not performed",
+    "16k_byte_page_result": [
+      "16KiB PT_LOAD alignment not met by all native libraries; not a 16KiB-device pass"
+    ]
+  },
+  "stock1_resource_audit": {
+    "scope": "OMWFX package names and exact bytes only",
+    "expected": {
+      "assets/android_stock/android_stock_neutral.omwfx": "582212b7f6970c8aa764f044d6faaf7e7dfdc2109867c78bfc6c98a7d74a83a6",
+      "assets/libopenmw/resources/vfs/shaders/adjustments.omwfx": "5e65150806d217423d70fc640b21387445fdf3804fd3f4f07a73651a334ec5c2",
+      "assets/libopenmw/resources/vfs/shaders/bloomlinear.omwfx": "31ca5ae4331a2af7873d15d51627d8cfcfd16b709fb6bbabf19e08315bd2fec1",
+      "assets/libopenmw/resources/vfs/shaders/debug.omwfx": "2fae544ee4b68f664ef752be4a6b07df93efa08d4d01743ef84fc379fc7f4e60",
+      "assets/libopenmw/resources/vfs/shaders/internal_distortion.omwfx": "b5c552e4d5818db382257a3dc118bfca6d6cf27b397811ea79ba2b9d6f162729"
+    },
+    "missing": [],
+    "unexpected": [],
+    "duplicates": false,
+    "mismatches": [],
+    "pass": true
+  },
+  "reported_confines": {
+    "local_baseline": "Includes exact external blended optics text from the maintainer APK for private diagnostics; not part of the deliverable. No released native libraries or DEX were copied.",
+    "stock1": "Includes four unmodified engine OMWFX plus independently GPL stock neutral. Distinct application ID; opt-in optics differ, native engine bytes do not. Clean ARM64/JDK toolchain needed to reproduce phase1.",
+    "known_gaps": "No installation, loading of owned TES IV data, Android GL rendering, FPS, 16KiB page compatibility or independent second complete native rebuild established."
+  }
+}

@@ -1,0 +1,2335 @@
+{
+  "title": "Frostpine Village",
+  "cell": [
+    0,
+    0
+  ],
+  "spawn": [
+    4096,
+    4096,
+    256
+  ],
+  "cell_count": 9,
+  "land_count": 9,
+  "reference_count": 257,
+  "materials": [
+    "grass.dds",
+    "path.dds"
+  ],
+  "records": 26,
+  "placements": [
+    {
+      "id": "fp_cottage",
+      "model": "cottage_01.dae",
+      "x": 3530,
+      "y": 4920,
+      "z": 256.0,
+      "heading_deg": 8,
+      "scale": 1
+    },
+    {
+      "id": "fp_cottage",
+      "model": "cottage_01.dae",
+      "x": 4665,
+      "y": 5170,
+      "z": 256.0,
+      "heading_deg": -12,
+      "scale": 1
+    },
+    {
+      "id": "fp_cottage",
+      "model": "cottage_01.dae",
+      "x": 3510,
+      "y": 5640,
+      "z": 256.0,
+      "heading_deg": 10,
+      "scale": 1
+    },
+    {
+      "id": "fp_cottage",
+      "model": "cottage_01.dae",
+      "x": 4820,
+      "y": 5830,
+      "z": 256.0,
+      "heading_deg": -8,
+      "scale": 1
+    },
+    {
+      "id": "fp_wall",
+      "model": "ruin_wall_01.dae",
+      "x": 3610,
+      "y": 6650,
+      "z": 286.0,
+      "heading_deg": 0,
+      "scale": 1.3
+    },
+    {
+      "id": "fp_wall",
+      "model": "ruin_wall_01.dae",
+      "x": 3290,
+      "y": 6670,
+      "z": 310.5,
+      "heading_deg": 8,
+      "scale": 1.1
+    },
+    {
+      "id": "fp_wall",
+      "model": "ruin_wall_01.dae",
+      "x": 4540,
+      "y": 6630,
+      "z": 270.38,
+      "heading_deg": 0,
+      "scale": 1.3
+    },
+    {
+      "id": "fp_wall",
+      "model": "ruin_wall_01.dae",
+      "x": 4840,
+      "y": 6660,
+      "z": 272.25,
+      "heading_deg": -8,
+      "scale": 1.1
+    },
+    {
+      "id": "fp_wall",
+      "model": "ruin_wall_01.dae",
+      "x": 5135,
+      "y": 6780,
+      "z": 279.75,
+      "heading_deg": 65,
+      "scale": 1.2
+    },
+    {
+      "id": "fp_wall",
+      "model": "ruin_wall_01.dae",
+      "x": 3070,
+      "y": 6810,
+      "z": 357.15,
+      "heading_deg": -65,
+      "scale": 1.0
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 3200,
+      "y": 4050,
+      "z": 256.0,
+      "heading_deg": 184,
+      "scale": 1.25
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 5005,
+      "y": 4260,
+      "z": 256.0,
+      "heading_deg": 100,
+      "scale": 1.0
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 3025,
+      "y": 4460,
+      "z": 256.0,
+      "heading_deg": 50,
+      "scale": 1.0
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 5230,
+      "y": 4650,
+      "z": 256.0,
+      "heading_deg": 115,
+      "scale": 1.4
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 3020,
+      "y": 5170,
+      "z": 256.0,
+      "heading_deg": 63,
+      "scale": 1.0
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 5370,
+      "y": 5260,
+      "z": 256.0,
+      "heading_deg": 57,
+      "scale": 1.1
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 2850,
+      "y": 6000,
+      "z": 263.0,
+      "heading_deg": 205,
+      "scale": 1.25
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 5390,
+      "y": 6040,
+      "z": 258.21,
+      "heading_deg": 144,
+      "scale": 1.3
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 2690,
+      "y": 6350,
+      "z": 326.38,
+      "heading_deg": 51,
+      "scale": 1.3
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 5650,
+      "y": 6390,
+      "z": 273.04,
+      "heading_deg": 38,
+      "scale": 0.95
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 3780,
+      "y": 7040,
+      "z": 323.75,
+      "heading_deg": 333,
+      "scale": 1.0
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 4710,
+      "y": 7090,
+      "z": 302.25,
+      "heading_deg": 349,
+      "scale": 1.25
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 11312,
+      "y": 7573,
+      "z": 397.62,
+      "heading_deg": 54,
+      "scale": 1.09
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 8900,
+      "y": -1339,
+      "z": 494.83,
+      "heading_deg": 70,
+      "scale": 1.33
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 2892,
+      "y": -475,
+      "z": 403.25,
+      "heading_deg": 232,
+      "scale": 1.27
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -404,
+      "y": 9183,
+      "z": 630.31,
+      "heading_deg": 133,
+      "scale": 1.06
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 1619,
+      "y": 2767,
+      "z": 298.67,
+      "heading_deg": 240,
+      "scale": 1.39
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 10358,
+      "y": -1753,
+      "z": 559.57,
+      "heading_deg": 162,
+      "scale": 1.1
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 658,
+      "y": 2011,
+      "z": 366.81,
+      "heading_deg": 126,
+      "scale": 1.03
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 3537,
+      "y": 9497,
+      "z": 637.69,
+      "heading_deg": 263,
+      "scale": 0.92
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 6696,
+      "y": 1543,
+      "z": 484.7,
+      "heading_deg": 115,
+      "scale": 1.27
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 2745,
+      "y": 11609,
+      "z": 346.44,
+      "heading_deg": 262,
+      "scale": 1.11
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 12442,
+      "y": 5867,
+      "z": 311.69,
+      "heading_deg": 278,
+      "scale": 1.34
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 9439,
+      "y": 1434,
+      "z": 563.25,
+      "heading_deg": 128,
+      "scale": 1.02
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 4565,
+      "y": -213,
+      "z": 328.06,
+      "heading_deg": 115,
+      "scale": 1.03
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -1189,
+      "y": 6024,
+      "z": 398.69,
+      "heading_deg": 121,
+      "scale": 1.37
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 4873,
+      "y": -783,
+      "z": 255.0,
+      "heading_deg": 97,
+      "scale": 0.86
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 9550,
+      "y": 3564,
+      "z": 381.61,
+      "heading_deg": 61,
+      "scale": 1.37
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 8411,
+      "y": 3062,
+      "z": 691.12,
+      "heading_deg": 297,
+      "scale": 1.16
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -2264,
+      "y": 6703,
+      "z": 363.42,
+      "heading_deg": 130,
+      "scale": 1.42
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 9440,
+      "y": 9360,
+      "z": 452.0,
+      "heading_deg": 22,
+      "scale": 1.04
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 6473,
+      "y": 11784,
+      "z": 507.44,
+      "heading_deg": 33,
+      "scale": 1.44
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 7089,
+      "y": 2584,
+      "z": 566.39,
+      "heading_deg": 344,
+      "scale": 1.3
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 11753,
+      "y": 207,
+      "z": 496.44,
+      "heading_deg": 120,
+      "scale": 0.88
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 6655,
+      "y": 318,
+      "z": 499.84,
+      "heading_deg": 213,
+      "scale": 1.32
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 6241,
+      "y": -2106,
+      "z": 233.19,
+      "heading_deg": 247,
+      "scale": 1.16
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -933,
+      "y": 3555,
+      "z": 480.5,
+      "heading_deg": 296,
+      "scale": 1.3
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 8204,
+      "y": 8462,
+      "z": 231.88,
+      "heading_deg": 326,
+      "scale": 1.03
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 7093,
+      "y": -1812,
+      "z": 234.06,
+      "heading_deg": 359,
+      "scale": 1.33
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -821,
+      "y": 8767,
+      "z": 609.5,
+      "heading_deg": 181,
+      "scale": 1.34
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -96,
+      "y": -836,
+      "z": 534.69,
+      "heading_deg": 256,
+      "scale": 1.38
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 7291,
+      "y": 9880,
+      "z": 244.13,
+      "heading_deg": 211,
+      "scale": 1.07
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 838,
+      "y": 958,
+      "z": 348.12,
+      "heading_deg": 147,
+      "scale": 0.93
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 5201,
+      "y": -4188,
+      "z": 430.62,
+      "heading_deg": 89,
+      "scale": 0.98
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 3352,
+      "y": 424,
+      "z": 398.03,
+      "heading_deg": 48,
+      "scale": 0.94
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -3209,
+      "y": 3225,
+      "z": 419.02,
+      "heading_deg": 161,
+      "scale": 0.95
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 2312,
+      "y": 10070,
+      "z": 769.34,
+      "heading_deg": 160,
+      "scale": 1.4
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 12443,
+      "y": 4151,
+      "z": 322.25,
+      "heading_deg": 49,
+      "scale": 1.06
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 1479,
+      "y": -1103,
+      "z": 606.3,
+      "heading_deg": 147,
+      "scale": 0.99
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 6260,
+      "y": 10371,
+      "z": 264.73,
+      "heading_deg": 102,
+      "scale": 0.98
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -1753,
+      "y": 8449,
+      "z": 540.69,
+      "heading_deg": 46,
+      "scale": 1.43
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 10839,
+      "y": 9005,
+      "z": 584.25,
+      "heading_deg": 93,
+      "scale": 1.02
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 9150,
+      "y": 3785,
+      "z": 414.69,
+      "heading_deg": 218,
+      "scale": 1.22
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -568,
+      "y": 10243,
+      "z": 594.08,
+      "heading_deg": 335,
+      "scale": 1.06
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 7140,
+      "y": 2052,
+      "z": 570.95,
+      "heading_deg": 48,
+      "scale": 1.0
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 9650,
+      "y": 8035,
+      "z": 331.12,
+      "heading_deg": 292,
+      "scale": 1.38
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 6074,
+      "y": 7321,
+      "z": 381.19,
+      "heading_deg": 57,
+      "scale": 1.05
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 3399,
+      "y": 11106,
+      "z": 367.31,
+      "heading_deg": 321,
+      "scale": 1.37
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 11232,
+      "y": 5442,
+      "z": 393.03,
+      "heading_deg": 241,
+      "scale": 1.34
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 9898,
+      "y": 5406,
+      "z": 403.75,
+      "heading_deg": 295,
+      "scale": 0.93
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -477,
+      "y": 1736,
+      "z": 296.0,
+      "heading_deg": 224,
+      "scale": 0.89
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -573,
+      "y": -2590,
+      "z": 322.77,
+      "heading_deg": 82,
+      "scale": 1.11
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -2883,
+      "y": 4381,
+      "z": 593.81,
+      "heading_deg": 264,
+      "scale": 0.88
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 6721,
+      "y": 4097,
+      "z": 340.28,
+      "heading_deg": 69,
+      "scale": 1.39
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 4308,
+      "y": -4070,
+      "z": 341.75,
+      "heading_deg": 273,
+      "scale": 1.44
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -507,
+      "y": 4201,
+      "z": 416.56,
+      "heading_deg": 231,
+      "scale": 1.43
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 527,
+      "y": -2144,
+      "z": 399.88,
+      "heading_deg": 243,
+      "scale": 1.1
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -1800,
+      "y": -195,
+      "z": 378.44,
+      "heading_deg": 304,
+      "scale": 0.85
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -1978,
+      "y": -676,
+      "z": 283.23,
+      "heading_deg": 274,
+      "scale": 1.35
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 5863,
+      "y": -4099,
+      "z": 508.69,
+      "heading_deg": 112,
+      "scale": 0.93
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 6816,
+      "y": 7843,
+      "z": 363.62,
+      "heading_deg": 171,
+      "scale": 1.31
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 3793,
+      "y": 1817,
+      "z": 262.44,
+      "heading_deg": 81,
+      "scale": 1.18
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 9733,
+      "y": 8603,
+      "z": 388.0,
+      "heading_deg": 162,
+      "scale": 1.28
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -4266,
+      "y": 2948,
+      "z": 415.75,
+      "heading_deg": 163,
+      "scale": 1.1
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 12283,
+      "y": 2804,
+      "z": 216.75,
+      "heading_deg": 213,
+      "scale": 1.02
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 2372,
+      "y": -3991,
+      "z": 244.51,
+      "heading_deg": 268,
+      "scale": 0.98
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 7905,
+      "y": 14,
+      "z": 505.94,
+      "heading_deg": 233,
+      "scale": 1.01
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 3432,
+      "y": 7457,
+      "z": 433.19,
+      "heading_deg": 128,
+      "scale": 1.23
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -2461,
+      "y": 2582,
+      "z": 356.25,
+      "heading_deg": 70,
+      "scale": 1.41
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 6031,
+      "y": -912,
+      "z": 263.76,
+      "heading_deg": 93,
+      "scale": 1.17
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 8064,
+      "y": 11649,
+      "z": 407.94,
+      "heading_deg": 342,
+      "scale": 1.15
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 751,
+      "y": 6294,
+      "z": 637.81,
+      "heading_deg": 304,
+      "scale": 1.14
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 6046,
+      "y": -31,
+      "z": 436.06,
+      "heading_deg": 162,
+      "scale": 1.05
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 119,
+      "y": 5482,
+      "z": 362.03,
+      "heading_deg": 321,
+      "scale": 1.32
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 8270,
+      "y": 8024,
+      "z": 287.5,
+      "heading_deg": 51,
+      "scale": 1.32
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 9299,
+      "y": 107,
+      "z": 448.46,
+      "heading_deg": 138,
+      "scale": 1.08
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 10675,
+      "y": 2778,
+      "z": 346.18,
+      "heading_deg": 88,
+      "scale": 1.42
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 5360,
+      "y": -3450,
+      "z": 488.0,
+      "heading_deg": 306,
+      "scale": 0.92
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -2582,
+      "y": 1080,
+      "z": 417.38,
+      "heading_deg": 179,
+      "scale": 1.43
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 4938,
+      "y": 12692,
+      "z": 517.5,
+      "heading_deg": 272,
+      "scale": 1.17
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 5039,
+      "y": 7661,
+      "z": 389.62,
+      "heading_deg": 354,
+      "scale": 0.97
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 11963,
+      "y": 6663,
+      "z": 312.44,
+      "heading_deg": 111,
+      "scale": 1.03
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 2473,
+      "y": 5571,
+      "z": 258.85,
+      "heading_deg": 65,
+      "scale": 1.02
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 6273,
+      "y": -3407,
+      "z": 489.85,
+      "heading_deg": 11,
+      "scale": 1.1
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -2622,
+      "y": 6045,
+      "z": 384.25,
+      "heading_deg": 162,
+      "scale": 1.33
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 5716,
+      "y": -2197,
+      "z": 286.69,
+      "heading_deg": 198,
+      "scale": 1.01
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 4975,
+      "y": 8743,
+      "z": 437.57,
+      "heading_deg": 168,
+      "scale": 0.99
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 2598,
+      "y": 1900,
+      "z": 304.12,
+      "heading_deg": 94,
+      "scale": 1.39
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 8554,
+      "y": -2447,
+      "z": 309.53,
+      "heading_deg": 354,
+      "scale": 1.37
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 8573,
+      "y": 4822,
+      "z": 368.25,
+      "heading_deg": 203,
+      "scale": 1.19
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 1514,
+      "y": -2173,
+      "z": 485.84,
+      "heading_deg": 211,
+      "scale": 1.0
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 10695,
+      "y": -1166,
+      "z": 513.75,
+      "heading_deg": 5,
+      "scale": 1.19
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 12605,
+      "y": 3391,
+      "z": 245.62,
+      "heading_deg": 187,
+      "scale": 0.96
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 6332,
+      "y": 11066,
+      "z": 422.62,
+      "heading_deg": 345,
+      "scale": 1.32
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 7173,
+      "y": 3012,
+      "z": 581.62,
+      "heading_deg": 283,
+      "scale": 1.32
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 2212,
+      "y": 9136,
+      "z": 840.75,
+      "heading_deg": 292,
+      "scale": 1.05
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -386,
+      "y": -1435,
+      "z": 410.69,
+      "heading_deg": 143,
+      "scale": 1.11
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -3474,
+      "y": 4027,
+      "z": 521.42,
+      "heading_deg": 198,
+      "scale": 0.88
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 9358,
+      "y": 7007,
+      "z": 421.96,
+      "heading_deg": 226,
+      "scale": 1.44
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 4971,
+      "y": -9,
+      "z": 374.31,
+      "heading_deg": 58,
+      "scale": 0.96
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 2152,
+      "y": -2195,
+      "z": 516.21,
+      "heading_deg": 266,
+      "scale": 1.05
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -2838,
+      "y": 7064,
+      "z": 318.75,
+      "heading_deg": 266,
+      "scale": 1.01
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 2303,
+      "y": 9576,
+      "z": 840.07,
+      "heading_deg": 97,
+      "scale": 1.11
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -1831,
+      "y": 5771,
+      "z": 393.54,
+      "heading_deg": 122,
+      "scale": 1.17
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 3697,
+      "y": 10333,
+      "z": 449.38,
+      "heading_deg": 48,
+      "scale": 1.22
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 2646,
+      "y": 7282,
+      "z": 535.88,
+      "heading_deg": 56,
+      "scale": 1.17
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 6865,
+      "y": 10796,
+      "z": 397.31,
+      "heading_deg": 154,
+      "scale": 1.45
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -3359,
+      "y": 5449,
+      "z": 544.81,
+      "heading_deg": 152,
+      "scale": 1.21
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 7770,
+      "y": 7340,
+      "z": 418.5,
+      "heading_deg": 231,
+      "scale": 1.04
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 10271,
+      "y": 914,
+      "z": 492.19,
+      "heading_deg": 49,
+      "scale": 1.39
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 1189,
+      "y": 10809,
+      "z": 683.88,
+      "heading_deg": 102,
+      "scale": 1.12
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 12422,
+      "y": 4762,
+      "z": 368.3,
+      "heading_deg": 6,
+      "scale": 1.39
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -1847,
+      "y": -2059,
+      "z": 274.06,
+      "heading_deg": 152,
+      "scale": 1.11
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 9193,
+      "y": -2285,
+      "z": 399.5,
+      "heading_deg": 103,
+      "scale": 1.16
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 3765,
+      "y": -3834,
+      "z": 316.06,
+      "heading_deg": 149,
+      "scale": 1.33
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 10218,
+      "y": 8935,
+      "z": 506.12,
+      "heading_deg": 173,
+      "scale": 0.97
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 8561,
+      "y": 6652,
+      "z": 472.22,
+      "heading_deg": 249,
+      "scale": 0.98
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": -697,
+      "y": 11060,
+      "z": 586.99,
+      "heading_deg": 343,
+      "scale": 1.29
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 1909,
+      "y": 6959,
+      "z": 659.56,
+      "heading_deg": 350,
+      "scale": 1.41
+    },
+    {
+      "id": "fp_pine",
+      "model": "pine_01.dae",
+      "x": 11939,
+      "y": 2327,
+      "z": 305.11,
+      "heading_deg": 166,
+      "scale": 1.12
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 6256,
+      "y": 4879,
+      "z": 263.94,
+      "heading_deg": 210,
+      "scale": 1.46
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 2089,
+      "y": 7083,
+      "z": 637.81,
+      "heading_deg": 147,
+      "scale": 1.47
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 6877,
+      "y": 2281,
+      "z": 501.46,
+      "heading_deg": 322,
+      "scale": 0.8
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 1852,
+      "y": 3210,
+      "z": 259.92,
+      "heading_deg": 359,
+      "scale": 1.58
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 1383,
+      "y": 3204,
+      "z": 282.83,
+      "heading_deg": 357,
+      "scale": 1.23
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 1537,
+      "y": 7502,
+      "z": 759.88,
+      "heading_deg": 183,
+      "scale": 1.26
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 1225,
+      "y": 3054,
+      "z": 313.12,
+      "heading_deg": 134,
+      "scale": 1.28
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 2043,
+      "y": 7197,
+      "z": 666.75,
+      "heading_deg": 118,
+      "scale": 0.98
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 5106,
+      "y": 5911,
+      "z": 256.0,
+      "heading_deg": 314,
+      "scale": 1.23
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 6508,
+      "y": 2346,
+      "z": 392.38,
+      "heading_deg": 330,
+      "scale": 1.55
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 1794,
+      "y": 4916,
+      "z": 259.2,
+      "heading_deg": 174,
+      "scale": 1.48
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 1958,
+      "y": 2724,
+      "z": 275.38,
+      "heading_deg": 249,
+      "scale": 1.4
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 2374,
+      "y": 4282,
+      "z": 256.0,
+      "heading_deg": 90,
+      "scale": 0.84
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 6688,
+      "y": 5710,
+      "z": 316.0,
+      "heading_deg": 292,
+      "scale": 0.86
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 2883,
+      "y": 4495,
+      "z": 256.0,
+      "heading_deg": 128,
+      "scale": 1.52
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 2632,
+      "y": 3064,
+      "z": 256.0,
+      "heading_deg": 156,
+      "scale": 0.73
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 6343,
+      "y": 4974,
+      "z": 275.94,
+      "heading_deg": 262,
+      "scale": 0.9
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 5881,
+      "y": 2562,
+      "z": 271.44,
+      "heading_deg": 330,
+      "scale": 1.15
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 2838,
+      "y": 7159,
+      "z": 466.19,
+      "heading_deg": 150,
+      "scale": 1.1
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 3728,
+      "y": 2098,
+      "z": 256.0,
+      "heading_deg": 26,
+      "scale": 1.4
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 1947,
+      "y": 2291,
+      "z": 311.94,
+      "heading_deg": 216,
+      "scale": 0.84
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 2534,
+      "y": 2935,
+      "z": 256.0,
+      "heading_deg": 101,
+      "scale": 0.72
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 4283,
+      "y": 2410,
+      "z": 256.0,
+      "heading_deg": 334,
+      "scale": 1.11
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 6315,
+      "y": 5906,
+      "z": 291.81,
+      "heading_deg": 206,
+      "scale": 1.39
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 5125,
+      "y": 2336,
+      "z": 256.0,
+      "heading_deg": 23,
+      "scale": 0.78
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 5986,
+      "y": 3407,
+      "z": 256.0,
+      "heading_deg": 17,
+      "scale": 0.96
+    },
+    {
+      "id": "fp_rock",
+      "model": "moss_rock_01.dae",
+      "x": 1910,
+      "y": 4101,
+      "z": 256.0,
+      "heading_deg": 79,
+      "scale": 0.8
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 3109,
+      "y": 4221,
+      "z": 256.0,
+      "heading_deg": 151,
+      "scale": 0.8
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 6699,
+      "y": 5973,
+      "z": 324.47,
+      "heading_deg": 255,
+      "scale": 1.51
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 2761,
+      "y": 4251,
+      "z": 256.0,
+      "heading_deg": 137,
+      "scale": 1.26
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 3488,
+      "y": 2949,
+      "z": 256.0,
+      "heading_deg": 63,
+      "scale": 0.83
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 2902,
+      "y": 3203,
+      "z": 256.0,
+      "heading_deg": 109,
+      "scale": 0.81
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 2683,
+      "y": 6510,
+      "z": 357.56,
+      "heading_deg": 78,
+      "scale": 1.02
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 4301,
+      "y": 2912,
+      "z": 256.0,
+      "heading_deg": 110,
+      "scale": 0.71
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 3084,
+      "y": 4649,
+      "z": 256.0,
+      "heading_deg": 260,
+      "scale": 1.48
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 6898,
+      "y": 4940,
+      "z": 353.14,
+      "heading_deg": 298,
+      "scale": 1.18
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 5526,
+      "y": 5467,
+      "z": 256.0,
+      "heading_deg": 265,
+      "scale": 1.32
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 6541,
+      "y": 3107,
+      "z": 337.88,
+      "heading_deg": 209,
+      "scale": 0.81
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 5401,
+      "y": 5859,
+      "z": 256.0,
+      "heading_deg": 348,
+      "scale": 0.93
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 2307,
+      "y": 1916,
+      "z": 328.13,
+      "heading_deg": 314,
+      "scale": 0.77
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 1768,
+      "y": 1724,
+      "z": 381.75,
+      "heading_deg": 315,
+      "scale": 1.53
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 4445,
+      "y": 3150,
+      "z": 256.0,
+      "heading_deg": 121,
+      "scale": 1.56
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 6402,
+      "y": 7265,
+      "z": 392.12,
+      "heading_deg": 255,
+      "scale": 1.03
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 6856,
+      "y": 7051,
+      "z": 412.5,
+      "heading_deg": 189,
+      "scale": 1.3
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 4322,
+      "y": 3392,
+      "z": 256.0,
+      "heading_deg": 71,
+      "scale": 0.86
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 1862,
+      "y": 3553,
+      "z": 256.0,
+      "heading_deg": 93,
+      "scale": 1.53
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 5568,
+      "y": 2126,
+      "z": 271.12,
+      "heading_deg": 58,
+      "scale": 1.27
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 6316,
+      "y": 4154,
+      "z": 261.5,
+      "heading_deg": 308,
+      "scale": 0.74
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 6829,
+      "y": 5953,
+      "z": 336.26,
+      "heading_deg": 211,
+      "scale": 0.86
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 3939,
+      "y": 6086,
+      "z": 256.0,
+      "heading_deg": 293,
+      "scale": 0.77
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 6786,
+      "y": 4922,
+      "z": 336.32,
+      "heading_deg": 319,
+      "scale": 0.88
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 4761,
+      "y": 7002,
+      "z": 293.62,
+      "heading_deg": 139,
+      "scale": 1.3
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 4311,
+      "y": 1920,
+      "z": 256.0,
+      "heading_deg": 111,
+      "scale": 1.44
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 3185,
+      "y": 5950,
+      "z": 256.0,
+      "heading_deg": 4,
+      "scale": 1.45
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 5647,
+      "y": 2062,
+      "z": 280.9,
+      "heading_deg": 63,
+      "scale": 1.54
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 1525,
+      "y": 7602,
+      "z": 761.38,
+      "heading_deg": 115,
+      "scale": 0.98
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 3178,
+      "y": 1894,
+      "z": 268.62,
+      "heading_deg": 213,
+      "scale": 0.76
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 1286,
+      "y": 4198,
+      "z": 240.0,
+      "heading_deg": 138,
+      "scale": 1.04
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 5280,
+      "y": 4432,
+      "z": 256.0,
+      "heading_deg": 334,
+      "scale": 0.9
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 5833,
+      "y": 5640,
+      "z": 260.78,
+      "heading_deg": 215,
+      "scale": 1.48
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 3190,
+      "y": 6414,
+      "z": 282.44,
+      "heading_deg": 6,
+      "scale": 1.31
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 1845,
+      "y": 5643,
+      "z": 323.15,
+      "heading_deg": 38,
+      "scale": 1.14
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 3605,
+      "y": 4365,
+      "z": 256.0,
+      "heading_deg": 351,
+      "scale": 1.31
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 2788,
+      "y": 3419,
+      "z": 256.0,
+      "heading_deg": 315,
+      "scale": 0.82
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 2393,
+      "y": 1802,
+      "z": 336.75,
+      "heading_deg": 75,
+      "scale": 1.41
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 2684,
+      "y": 5044,
+      "z": 256.0,
+      "heading_deg": 58,
+      "scale": 1.32
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 5895,
+      "y": 2257,
+      "z": 291.54,
+      "heading_deg": 91,
+      "scale": 1.4
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 6833,
+      "y": 4298,
+      "z": 364.25,
+      "heading_deg": 200,
+      "scale": 1.18
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 5618,
+      "y": 3363,
+      "z": 256.0,
+      "heading_deg": 78,
+      "scale": 1.11
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 3390,
+      "y": 3349,
+      "z": 256.0,
+      "heading_deg": 58,
+      "scale": 1.3
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 2436,
+      "y": 3677,
+      "z": 256.0,
+      "heading_deg": 136,
+      "scale": 1.19
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 2175,
+      "y": 4529,
+      "z": 256.0,
+      "heading_deg": 194,
+      "scale": 1.51
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 1986,
+      "y": 3709,
+      "z": 256.0,
+      "heading_deg": 149,
+      "scale": 1.41
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 1854,
+      "y": 6803,
+      "z": 637.25,
+      "heading_deg": 181,
+      "scale": 0.91
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 1905,
+      "y": 3817,
+      "z": 256.0,
+      "heading_deg": 255,
+      "scale": 0.77
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 3563,
+      "y": 2141,
+      "z": 256.0,
+      "heading_deg": 293,
+      "scale": 1.03
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 5147,
+      "y": 4539,
+      "z": 256.0,
+      "heading_deg": 354,
+      "scale": 1.16
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 4884,
+      "y": 1463,
+      "z": 318.94,
+      "heading_deg": 216,
+      "scale": 1.57
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 3642,
+      "y": 1958,
+      "z": 256.0,
+      "heading_deg": 47,
+      "scale": 1.57
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 2687,
+      "y": 7057,
+      "z": 476.5,
+      "heading_deg": 207,
+      "scale": 0.94
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 2836,
+      "y": 5443,
+      "z": 256.0,
+      "heading_deg": 222,
+      "scale": 1.55
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 1747,
+      "y": 3665,
+      "z": 256.0,
+      "heading_deg": 36,
+      "scale": 1.52
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 6357,
+      "y": 2987,
+      "z": 304.78,
+      "heading_deg": 118,
+      "scale": 0.76
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 1754,
+      "y": 3264,
+      "z": 261.19,
+      "heading_deg": 354,
+      "scale": 0.96
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 5853,
+      "y": 4162,
+      "z": 256.0,
+      "heading_deg": 296,
+      "scale": 1.04
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 4416,
+      "y": 7536,
+      "z": 376.5,
+      "heading_deg": 134,
+      "scale": 1.0
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 3632,
+      "y": 3047,
+      "z": 256.0,
+      "heading_deg": 355,
+      "scale": 1.56
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 3272,
+      "y": 6306,
+      "z": 269.62,
+      "heading_deg": 93,
+      "scale": 0.91
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 6879,
+      "y": 2564,
+      "z": 493.44,
+      "heading_deg": 331,
+      "scale": 1.26
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 2039,
+      "y": 4528,
+      "z": 256.0,
+      "heading_deg": 342,
+      "scale": 1.39
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 6720,
+      "y": 6061,
+      "z": 330.81,
+      "heading_deg": 334,
+      "scale": 0.86
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 5921,
+      "y": 1978,
+      "z": 317.81,
+      "heading_deg": 258,
+      "scale": 1.34
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 3305,
+      "y": 2534,
+      "z": 256.0,
+      "heading_deg": 210,
+      "scale": 1.03
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 3971,
+      "y": 6778,
+      "z": 287.44,
+      "heading_deg": 225,
+      "scale": 0.73
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 3818,
+      "y": 4400,
+      "z": 256.0,
+      "heading_deg": 41,
+      "scale": 1.03
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 3488,
+      "y": 6483,
+      "z": 276.48,
+      "heading_deg": 145,
+      "scale": 1.14
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 1305,
+      "y": 7491,
+      "z": 785.81,
+      "heading_deg": 19,
+      "scale": 0.97
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 3622,
+      "y": 3553,
+      "z": 256.0,
+      "heading_deg": 187,
+      "scale": 0.82
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 2960,
+      "y": 7611,
+      "z": 536.52,
+      "heading_deg": 350,
+      "scale": 1.08
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 6335,
+      "y": 2479,
+      "z": 340.81,
+      "heading_deg": 332,
+      "scale": 0.8
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 1734,
+      "y": 2961,
+      "z": 274.56,
+      "heading_deg": 303,
+      "scale": 1.08
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 2647,
+      "y": 5917,
+      "z": 268.96,
+      "heading_deg": 57,
+      "scale": 0.88
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 2509,
+      "y": 4327,
+      "z": 256.0,
+      "heading_deg": 176,
+      "scale": 1.41
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 4703,
+      "y": 2252,
+      "z": 256.0,
+      "heading_deg": 90,
+      "scale": 1.05
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 4957,
+      "y": 1898,
+      "z": 265.38,
+      "heading_deg": 331,
+      "scale": 1.05
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 1651,
+      "y": 3618,
+      "z": 255.78,
+      "heading_deg": 62,
+      "scale": 1.01
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 3377,
+      "y": 7297,
+      "z": 402.12,
+      "heading_deg": 199,
+      "scale": 1.53
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 3582,
+      "y": 7534,
+      "z": 428.88,
+      "heading_deg": 34,
+      "scale": 0.88
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 1704,
+      "y": 4291,
+      "z": 250.5,
+      "heading_deg": 62,
+      "scale": 1.42
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 5907,
+      "y": 3575,
+      "z": 256.0,
+      "heading_deg": 29,
+      "scale": 1.06
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 2939,
+      "y": 3016,
+      "z": 256.0,
+      "heading_deg": 249,
+      "scale": 1.49
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 1371,
+      "y": 1819,
+      "z": 388.98,
+      "heading_deg": 219,
+      "scale": 0.84
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 2395,
+      "y": 2891,
+      "z": 256.0,
+      "heading_deg": 55,
+      "scale": 0.85
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 5015,
+      "y": 4851,
+      "z": 256.0,
+      "heading_deg": 297,
+      "scale": 1.28
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 6153,
+      "y": 5399,
+      "z": 272.56,
+      "heading_deg": 118,
+      "scale": 0.91
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 2981,
+      "y": 5610,
+      "z": 256.0,
+      "heading_deg": 260,
+      "scale": 0.74
+    },
+    {
+      "id": "fp_fern",
+      "model": "fern_01.dae",
+      "x": 2983,
+      "y": 6477,
+      "z": 310.22,
+      "heading_deg": 14,
+      "scale": 0.84
+    }
+  ]
+}

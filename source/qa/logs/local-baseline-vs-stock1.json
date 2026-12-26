@@ -1,0 +1,22 @@
+{
+  "a_sha256": "67921bec4ece0899301ecd6f3adfccb3528696f29faf9d049730fab3c3cfe4f9",
+  "b_sha256": "a66c1fed54acc7dda4afea2b9b9ac9c8ab79311206b682c76aa379fd8a69c682",
+  "byte_identical": false,
+  "only_a": [
+    "assets/android_omwfx/android_optics_051.omwfx"
+  ],
+  "only_b": [
+    "assets/android_stock/android_stock_neutral.omwfx"
+  ],
+  "different_uncompressed_bytes": [
+    "AndroidManifest.xml",
+    "META-INF/CERT.RSA",
+    "META-INF/CERT.SF",
+    "META-INF/MANIFEST.MF",
+    "classes8.dex",
+    "classes9.dex",
+    "lib/arm64-v8a/libhandheld.so",
+    "resources.arsc"
+  ],
+  "note": "This edit-free comparison includes every ZIP member, including JAR signatures. ZIP metadata, member order and the APK Signing Block may differ even with equal member payloads. Genuine build reproducibility also requires independently clean build logs and provenance."
+}

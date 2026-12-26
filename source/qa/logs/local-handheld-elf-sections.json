@@ -1,0 +1,249 @@
+{
+  "baseline": {
+    "sections": {
+      "": {
+        "bytes": 0,
+        "flags": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      ".bss": {
+        "bytes": 32,
+        "flags": 3,
+        "sha256": "NOBITS"
+      },
+      ".comment": {
+        "bytes": 204,
+        "flags": 48,
+        "sha256": "ac21818f8accf336d947d709429f5398b815e7efa97b03e6e56ff1f95665fb15"
+      },
+      ".data.rel.ro": {
+        "bytes": 8,
+        "flags": 3,
+        "sha256": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
+      },
+      ".dynamic": {
+        "bytes": 432,
+        "flags": 3,
+        "sha256": "5971b27ef5884a367011d3ee5670433ba6623abb979db8e2e020670cd470de49"
+      },
+      ".dynstr": {
+        "bytes": 209,
+        "flags": 2,
+        "sha256": "8bc364b6b61503e0702d8d1c9f12dbcf52a86a7cbe06db83d5c8cb8c785054fe"
+      },
+      ".dynsym": {
+        "bytes": 216,
+        "flags": 2,
+        "sha256": "57abf9e4c29d5824bbbaeb40cf5f083288431affbcaab425d47d8a2e856ed5a2"
+      },
+      ".eh_frame": {
+        "bytes": 248,
+        "flags": 2,
+        "sha256": "9afeb0cdbcae3ff64ab4102af8d93463ccb30f94891929cde578dbca841ed7c9"
+      },
+      ".eh_frame_hdr": {
+        "bytes": 76,
+        "flags": 2,
+        "sha256": "842bb388f601d93d4029a285d8db006bfff6088588b21d102c5bf2e6198221a5"
+      },
+      ".fini_array": {
+        "bytes": 16,
+        "flags": 3,
+        "sha256": "374708fff7719dd5979ec875d56cd2286f6d3cf7ec317a3b25632aab28ec37bb"
+      },
+      ".gnu.hash": {
+        "bytes": 36,
+        "flags": 2,
+        "sha256": "95989ceb5c89efecb677f774b6341aa92bfe395c31557c4b8b4233cce0d89d0d"
+      },
+      ".gnu.version": {
+        "bytes": 18,
+        "flags": 2,
+        "sha256": "fc6089f51c80b7bc92273795544bc151cfaca9b414f15d6e35453072b4f09668"
+      },
+      ".gnu.version_r": {
+        "bytes": 64,
+        "flags": 2,
+        "sha256": "5a1b9a17a38b1e31f5507bda58f69860565876f1faa7dc45287503ba8009bd74"
+      },
+      ".got.plt": {
+        "bytes": 72,
+        "flags": 3,
+        "sha256": "5a64a228b1f0e4df7c0a25ccf2919aa02943686af5b8881492e7c3ee0aec09e9"
+      },
+      ".hash": {
+        "bytes": 80,
+        "flags": 2,
+        "sha256": "1590c5a93e879f39867a47b3b946a83ffb34ba764836b201503e52c927e91d2a"
+      },
+      ".note.android.ident": {
+        "bytes": 152,
+        "flags": 2,
+        "sha256": "45449dd4558a7f971e09653676ea0aad98244343a3550f1a9bc33d8fef7cac90"
+      },
+      ".note.gnu.build-id": {
+        "bytes": 36,
+        "flags": 2,
+        "sha256": "3bbe40ebd40707231a90f44db7e34ccd786dd0ffa154d0c992ceb2d2d9d5c12a"
+      },
+      ".plt": {
+        "bytes": 128,
+        "flags": 6,
+        "sha256": "9c60eecd5a118b176d24daac2b51ae8f965589398d6975a753605cd49c6a91d2"
+      },
+      ".rela.dyn": {
+        "bytes": 72,
+        "flags": 2,
+        "sha256": "9f701755f8e3887f4b4e3f2ce30d1e296116df973eec2e5862273c6add8ec1a5"
+      },
+      ".rela.plt": {
+        "bytes": 144,
+        "flags": 66,
+        "sha256": "f80907fe8cda234247c19f58f52b2b507421bcf9c9a23d95185e1b860c3df824"
+      },
+      ".rodata": {
+        "bytes": 206,
+        "flags": 50,
+        "sha256": "54afd34dac9c1e3db69ab4808fe591820d172baca709585df279e93b835e3de3"
+      },
+      ".shstrtab": {
+        "bytes": 219,
+        "flags": 0,
+        "sha256": "975fc75c8083a1c8803d0bfdff5726d0c24d72b090c581027d1009818879c601"
+      },
+      ".text": {
+        "bytes": 756,
+        "flags": 6,
+        "sha256": "1a3e301448427e02555f6d71ecf32d025898e3744c4c6cf5a1f87c6d74cfe5d6"
+      }
+    },
+    "sha256": "56640ba3db51f2ecd0d4e181cd9b65525fdd7996dd5ab76c56422cf581e267a9",
+    "size": 5464
+  },
+  "different_sections": [
+    ".note.gnu.build-id"
+  ],
+  "member": "lib/arm64-v8a/libhandheld.so",
+  "scope": "Byte hashes and section-size/flags comparison only; nonsection metadata or padding may also differ, not a proof of bit-reproducible linking.",
+  "stock1": {
+    "sections": {
+      "": {
+        "bytes": 0,
+        "flags": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      ".bss": {
+        "bytes": 32,
+        "flags": 3,
+        "sha256": "NOBITS"
+      },
+      ".comment": {
+        "bytes": 204,
+        "flags": 48,
+        "sha256": "ac21818f8accf336d947d709429f5398b815e7efa97b03e6e56ff1f95665fb15"
+      },
+      ".data.rel.ro": {
+        "bytes": 8,
+        "flags": 3,
+        "sha256": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
+      },
+      ".dynamic": {
+        "bytes": 432,
+        "flags": 3,
+        "sha256": "5971b27ef5884a367011d3ee5670433ba6623abb979db8e2e020670cd470de49"
+      },
+      ".dynstr": {
+        "bytes": 209,
+        "flags": 2,
+        "sha256": "8bc364b6b61503e0702d8d1c9f12dbcf52a86a7cbe06db83d5c8cb8c785054fe"
+      },
+      ".dynsym": {
+        "bytes": 216,
+        "flags": 2,
+        "sha256": "57abf9e4c29d5824bbbaeb40cf5f083288431affbcaab425d47d8a2e856ed5a2"
+      },
+      ".eh_frame": {
+        "bytes": 248,
+        "flags": 2,
+        "sha256": "9afeb0cdbcae3ff64ab4102af8d93463ccb30f94891929cde578dbca841ed7c9"
+      },
+      ".eh_frame_hdr": {
+        "bytes": 76,
+        "flags": 2,
+        "sha256": "842bb388f601d93d4029a285d8db006bfff6088588b21d102c5bf2e6198221a5"
+      },
+      ".fini_array": {
+        "bytes": 16,
+        "flags": 3,
+        "sha256": "374708fff7719dd5979ec875d56cd2286f6d3cf7ec317a3b25632aab28ec37bb"
+      },
+      ".gnu.hash": {
+        "bytes": 36,
+        "flags": 2,
+        "sha256": "95989ceb5c89efecb677f774b6341aa92bfe395c31557c4b8b4233cce0d89d0d"
+      },
+      ".gnu.version": {
+        "bytes": 18,
+        "flags": 2,
+        "sha256": "fc6089f51c80b7bc92273795544bc151cfaca9b414f15d6e35453072b4f09668"
+      },
+      ".gnu.version_r": {
+        "bytes": 64,
+        "flags": 2,
+        "sha256": "5a1b9a17a38b1e31f5507bda58f69860565876f1faa7dc45287503ba8009bd74"
+      },
+      ".got.plt": {
+        "bytes": 72,
+        "flags": 3,
+        "sha256": "5a64a228b1f0e4df7c0a25ccf2919aa02943686af5b8881492e7c3ee0aec09e9"
+      },
+      ".hash": {
+        "bytes": 80,
+        "flags": 2,
+        "sha256": "1590c5a93e879f39867a47b3b946a83ffb34ba764836b201503e52c927e91d2a"
+      },
+      ".note.android.ident": {
+        "bytes": 152,
+        "flags": 2,
+        "sha256": "45449dd4558a7f971e09653676ea0aad98244343a3550f1a9bc33d8fef7cac90"
+      },
+      ".note.gnu.build-id": {
+        "bytes": 36,
+        "flags": 2,
+        "sha256": "fd5e1413595ec5192421fceb56c6bcb3635f859c3e2e847bc1b6aa3d4d8d57c4"
+      },
+      ".plt": {
+        "bytes": 128,
+        "flags": 6,
+        "sha256": "9c60eecd5a118b176d24daac2b51ae8f965589398d6975a753605cd49c6a91d2"
+      },
+      ".rela.dyn": {
+        "bytes": 72,
+        "flags": 2,
+        "sha256": "9f701755f8e3887f4b4e3f2ce30d1e296116df973eec2e5862273c6add8ec1a5"
+      },
+      ".rela.plt": {
+        "bytes": 144,
+        "flags": 66,
+        "sha256": "f80907fe8cda234247c19f58f52b2b507421bcf9c9a23d95185e1b860c3df824"
+      },
+      ".rodata": {
+        "bytes": 206,
+        "flags": 50,
+        "sha256": "54afd34dac9c1e3db69ab4808fe591820d172baca709585df279e93b835e3de3"
+      },
+      ".shstrtab": {
+        "bytes": 219,
+        "flags": 0,
+        "sha256": "975fc75c8083a1c8803d0bfdff5726d0c24d72b090c581027d1009818879c601"
+      },
+      ".text": {
+        "bytes": 756,
+        "flags": 6,
+        "sha256": "1a3e301448427e02555f6d71ecf32d025898e3744c4c6cf5a1f87c6d74cfe5d6"
+      }
+    },
+    "sha256": "d1aa2bfe3aa12816205d1c34dc4689e31837479ef03c965fab3e581bec27a219",
+    "size": 5464
+  }
+}

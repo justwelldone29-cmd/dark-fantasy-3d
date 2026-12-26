@@ -1,0 +1,23 @@
+{
+  "version": "2026-12-26",
+  "repositories": [
+    {
+      "name": "openmw",
+      "purpose": "Открытый движок C++ для анализа и разработки совместимости",
+      "git": "https://github.com/OpenMW/openmw.git",
+      "tag": "openmw-0.52.0",
+      "commit": "6624b6b9355a58d3f6f79a629c9694d904dc1b3c",
+      "archive": "https://github.com/OpenMW/openmw/archive/6624b6b9355a58d3f6f79a629c9694d904dc1b3c.zip",
+      "license": "GPL-3.0"
+    },
+    {
+      "name": "OpenMW-Android",
+      "purpose": "Порт ARM64 Android: лаунчер, управление, ресурсы движка и сценарии сборки",
+      "git": "https://github.com/Andiweli/OpenMW-Android.git",
+      "tag": "0.52.0-1",
+      "commit": "138d8ac496a8c65aba542db92685ce782a64352f",
+      "archive": "https://github.com/Andiweli/OpenMW-Android/archive/138d8ac496a8c65aba542db92685ce782a64352f.zip",
+      "license": "GPL-3.0; проверить лицензии сторонних компонентов"
+    }
+  ]
+}

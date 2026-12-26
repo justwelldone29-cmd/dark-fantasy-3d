@@ -1,0 +1,3 @@
+Kotlin runtime digest: PASS
+Kotlin runtime digest: REJECTED private.omwfx
+Kotlin runtime digest: REJECTED user.omwfx

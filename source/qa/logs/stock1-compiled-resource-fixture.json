@@ -1,0 +1,171 @@
+{
+  "scope": "real Android Build Tools on synthetic compiled resource table only. APK lacks game, DEX and signing. Not installable or distributed.",
+  "passes": true,
+  "positive": {
+    "resources": {
+      "array/pref_shadersDir_entries": {
+        "(default)": [
+          "Original",
+          "Modified",
+          "Zesterer",
+          "Neutral (no effects)"
+        ],
+        "de": [
+          "Original",
+          "Modified",
+          "Zesterer",
+          "Neutral (keine Effekte)"
+        ],
+        "pl": [
+          "Original",
+          "Modified",
+          "Zesterer",
+          "Neutralny (bez efektów)"
+        ],
+        "ko": [
+          "Original",
+          "Modified",
+          "Zesterer",
+          "중립 (효과 없음)"
+        ],
+        "fr": [
+          "Original",
+          "Modified",
+          "Zesterer",
+          "Neutre (sans effets)"
+        ],
+        "ru": [
+          "Original",
+          "Modified",
+          "Zesterer",
+          "Нейтральный (без эффектов)"
+        ],
+        "sv": [
+          "Original",
+          "Modified",
+          "Zesterer",
+          "Neutral (inga effekter)"
+        ]
+      },
+      "array/pref_shadersDir_values": {
+        "(default)": [
+          "none",
+          "modified",
+          "zesterer",
+          "stock_neutral"
+        ]
+      },
+      "string/app_name": {
+        "(default)": [
+          "OpenMW Stock"
+        ],
+        "de": [
+          "OpenMW Stock"
+        ],
+        "pl": [
+          "OpenMW Stock"
+        ],
+        "ko": [
+          "OpenMW Stock"
+        ],
+        "fr": [
+          "OpenMW Stock"
+        ],
+        "ru": [
+          "OpenMW Stock"
+        ],
+        "sv": [
+          "OpenMW Stock"
+        ]
+      }
+    },
+    "issues": [],
+    "failures": []
+  },
+  "negative": {
+    "resources": {
+      "array/pref_shadersDir_entries": {
+        "(default)": [
+          "Original",
+          "Modified",
+          "Zesterer",
+          "Neutral (no effects)"
+        ],
+        "de": [
+          "Original",
+          "Modified",
+          "Zesterer",
+          "Neutral (keine Effekte)"
+        ],
+        "pl": [
+          "Original",
+          "Modified",
+          "Zesterer",
+          "Neutralny (bez efektów)"
+        ],
+        "ko": [
+          "Original",
+          "Modified",
+          "Zesterer",
+          "중립 (효과 없음)"
+        ],
+        "fr": [
+          "Original",
+          "Modified",
+          "Zesterer",
+          "Neutre (sans effets)"
+        ],
+        "ru": [
+          "Original",
+          "Modified",
+          "Zesterer",
+          "OMWFX"
+        ],
+        "sv": [
+          "Original",
+          "Modified",
+          "Zesterer",
+          "Neutral (inga effekter)"
+        ]
+      },
+      "array/pref_shadersDir_values": {
+        "(default)": [
+          "none",
+          "modified",
+          "zesterer",
+          "stock_neutral"
+        ]
+      },
+      "string/app_name": {
+        "(default)": [
+          "OpenMW Stock"
+        ],
+        "de": [
+          "OpenMW Stock"
+        ],
+        "pl": [
+          "OpenMW Stock"
+        ],
+        "ko": [
+          "OpenMW Stock"
+        ],
+        "fr": [
+          "OpenMW Stock"
+        ],
+        "ru": [
+          "OpenMW Stock"
+        ],
+        "sv": [
+          "OpenMW Stock"
+        ]
+      }
+    },
+    "issues": [
+      "bad preset entries: ru",
+      "old/unknown preset labels: ru"
+    ],
+    "failures": [
+      "stock1 compiled preset/app label table failed"
+    ]
+  }
+}

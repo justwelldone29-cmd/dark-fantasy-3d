@@ -1,0 +1,19 @@
+{
+  "scope": "OMWFX package names and exact bytes only",
+  "expected": {
+    "assets/android_stock/android_stock_neutral.omwfx": "582212b7f6970c8aa764f044d6faaf7e7dfdc2109867c78bfc6c98a7d74a83a6",
+    "assets/libopenmw/resources/vfs/shaders/adjustments.omwfx": "5e65150806d217423d70fc640b21387445fdf3804fd3f4f07a73651a334ec5c2",
+    "assets/libopenmw/resources/vfs/shaders/bloomlinear.omwfx": "31ca5ae4331a2af7873d15d51627d8cfcfd16b709fb6bbabf19e08315bd2fec1",
+    "assets/libopenmw/resources/vfs/shaders/debug.omwfx": "2fae544ee4b68f664ef752be4a6b07df93efa08d4d01743ef84fc379fc7f4e60",
+    "assets/libopenmw/resources/vfs/shaders/internal_distortion.omwfx": "b5c552e4d5818db382257a3dc118bfca6d6cf27b397811ea79ba2b9d6f162729"
+  },
+  "missing": [
+    "assets/android_stock/android_stock_neutral.omwfx"
+  ],
+  "unexpected": [
+    "assets/android_omwfx/android_optics_051.omwfx"
+  ],
+  "duplicates": false,
+  "mismatches": [],
+  "pass": false
+}

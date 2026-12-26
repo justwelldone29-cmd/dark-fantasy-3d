@@ -1,0 +1,59 @@
+{
+  "result": "pass",
+  "scope": "host EGL pbuffer; adapted OMWFX input/output wrappers; no GL4ES or Android",
+  "vendor": "Mesa",
+  "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "version": "OpenGL ES 2.0 Mesa 25.0.7-2+deb13u1",
+  "samples": 8,
+  "rgba_matches": 8,
+  "pixels": [
+    [
+      13,
+      5,
+      18,
+      7
+    ],
+    [
+      50,
+      66,
+      125,
+      50
+    ],
+    [
+      87,
+      127,
+      232,
+      93
+    ],
+    [
+      124,
+      188,
+      83,
+      136
+    ],
+    [
+      161,
+      249,
+      190,
+      179
+    ],
+    [
+      198,
+      54,
+      41,
+      222
+    ],
+    [
+      235,
+      115,
+      148,
+      9
+    ],
+    [
+      16,
+      176,
+      255,
+      52
+    ]
+  ]
+}

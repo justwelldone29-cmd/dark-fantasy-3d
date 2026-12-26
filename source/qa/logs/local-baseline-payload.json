@@ -1,0 +1,55 @@
+{
+  "apk_additional_jni": [
+    "lib/arm64-v8a/libbugsnag-ndk.so",
+    "lib/arm64-v8a/libbugsnag-plugin-android-anr.so",
+    "lib/arm64-v8a/libhandheld.so"
+  ],
+  "apk_sha256": "67921bec4ece0899301ecd6f3adfccb3528696f29faf9d049730fab3c3cfe4f9",
+  "engine_assets": {
+    "different": [],
+    "extra_packaged": [],
+    "matched_count": 385,
+    "missing": []
+  },
+  "exact_payload_match": true,
+  "failures": [],
+  "local_jni": {
+    "independent_checked_engine": {
+      "matches_apk": true,
+      "sha256": "635b151c33ad99d81f22fddfb202ed89c16eb73286ed318b8aabb0a3904c99e0"
+    },
+    "libGL.so": {
+      "build_receipt_sha256": "491def2ed367916f50a1b2decba70cd9ac559fc1d9277ab61f26e44fe3714eba",
+      "packaged_sha256": "491def2ed367916f50a1b2decba70cd9ac559fc1d9277ab61f26e44fe3714eba",
+      "same_bytes": true,
+      "staged_sha256": "491def2ed367916f50a1b2decba70cd9ac559fc1d9277ab61f26e44fe3714eba"
+    },
+    "libSDL2.so": {
+      "packaged_sha256": "e1dd5f1c15f16c29028e8f32bcc632150ee302b9c66276003d5d5cc670876b96",
+      "same_bytes": true,
+      "staged_sha256": "e1dd5f1c15f16c29028e8f32bcc632150ee302b9c66276003d5d5cc670876b96"
+    },
+    "libc++_shared.so": {
+      "packaged_sha256": "3df4bc35be3fe35751b632a0be1d58a16e1c47b49816e8ccf956d6386299d83f",
+      "same_bytes": true,
+      "staged_sha256": "3df4bc35be3fe35751b632a0be1d58a16e1c47b49816e8ccf956d6386299d83f"
+    },
+    "libcollada-dom2.5-dp.so": {
+      "packaged_sha256": "33a035e237d0b2a6c99904ad6a66416847a62cc1b69d87555199c43d44a6120b",
+      "same_bytes": true,
+      "staged_sha256": "33a035e237d0b2a6c99904ad6a66416847a62cc1b69d87555199c43d44a6120b"
+    },
+    "libopenal.so": {
+      "packaged_sha256": "67b05b2b00223c35ab899931d0b704a93aa19e61bcaf0da71bf1bf42a85ac466",
+      "same_bytes": true,
+      "staged_sha256": "67b05b2b00223c35ab899931d0b704a93aa19e61bcaf0da71bf1bf42a85ac466"
+    },
+    "libopenmw.so": {
+      "build_receipt_sha256": "635b151c33ad99d81f22fddfb202ed89c16eb73286ed318b8aabb0a3904c99e0",
+      "packaged_sha256": "635b151c33ad99d81f22fddfb202ed89c16eb73286ed318b8aabb0a3904c99e0",
+      "same_bytes": true,
+      "staged_sha256": "635b151c33ad99d81f22fddfb202ed89c16eb73286ed318b8aabb0a3904c99e0"
+    }
+  },
+  "scope": "Same-byte comparison to supplied staged output; any AGP stripping or other transformation would need separate verification. Not independent source build reproducibility or complete dependency provenance."
+}

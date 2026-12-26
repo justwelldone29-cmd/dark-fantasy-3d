@@ -1,0 +1,13 @@
+id,area,platform,case,expected,status,notes
+T01,source,PC,verify pinned tags,correct commit IDs,NOT_RUN,
+T02,build,PC,upstream desktop compilation,successful build log,NOT_RUN,
+T03,build,Android,baseline ARM64 native build,libopenmw.so and matching resources,NOT_RUN,
+T04,build,Android,baseline Gradle assemble,debug APK built,NOT_RUN,
+T05,launch,Android,install and launch,launcher visible without crash,NOT_RUN,
+T06,data,Android,select user authorized test directory,permission acquired and errors handled,NOT_RUN,
+T07,data,PC,load supported authorized demo materials,report compatible and unsupported records,NOT_RUN,
+T08,data,Android,load same test materials,record differences versus desktop,NOT_RUN,
+T09,controls,Android,touch and controller input,usable controls in test scene,NOT_RUN,
+T10,performance,Android,20 minute demo and log capture,no crash and measured FPS frametime RAM,NOT_RUN,
+T11,lifecycle,Android,background resume and rotation,returns without loss or crash,NOT_RUN,
+T12,package,Android,audit debug APK contents,no commercial game data,NOT_RUN,

@@ -1,0 +1,40 @@
+{
+  "counts": {
+    "art": {
+      "expected": 18,
+      "matched": 18
+    },
+    "art credit": {
+      "expected": 2,
+      "matched": 2
+    },
+    "template": {
+      "expected": 383,
+      "matched": 383
+    },
+    "template alias": {
+      "expected": 1,
+      "matched": 1
+    },
+    "template credit": {
+      "expected": 2,
+      "matched": 2
+    },
+    "world": {
+      "expected": 1,
+      "matched": 1
+    }
+  },
+  "different": [],
+  "expected": 407,
+  "extra_data_paths": [],
+  "missing": [],
+  "pass": true,
+  "requires_license_review": [],
+  "scope": "Byte comparison with public-domain source commit/LFS OIDs, verified art receipts and original world source. Credits and license rows reviewed; no game execution or rights claim beyond documented provenance.",
+  "source_commit": "5cfb3cf53db4e744ef7a2f0b37f59e53719f2ad9",
+  "template_receipts": {
+    "Git blob": 13,
+    "LFS pinned object": 369
+  }
+}

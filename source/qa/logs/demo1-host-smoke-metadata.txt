@@ -1,0 +1,12 @@
+Host only: Debian 13 x86_64; official Linux OpenMW 0.52.0 Revision 6624b6b935.
+Verified upstream download:
+https://github.com/OpenMW/openmw/releases/download/openmw-0.52.0/OpenMW-0.52.0-Linux-x86_64.tar.xz
+Size 74481320 bytes; SHA256 ed9cb070ed27da39cef0f9a6345cd313c726b96fc2042a21ecb72771ab1f088d compared with GitHub release API.
+Selected runtime extracted 195372515 bytes, no systemwide install. Verified local ./openmw --version returned 0.52.0 and exact upstream revision prefix.
+Bundle: final externally pinned demo manifest SHA256 75587c9ff1dc52f8338746c5ce84dc81f1dfc1cbe4116be2f82e98f34264a199.
+Actual run: SDL_VIDEODRIVER=offscreen, software Mesa, no-sound=1, 800x600, navigation disabled, shadows disabled, isolated HOME/XDG directories.
+Bounded timeout 30 s; exit status 124 (timeout), engine logged Quitting peacefully after saving user storage; not a crash.
+Log has "Starting a new game", "Loading cell Frostpine Village (0, 0)" and all eight adjacent cells.
+No screenshot: official Debian Xvfb package fetches timed out / HTTP 503; existing dummy headless Xorg could not establish local sockets. No bypass attempted.
+The log contains missing optional weather mesh warnings (ashcloud.nif, blightcloud.nif, snow.nif, blizzard.nif), COLLADA CHANNEL1 binding warnings and ShaderVisitor unknown texture. World load confirmed; visual correctness, animation, FPS, controls, Android load and all-quest gameplay not confirmed.
+Log paths normalized to <HOST_TEST> and <DEMO_BUNDLE> only.

@@ -1,0 +1,7 @@
+Host BSA tests using unmodified OpenMW components, two independently generated archives
+6624b6b9355a58d3f6f79a629c9694d904dc1b3c
+Linux x86_64
+c++ (Debian 14.2.0-19) 14.2.0
+LZ4 header upstream v1.10.0, runtime library liblz4.so.1.10.0; header SHA256: b845db4b7ee1bfa64b8f641a94f62e7f636a8b5d673cc61766413782283aaad1
+PASS BSA v103 (raw.bsa): found textures/probe.dds, extracted all 144 bytes identical to generated DDS
+PASS BSA v103 (zlib.bsa): found textures/probe.dds, extracted all 144 bytes identical to generated DDS

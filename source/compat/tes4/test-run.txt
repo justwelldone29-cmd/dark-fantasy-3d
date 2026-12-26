@@ -1,0 +1,21 @@
+Linux host compatibility tests, no Bethesda data present in these tests
+6624b6b9355a58d3f6f79a629c9694d904dc1b3c
+Linux x86_64
+c++ (Debian 14.2.0-19) 14.2.0
+Python 3.12.16
+
+$ bash compat/tes4/run.sh $OPENMW_SOURCE
+PASS classic TES4 v0.8: 20-byte header, 2 GRUPs, GLOB=12.5, compressed STAT/EDID/MODL/MODB, normalized model path
+PASS classic TES4 v1: 20-byte header, 2 GRUPs, GLOB=12.5, compressed STAT/EDID/MODL/MODB, normalized model path
+
+$ python3 -B -m unittest discover -s compat/tes4 -p test_inventory.py -v
+test_archives_and_loose (test_inventory.TestInventory.test_archives_and_loose) ... ok
+test_bad_header (test_inventory.TestInventory.test_bad_header) ... ok
+test_legacy_version_and_other_version (test_inventory.TestInventory.test_legacy_version_and_other_version) ... ok
+test_missing_data_or_master (test_inventory.TestInventory.test_missing_data_or_master) ... ok
+test_root_or_data (test_inventory.TestInventory.test_root_or_data) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.003s
+
+OK

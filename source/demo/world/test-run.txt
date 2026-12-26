@@ -1,0 +1,8 @@
+6624b6b9355a58d3f6f79a629c9694d904dc1b3c
+Linux x86_64
+c++ (Debian 14.2.0-19) 14.2.0
+376ed9ee516e26f05a95aae247eaaff49b5f1e51b8bbd0c334994c22ecb29116  template.omwgame
+14e117e571f1002b9769784dd5dbc948f7ded4bd0e4e104a67e51325e593e378  demo/world/Frostpine.omwaddon
+2265fea7ac90c9a0877a7b9e59e35baeeefaa406564103fe075113180b5e0be8  demo/world/placements.json
+292402 bytes; 26 records; 257 placed objects
+PASS OpenMW ESMReader: 26 records, 5 STAT, 2 LTEX, REGN, 9 CELL and fully decoded LAND, 257 unique refs, 780 matching terrain seam vertices, named spawn at z=256; master player/cell parsed

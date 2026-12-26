@@ -1,0 +1,11 @@
+2026-12-26T04:27:23Z
+host architecture: x86_64
+Android Debug Bridge version 1.0.41
+Version 37.0.4-17106620
+0.9
+sdk/emulator: absent
+sdk/system-images: absent
+/dev/kvm: absent
+/dev/bus/usb: absent
+List of devices attached
+

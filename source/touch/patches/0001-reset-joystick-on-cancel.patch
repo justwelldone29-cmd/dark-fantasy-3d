@@ -1,0 +1,12 @@
+diff --git a/source/app/src/main/java/ui/controls/Joystick.kt b/source/app/src/main/java/ui/controls/Joystick.kt
+--- a/source/app/src/main/java/ui/controls/Joystick.kt
++++ b/source/app/src/main/java/ui/controls/Joystick.kt
+@@ -146,7 +146,7 @@ open class Joystick : View {
+                 currentX = event.x
+                 currentY = event.y
+             }
+-            MotionEvent.ACTION_UP -> {
++            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                 down = false
+                 // make sure it's hidden
+                 currentY = -1f

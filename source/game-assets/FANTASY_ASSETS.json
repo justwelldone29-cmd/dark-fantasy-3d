@@ -1,0 +1,674 @@
+{
+  "scope": "Original Fantasy Demo assets only; no Bethesda or extracted game content",
+  "units": "Z-up, centered ground; convention approx 64 units per meter; cottage frontage -Y",
+  "total_asset_bytes": 9120405,
+  "assets": [
+    {
+      "path": "meshes/fantasy/cottage_01.dae",
+      "bytes": 911114,
+      "sha256": "ff5f8db5f71e22a6f32c82807519e3a75d7a7bad06a68f2729bc9fb75ff4f655",
+      "license": "CC0-1.0",
+      "source": "Original Fantasy Demo project, authored geometry or procedural texture",
+      "authors": {
+        "Original Fantasy Demo contributors": "Original creation"
+      },
+      "license_reference": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "geometry": {
+        "file": "cottage_01.dae",
+        "triangles": 5204,
+        "bounds": [
+          [
+            -226.0,
+            226.0
+          ],
+          [
+            -200.5,
+            175.0
+          ],
+          [
+            0.0,
+            380.5
+          ]
+        ],
+        "dimensions": [
+          452.0,
+          375.5,
+          380.5
+        ],
+        "materials": [
+          "stone",
+          "plaster",
+          "dark",
+          "window",
+          "timber",
+          "wood",
+          "iron",
+          "roof"
+        ]
+      },
+      "modifications": "Authored as faceted/timbered geometry; use CC0 materials listed separately"
+    },
+    {
+      "path": "meshes/fantasy/fern_01.dae",
+      "bytes": 201075,
+      "sha256": "d4390d45c47bd87e43b9297fa7b85a7aabe1440e087d1447127e43a0dee0d56a",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/fern_02",
+      "authors": {
+        "Rob Tuytel": "scanning",
+        "Rico Cilliers": "modeling"
+      },
+      "license_reference": "https://polyhaven.com/en/license",
+      "geometry": {
+        "file": "fern_01.dae",
+        "triangles": 784,
+        "bounds": [
+          [
+            -24.743797302246094,
+            24.743797302246094
+          ],
+          [
+            -27.5,
+            27.5
+          ],
+          [
+            0.0,
+            25.715118408203125
+          ]
+        ],
+        "dimensions": [
+          49.48759460449219,
+          55.0,
+          25.715118408203125
+        ],
+        "materials": [
+          "fern"
+        ],
+        "source": "fern_02",
+        "source_node": "fern_02_a",
+        "decimation_ratio": 1
+      },
+      "modifications": "gltf import, triangulation, UV retained, uniform scale/recenter; rock decimated"
+    },
+    {
+      "path": "meshes/fantasy/moss_rock_01.dae",
+      "bytes": 473179,
+      "sha256": "261420ed020df370bcf8db8d84e424ba55286b6bfeb0920d14b7c229c16da67b",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/rock_moss_set_02",
+      "authors": {
+        "Kless Gyzen": "All"
+      },
+      "license_reference": "https://polyhaven.com/en/license",
+      "geometry": {
+        "file": "moss_rock_01.dae",
+        "triangles": 1840,
+        "bounds": [
+          [
+            -48.000003814697266,
+            48.0
+          ],
+          [
+            -38.934326171875,
+            38.934322357177734
+          ],
+          [
+            0.0,
+            41.40436553955078
+          ]
+        ],
+        "dimensions": [
+          96.00000381469727,
+          77.86864852905273,
+          41.40436553955078
+        ],
+        "materials": [
+          "rock"
+        ],
+        "source": "rock_moss_set_02",
+        "source_node": "rock_moss_set_02_rock08",
+        "decimation_ratio": 0.23
+      },
+      "modifications": "gltf import, triangulation, UV retained, uniform scale/recenter; rock decimated"
+    },
+    {
+      "path": "meshes/fantasy/moss_rock_02.dae",
+      "bytes": 448130,
+      "sha256": "781e1eb2923064aa6a72dfd5c41b20b9ad7f54f847ce933070c9fccf58f1bae9",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/rock_moss_set_02",
+      "authors": {
+        "Kless Gyzen": "All"
+      },
+      "license_reference": "https://polyhaven.com/en/license",
+      "geometry": {
+        "file": "moss_rock_02.dae",
+        "triangles": 1736,
+        "bounds": [
+          [
+            -54.000003814697266,
+            54.000003814697266
+          ],
+          [
+            -33.704078674316406,
+            33.704078674316406
+          ],
+          [
+            0.0,
+            40.309234619140625
+          ]
+        ],
+        "dimensions": [
+          108.00000762939453,
+          67.40815734863281,
+          40.309234619140625
+        ],
+        "materials": [
+          "rock"
+        ],
+        "source": "rock_moss_set_02",
+        "source_node": "rock_moss_set_02_rock09",
+        "decimation_ratio": 0.22
+      },
+      "modifications": "gltf import, triangulation, UV retained, uniform scale/recenter; rock decimated"
+    },
+    {
+      "path": "meshes/fantasy/pine_01.dae",
+      "bytes": 752533,
+      "sha256": "5a835cd5aaf7a5707f961338374b447f00a7972c82e17b920bb4fc6cabcf7a2f",
+      "license": "CC0-1.0",
+      "source": "Original Fantasy Demo project, authored geometry or procedural texture",
+      "authors": {
+        "Original Fantasy Demo contributors": "Original creation"
+      },
+      "license_reference": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "geometry": {
+        "file": "pine_01.dae",
+        "triangles": 3480,
+        "bounds": [
+          [
+            -128.87697981558009,
+            149.70935033489806
+          ],
+          [
+            -132.01140613889498,
+            137.12408066626756
+          ],
+          [
+            -0.3581707925491085,
+            520.0428093304225
+          ]
+        ],
+        "dimensions": [
+          278.58633015047815,
+          269.13548680516254,
+          520.4009801229716
+        ],
+        "materials": [
+          "bark",
+          "foliage"
+        ]
+      },
+      "modifications": "Authored as faceted/timbered geometry; use CC0 materials listed separately"
+    },
+    {
+      "path": "meshes/fantasy/ruin_wall_01.dae",
+      "bytes": 86514,
+      "sha256": "e6eed6a21dcdc20128bb7857d889f994435ca01df1f824bccb398562b28c572b",
+      "license": "CC0-1.0",
+      "source": "Original Fantasy Demo project, authored geometry or procedural texture",
+      "authors": {
+        "Original Fantasy Demo contributors": "Original creation"
+      },
+      "license_reference": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "geometry": {
+        "file": "ruin_wall_01.dae",
+        "triangles": 540,
+        "bounds": [
+          [
+            -135.0,
+            135.0
+          ],
+          [
+            -28.0,
+            28.0
+          ],
+          [
+            0.0,
+            158.9970869497688
+          ]
+        ],
+        "dimensions": [
+          270.0,
+          56.0,
+          158.9970869497688
+        ],
+        "materials": [
+          "stone"
+        ]
+      },
+      "modifications": "Authored as faceted/timbered geometry; use CC0 materials listed separately"
+    },
+    {
+      "path": "textures/fantasy/bark.jpg",
+      "bytes": 837641,
+      "sha256": "89ddfbff0388d30caff902ba600cdf75eb1e651ca71ece6594b5a9b27abb47ab",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/pine_bark",
+      "authors": {
+        "Dimitrios Savva": "All"
+      },
+      "license_reference": "https://polyhaven.com/en/license",
+      "modifications": "Copied original albedo bytes"
+    },
+    {
+      "path": "textures/fantasy/fern.png",
+      "bytes": 847517,
+      "sha256": "e3a10714b30d95a7aae660614d5b3ecaffcade7c3a959d17ba9f38af2fc53a57",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/fern_02",
+      "authors": {
+        "Rob Tuytel": "scanning",
+        "Rico Cilliers": "modeling"
+      },
+      "license_reference": "https://polyhaven.com/en/license",
+      "modifications": "Base color and alpha mask merged into RGBA PNG"
+    },
+    {
+      "path": "textures/fantasy/grass.dds",
+      "bytes": 699192,
+      "sha256": "c04e27bb5265e840ab5c5dd0a25b55df2f322aa3374adaa75c5f99d4e8e13f04",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/aerial_grass_rock",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "license_reference": "https://polyhaven.com/en/license",
+      "modifications": "DXT1 mipmap packaging"
+    },
+    {
+      "path": "textures/fantasy/moss_rock.jpg",
+      "bytes": 194307,
+      "sha256": "91dd2cc77d5198b067d77e5bdb3fa8ee7b8950aeff5aec2c1ccaddb76dcca481",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/rock_moss_set_02",
+      "authors": {
+        "Kless Gyzen": "All"
+      },
+      "license_reference": "https://polyhaven.com/en/license",
+      "modifications": "Copied original albedo bytes"
+    },
+    {
+      "path": "textures/fantasy/needles.jpg",
+      "bytes": 25147,
+      "sha256": "36cd12aa9df77ff9361a76c3803ed4a3fb81ab333e4ea750bbc422df44676dbc",
+      "license": "CC0-1.0",
+      "source": "Original Fantasy Demo project, authored geometry or procedural texture",
+      "authors": {
+        "Original Fantasy Demo contributors": "Original creation"
+      },
+      "license_reference": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "modifications": "Seeded procedural texture"
+    },
+    {
+      "path": "textures/fantasy/path.dds",
+      "bytes": 699192,
+      "sha256": "69880cb476e928ea98b5184c90091696b4b1e2c17134fa43351da895278b525f",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/forrest_ground_01",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "license_reference": "https://polyhaven.com/en/license",
+      "modifications": "DXT1 mipmap packaging"
+    },
+    {
+      "path": "textures/fantasy/paving.dds",
+      "bytes": 699192,
+      "sha256": "68d4557e4e9be5bea3efc7fa9573e867f82d5f7f288934a89bf81756ad514ad8",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/grassy_cobblestone",
+      "authors": {
+        "Dario Barresi": "Processing ",
+        "Charlotte Baglioni": "Photography"
+      },
+      "license_reference": "https://polyhaven.com/en/license",
+      "modifications": "DXT1 mipmap packaging"
+    },
+    {
+      "path": "textures/fantasy/plaster.jpg",
+      "bytes": 34232,
+      "sha256": "c0fb778445688a778493fb674b912e97815c244eb27584ee157fab056da21f54",
+      "license": "CC0-1.0",
+      "source": "Original Fantasy Demo project, authored geometry or procedural texture",
+      "authors": {
+        "Original Fantasy Demo contributors": "Original creation"
+      },
+      "license_reference": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "modifications": "Seeded procedural texture"
+    },
+    {
+      "path": "textures/fantasy/roof.jpg",
+      "bytes": 268245,
+      "sha256": "5f21057ed43927cb88f0bfc01c396bbc429fe73295b4fbffd49b2819660a9901",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/wooden_rough_planks",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "license_reference": "https://polyhaven.com/en/license",
+      "modifications": "Tinted to make roof/timber palette"
+    },
+    {
+      "path": "textures/fantasy/stone.jpg",
+      "bytes": 939649,
+      "sha256": "7240e55cfc662ea403600fc7d5143f72983fbe8098d55fc6ccae75d21421dce4",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/mossy_stone_wall",
+      "authors": {
+        "Amal Kumar": "All"
+      },
+      "license_reference": "https://polyhaven.com/en/license",
+      "modifications": "Copied original albedo bytes"
+    },
+    {
+      "path": "textures/fantasy/timber.jpg",
+      "bytes": 287981,
+      "sha256": "2acebc1f851c357c2d919be84e13d53ee7c685bc0d75ef20579e8ae3d027de33",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/wooden_rough_planks",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "license_reference": "https://polyhaven.com/en/license",
+      "modifications": "Tinted to make roof/timber palette"
+    },
+    {
+      "path": "textures/fantasy/wood.jpg",
+      "bytes": 715565,
+      "sha256": "b88237a8776bf699af773958375dde98a95a417be889cd1b7d78f5b12f76a850",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/wooden_rough_planks",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "license_reference": "https://polyhaven.com/en/license",
+      "modifications": "Copied original albedo bytes"
+    }
+  ],
+  "download_provenance": [
+    {
+      "asset": "aerial_grass_rock",
+      "path": "aerial_grass_rock_diff_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_grass_rock/aerial_grass_rock_diff_1k.jpg",
+      "source_md5": "e920ce36afd0abff000b8366d3d768d3",
+      "sha256": "57b8041bfe0d0f01430e4dbaad45e7ddddf0a9fc97317f90dbc51f7b0d9e1b5d",
+      "bytes": 666655,
+      "license": "CC0",
+      "asset_page": "https://polyhaven.com/a/aerial_grass_rock",
+      "license_page": "https://polyhaven.com/en/license"
+    },
+    {
+      "asset": "forrest_ground_01",
+      "path": "forrest_ground_01_diff_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_01/forrest_ground_01_diff_1k.jpg",
+      "source_md5": "236e7d928f5e357a194fd92de189cbe4",
+      "sha256": "3dd6875cb3908e022a3c45ebbffa5e84c670ff2691fbbb6dc9ea4bff88523800",
+      "bytes": 833711,
+      "license": "CC0",
+      "asset_page": "https://polyhaven.com/a/forrest_ground_01",
+      "license_page": "https://polyhaven.com/en/license"
+    },
+    {
+      "asset": "pine_bark",
+      "path": "pine_bark_diff_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_diff_1k.jpg",
+      "source_md5": "7bb38cccfc647aeaf2f5b6488c815e75",
+      "sha256": "89ddfbff0388d30caff902ba600cdf75eb1e651ca71ece6594b5a9b27abb47ab",
+      "bytes": 837641,
+      "license": "CC0",
+      "asset_page": "https://polyhaven.com/a/pine_bark",
+      "license_page": "https://polyhaven.com/en/license"
+    },
+    {
+      "asset": "mossy_stone_wall",
+      "path": "mossy_stone_wall_diff_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_stone_wall/mossy_stone_wall_diff_1k.jpg",
+      "source_md5": "ae70425d2aec4b8f454dc1762c1ec881",
+      "sha256": "7240e55cfc662ea403600fc7d5143f72983fbe8098d55fc6ccae75d21421dce4",
+      "bytes": 939649,
+      "license": "CC0",
+      "asset_page": "https://polyhaven.com/a/mossy_stone_wall",
+      "license_page": "https://polyhaven.com/en/license"
+    },
+    {
+      "asset": "wooden_rough_planks",
+      "path": "wooden_rough_planks_diff_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wooden_rough_planks/wooden_rough_planks_diff_1k.jpg",
+      "source_md5": "1dc74439279ce87ec9a5fbbc19d88025",
+      "sha256": "b88237a8776bf699af773958375dde98a95a417be889cd1b7d78f5b12f76a850",
+      "bytes": 715565,
+      "license": "CC0",
+      "asset_page": "https://polyhaven.com/a/wooden_rough_planks",
+      "license_page": "https://polyhaven.com/en/license"
+    },
+    {
+      "asset": "grassy_cobblestone",
+      "path": "grassy_cobblestone_diff_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grassy_cobblestone/grassy_cobblestone_diff_1k.jpg",
+      "source_md5": "c0f0002775d2a64d02fdbcfb2e06ac25",
+      "sha256": "9e7ba40919fd1bb4b98397b9522de0e6e537be8ea4121344772238d63fe50fcc",
+      "bytes": 742841,
+      "license": "CC0",
+      "asset_page": "https://polyhaven.com/a/grassy_cobblestone",
+      "license_page": "https://polyhaven.com/en/license"
+    },
+    {
+      "asset": "rock_moss_set_02",
+      "path": "rock_moss_set_02.gltf",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/rock_moss_set_02/rock_moss_set_02_1k.gltf",
+      "source_md5": "257569e8c064d0cf198ff866446a5f96",
+      "sha256": "c3b992a7622e94f7d8da97a47277a2a5177a513af0312a127ec908d4056c97db",
+      "bytes": 11608,
+      "license": "CC0",
+      "asset_page": "https://polyhaven.com/a/rock_moss_set_02",
+      "license_page": "https://polyhaven.com/en/license"
+    },
+    {
+      "asset": "rock_moss_set_02",
+      "path": "textures/rock_moss_set_02_nor_gl_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_02/rock_moss_set_02_nor_gl_1k.jpg",
+      "source_md5": "936601de53528f15a12d16a7e187a4f1",
+      "sha256": "dd2503789089fb72ef469efd14364d393e769c0de8781a251475cac7e0b6f51d",
+      "bytes": 273527,
+      "license": "CC0",
+      "asset_page": "https://polyhaven.com/a/rock_moss_set_02",
+      "license_page": "https://polyhaven.com/en/license"
+    },
+    {
+      "asset": "rock_moss_set_02",
+      "path": "textures/rock_moss_set_02_diff_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_02/rock_moss_set_02_diff_1k.jpg",
+      "source_md5": "50a31622ba7d6f3b8157035ce375de4d",
+      "sha256": "91dd2cc77d5198b067d77e5bdb3fa8ee7b8950aeff5aec2c1ccaddb76dcca481",
+      "bytes": 194307,
+      "license": "CC0",
+      "asset_page": "https://polyhaven.com/a/rock_moss_set_02",
+      "license_page": "https://polyhaven.com/en/license"
+    },
+    {
+      "asset": "rock_moss_set_02",
+      "path": "textures/rock_moss_set_02_rough_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_02/rock_moss_set_02_rough_1k.jpg",
+      "source_md5": "5de4c0669f19304230fa550a8f3ac0f4",
+      "sha256": "12252219a98a560940359973e83af831abdcfab0ead3f0a2a7b135a0143105f1",
+      "bytes": 146226,
+      "license": "CC0",
+      "asset_page": "https://polyhaven.com/a/rock_moss_set_02",
+      "license_page": "https://polyhaven.com/en/license"
+    },
+    {
+      "asset": "rock_moss_set_02",
+      "path": "rock_moss_set_02.bin",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rock_moss_set_02/rock_moss_set_02.bin",
+      "source_md5": "a63878339f14feceab7347cc28110eaa",
+      "sha256": "2df9d8eaaca4207529b0f613d4886d3962d0b9ffc0cdfd2bc4bf35dbcd391cb5",
+      "bytes": 1316572,
+      "license": "CC0",
+      "asset_page": "https://polyhaven.com/a/rock_moss_set_02",
+      "license_page": "https://polyhaven.com/en/license"
+    },
+    {
+      "asset": "fern_02",
+      "path": "fern_02.gltf",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fern_02/fern_02_1k.gltf",
+      "source_md5": "cf276874d37bfb73c299504a6b355b77",
+      "sha256": "33974295ee19670af4877705fc7d91f33f42d6302f0d44a625e072271223031f",
+      "bytes": 6899,
+      "license": "CC0",
+      "asset_page": "https://polyhaven.com/a/fern_02",
+      "license_page": "https://polyhaven.com/en/license"
+    },
+    {
+      "asset": "fern_02",
+      "path": "textures/fern_02_arm_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_arm_1k.jpg",
+      "source_md5": "1bbb2b22951f450720d28e17d93a2987",
+      "sha256": "ebfb5d76ce9cbdaec20bcd22dce9b755f0b1b8650ef29ca13555e3e6961025d7",
+      "bytes": 280359,
+      "license": "CC0",
+      "asset_page": "https://polyhaven.com/a/fern_02",
+      "license_page": "https://polyhaven.com/en/license"
+    },
+    {
+      "asset": "fern_02",
+      "path": "textures/fern_02_diff_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_diff_1k.jpg",
+      "source_md5": "82c18a6cfd5ae91c37c0e078f591181c",
+      "sha256": "a828a6e7b4c01c826911e2eac4b3afc7457dab7b3b392a31c681ed88b7d50029",
+      "bytes": 315705,
+      "license": "CC0",
+      "asset_page": "https://polyhaven.com/a/fern_02",
+      "license_page": "https://polyhaven.com/en/license"
+    },
+    {
+      "asset": "fern_02",
+      "path": "textures/fern_02_nor_gl_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_nor_gl_1k.jpg",
+      "source_md5": "43aed63dff79554f6064627515afd9d7",
+      "sha256": "45bce132c6e96a0864bc89ab5da51361ab3f4afa83a6669ae499ab5ca811f621",
+      "bytes": 367222,
+      "license": "CC0",
+      "asset_page": "https://polyhaven.com/a/fern_02",
+      "license_page": "https://polyhaven.com/en/license"
+    },
+    {
+      "asset": "fern_02",
+      "path": "fern_02.bin",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/fern_02/fern_02.bin",
+      "source_md5": "c061e9255f7d36ae9ce0e92ef3e100b2",
+      "sha256": "fe1abb762bcbbc7ad9e86925c8080437a62add257d9280e9142fdc85c226e64c",
+      "bytes": 176176,
+      "license": "CC0",
+      "asset_page": "https://polyhaven.com/a/fern_02",
+      "license_page": "https://polyhaven.com/en/license"
+    },
+    {
+      "asset": "fern_02",
+      "path": "textures/fern_02_alpha_1k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/fern_02/fern_02_alpha_1k.png",
+      "source_md5": "1421e5e36946c23a7ddcc907de89025c",
+      "sha256": "ea3c64284c7ebdeedf484d2d816eae92825ec526140c3bb83859ddc7a64001f9",
+      "bytes": 114589,
+      "license": "CC0",
+      "asset_page": "https://polyhaven.com/a/fern_02",
+      "license_page": "https://polyhaven.com/en/license"
+    }
+  ],
+  "tested": [
+    {
+      "file": "cottage_01.dae",
+      "triangles": 5204,
+      "local_mesh_dimensions": [
+        452.0,
+        375.5,
+        380.5
+      ],
+      "vfs_image_paths_resolved_on_disk": [
+        "textures/fantasy/plaster.jpg",
+        "textures/fantasy/roof.jpg",
+        "textures/fantasy/stone.jpg",
+        "textures/fantasy/timber.jpg",
+        "textures/fantasy/wood.jpg"
+      ],
+      "host_assimp_import": "pass"
+    },
+    {
+      "file": "fern_01.dae",
+      "triangles": 784,
+      "local_mesh_dimensions": [
+        49.48759841918945,
+        55.0,
+        25.715099334716797
+      ],
+      "vfs_image_paths_resolved_on_disk": [
+        "textures/fantasy/fern.png"
+      ],
+      "host_assimp_import": "pass"
+    },
+    {
+      "file": "moss_rock_01.dae",
+      "triangles": 1840,
+      "local_mesh_dimensions": [
+        96.0,
+        77.86859893798828,
+        41.40439987182617
+      ],
+      "vfs_image_paths_resolved_on_disk": [
+        "textures/fantasy/moss_rock.jpg"
+      ],
+      "host_assimp_import": "pass"
+    },
+    {
+      "file": "moss_rock_02.dae",
+      "triangles": 1736,
+      "local_mesh_dimensions": [
+        108.0,
+        67.408203125,
+        40.309200286865234
+      ],
+      "vfs_image_paths_resolved_on_disk": [
+        "textures/fantasy/moss_rock.jpg"
+      ],
+      "host_assimp_import": "pass"
+    },
+    {
+      "file": "pine_01.dae",
+      "triangles": 3480,
+      "local_mesh_dimensions": [
+        278.58599853515625,
+        269.13499450683594,
+        520.4012007713318
+      ],
+      "vfs_image_paths_resolved_on_disk": [
+        "textures/fantasy/bark.jpg",
+        "textures/fantasy/needles.jpg"
+      ],
+      "host_assimp_import": "pass"
+    },
+    {
+      "file": "ruin_wall_01.dae",
+      "triangles": 540,
+      "local_mesh_dimensions": [
+        270.0,
+        56.0,
+        158.9969940185547
+      ],
+      "vfs_image_paths_resolved_on_disk": [
+        "textures/fantasy/stone.jpg"
+      ],
+      "host_assimp_import": "pass"
+    }
+  ],
+  "limitations": "Host Assimp import, image decoding + structure only. Android renderer/actual draw must be tested separately."
+}
