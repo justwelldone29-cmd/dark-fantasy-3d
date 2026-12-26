@@ -1,0 +1,31 @@
+name: Publish Frostpine Demo
+on:
+  push:
+    branches: [frostpine-openmw-demo]
+    paths:
+      - '.github/workflows/publish-frostpine.yml'
+      - 'packages/**'
+      - 'packages.json'
+      - 'reconstruct.py'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reassemble and verify the exact test artifacts
+        run: python3 reconstruct.py
+      - name: Publish verified files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=frostpine-demo-v0.52.0-1-demo1
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite files."
+            exit 0
+          fi
+          gh release create "$tag" dist/* --target "$GITHUB_SHA" --prerelease --title "Frostpine Demo 0.52.0-1-demo1 (Android ARM64)" --notes "Original standalone fantasy-world prototype. Install the APK and press Play. Linux host smoke test and 53 automated tests passed; physical Android and FPS are unverified. Debug signed. Corresponding sources, world data, licenses and QA are attached. No Bethesda game data."
