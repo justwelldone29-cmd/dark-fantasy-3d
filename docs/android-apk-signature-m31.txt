@@ -1,0 +1,17 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=Sky Compatibility Debug, O=Local Technical Build, C=US
+Signer #1 certificate SHA-256 digest: 8f5ad716b18f5bcd16249041843c7b047f411e6a56913f2f806a210e45aa5272
+Signer #1 certificate SHA-1 digest: 92ad18ff4367267ee1a768e391ce60fc47ea4d10
+Signer #1 certificate MD5 digest: ca1008b2a7e69f9333c1bf9623273ed6
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: 0c517b93e639950f9c83b338085cf35d7f206285effe466906953409122175a7
+Signer #1 public key SHA-1 digest: 1233697e6d840b8cd75ecb4f128f0a87418f5a7f
+Signer #1 public key MD5 digest: 111664ca625e244f5fa857c4192e8172

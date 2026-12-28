@@ -33,6 +33,11 @@ constexpr float kTau = 6.28318530718f;
 std::atomic<bool> reset_requested{false};
 enum class Mode : int { Location=0, Terrain=1, Formats=2, Imported=3 };
 std::atomic<int> mode_requested{-1};
+// UI and input event coordinates are logical pixels, independent of the
+// swapchain image/buffer dimensions used for Vulkan pre-rotation.
+std::atomic<std::uint64_t> ui_extent{0};
+std::atomic<int> ui_rotation{-1};
+std::atomic<bool> viewport_changed{false};
 std::mutex prepared_mutex;
 std::optional<sky::probe::Report> prepared_import;
 std::atomic<std::uint64_t> activity_generation{0};
@@ -124,6 +129,7 @@ struct State {
     bool fatal_draw = false;
     std::uint64_t presented = 0;
     std::string last_renderer_status;
+    std::string last_surface_status;
     std::chrono::steady_clock::time_point last_status{};
     explicit State(android_app* owner) : app(owner) {}
     Slot& slot() {
@@ -239,20 +245,52 @@ struct State {
     void start_surface() {
         if (!app->window) return;
         renderer.shutdown();
-        presented=0; last_status={}; fatal_draw=false;
+        presented=0; last_status={}; fatal_draw=false; last_surface_status.clear();
         if (!renderer.initialize(static_cast<void*>(app->window))) {
             fatal_draw=true;
             status("Vulkan unavailable: "+renderer.last_error());
             return;
         }
         status(available()?"Vulkan initialized; waiting for first presentation":"Vulkan initialized; no valid imported mesh");
+        surface_status();
         redraw=available();
     }
     void end_surface() {
         renderer.shutdown(); clear_touches(); redraw=false; presented=0; fatal_draw=false;
     }
-    [[nodiscard]] float screen_width() const {
-        return app->window ? static_cast<float>(std::max(1, ANativeWindow_getWidth(app->window))) : 1.0f;
+    struct Extent { int width=0,height=0; };
+    [[nodiscard]] Extent logical_ui_extent() const {
+        const auto packed=ui_extent.load();
+        const Extent posted{static_cast<int>(packed>>32),static_cast<int>(packed&0xffffffffu)};
+        const Extent content{app->contentRect.right-app->contentRect.left,app->contentRect.bottom-app->contentRect.top};
+        const int orientation=app->config?AConfiguration_getOrientation(app->config):ACONFIGURATION_ORIENTATION_ANY;
+        auto plausible=[orientation](Extent e) {
+            if(e.width<=0||e.height<=0) return false;
+            if(orientation==ACONFIGURATION_ORIENTATION_LAND) return e.width>=e.height;
+            if(orientation==ACONFIGURATION_ORIENTATION_PORT) return e.height>=e.width;
+            return true;
+        };
+        if(plausible(posted)) return posted;
+        if(plausible(content)) return content;
+        Extent native{app->window?ANativeWindow_getWidth(app->window):0,app->window?ANativeWindow_getHeight(app->window):0};
+        // A pre-rotated buffer can report a portrait extent while the Android
+        // Activity is landscape. Input remains in Android logical coordinates.
+        if(native.width>0&&native.height>0&&!plausible(native)) std::swap(native.width,native.height);
+        if(plausible(native)) return native;
+        return {std::max(1,native.width),std::max(1,native.height)};
+    }
+    [[nodiscard]] float screen_width() const { return static_cast<float>(logical_ui_extent().width); }
+    void surface_status() {
+        const auto ui=logical_ui_extent();
+        const int w=app->window?ANativeWindow_getWidth(app->window):0;
+        const int h=app->window?ANativeWindow_getHeight(app->window):0;
+        const auto r=ui_rotation.load();
+        const auto rot=(r>=0&&r<=3)?std::to_string(r*90):std::string("unknown");
+        std::string s="Android UI "+std::to_string(ui.width)+"x"+std::to_string(ui.height)+"; native buffer "+std::to_string(w)+"x"+std::to_string(h)+"; display rotation "+rot+" deg; Vulkan "+renderer.surface_diagnostics();
+        if(s==last_surface_status) return;
+        last_surface_status=std::move(s);
+        __android_log_print(ANDROID_LOG_INFO,kLogTag,"%s",last_surface_status.c_str());
+        java_call(app,"updateSurfaceStatus",&last_surface_status);
     }
     [[nodiscard]] float density() const {
         if (!app->config) return 1;
@@ -310,6 +348,7 @@ struct State {
         case R::Presented: {
             const auto now=std::chrono::steady_clock::now();
             ++presented;
+            surface_status();
             // Count successful presentations only; idle frames are intentionally skipped.
             if (presented==1 || now-last_status>=std::chrono::seconds(1) || (!moving()&&look.id<0&&pinch.id<0)) {
                 last_status=now;
@@ -336,6 +375,9 @@ void command(android_app* app, int32_t cmd) {
     case APP_CMD_WINDOW_RESIZED:
     case APP_CMD_CONFIG_CHANGED:
     case APP_CMD_CONTENT_RECT_CHANGED:
+        state.clear_touches();
+        if (state.renderer.ready()) state.renderer.notify_resize();
+        state.redraw=true; break;
     case APP_CMD_WINDOW_REDRAW_NEEDED:
         if (state.renderer.ready()) state.renderer.notify_resize();
         state.redraw=true; break;
@@ -492,6 +534,14 @@ jobjectArray strings(JNIEnv* env,const std::vector<std::string>& values) {
 } // namespace
 
 extern "C" JNIEXPORT void JNICALL
+Java_org_skycompat_engine_SkyActivity_nativeSetUiViewport(JNIEnv*,jclass,jint width,jint height,jint rotation) {
+    if(width<=0||height<=0||width>65535||height>65535||rotation<0||rotation>3) return;
+    const auto packed=(static_cast<std::uint64_t>(width)<<32)|static_cast<std::uint32_t>(height);
+    const auto old_extent=ui_extent.exchange(packed);
+    const auto old_rotation=ui_rotation.exchange(rotation);
+    if(old_extent!=packed||old_rotation!=rotation) { viewport_changed.store(true); wake_worker(); }
+}
+extern "C" JNIEXPORT void JNICALL
 Java_org_skycompat_engine_SkyActivity_nativeResetCamera(JNIEnv*,jclass) { request_reset(); }
 extern "C" JNIEXPORT void JNICALL
 Java_org_skycompat_engine_SkyActivity_nativeSelectMode(JNIEnv*,jclass,jint mode) {
@@ -575,7 +625,7 @@ extern "C" void android_main(android_app* app) {
     while (!app->destroyRequested) {
         const bool active=state.available()&&state.renderer.ready()&&!state.fatal_draw&&
                 state.resumed&&state.focused&&(state.redraw||state.moving());
-        const bool pending=mode_requested.load()>=0||reset_requested.load();
+        const bool pending=mode_requested.load()>=0||reset_requested.load()||viewport_changed.load();
         int events=0;
         android_poll_source* source=nullptr;
         int result=ALooper_pollOnce(pending?0:active?12:-1,nullptr,&events,reinterpret_cast<void**>(&source));
@@ -585,6 +635,11 @@ extern "C" void android_main(android_app* app) {
             result=ALooper_pollOnce(0,nullptr,&events,reinterpret_cast<void**>(&source));
         }
         if (app->destroyRequested) break;
+        if (viewport_changed.exchange(false)) {
+            state.clear_touches();
+            if(state.renderer.ready()) state.renderer.notify_resize();
+            state.redraw=true;
+        }
         int selected_mode=mode_requested.exchange(-1);
         if (selected_mode>=0&&selected_mode<=3) {
             try {

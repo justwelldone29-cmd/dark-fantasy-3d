@@ -172,6 +172,42 @@ int main() {
     try { (void)camera_view_projection(camera,1,1,0.5f); } catch(const std::invalid_argument&) { threw=true; }
     require(threw,"invalid clipping planes accepted");
 
+    // Surface logical aspect, natural image extent, clip-space clockwise
+    // pre-rotation and reflection order can be verified without Vulkan.
+    using ST=SurfaceTransform;
+    constexpr std::array orientations{ST::Identity,ST::Rotate90,ST::Rotate180,ST::Rotate270,
+                                      ST::Mirror,ST::MirrorRotate90,ST::MirrorRotate180,ST::MirrorRotate270};
+    camera.position={0,0,0};camera.yaw=0;camera.pitch=0;camera.fov_degrees=90;
+    const auto normal_clip=transform(camera_view_projection(camera,2,1,10),{.8f,.3f,-2});
+    const float x=normal_clip[0],y=normal_clip[1];
+    const std::array<std::array<float,2>,8> expected{{{x,y},{-y,x},{-x,-y},{y,-x},
+                                                      {-x,y},{-y,-x},{x,-y},{y,x}}};
+    for(unsigned i=0;i<orientations.size();++i) {
+        const auto orientation=orientations[i];
+        const auto layout=choose_surface_layout({1200,600},{1,1},{4096,4096},orientation,511);
+        const bool quarter=i%2==1;
+        require(layout.logical.width==1200 && layout.logical.height==600 && layout.pre==orientation &&
+                layout.image.width==(quarter?600u:1200u) && layout.image.height==(quarter?1200u:600u),
+                "natural image extent or pretransform incorrect");
+        const auto actual=transform(surface_camera_view_projection(camera,layout,1,10),{.8f,.3f,-2});
+        require(near(actual[0],expected[i][0]) && near(actual[1],expected[i][1]) &&
+                near(actual[2],normal_clip[2]) && near(actual[3],normal_clip[3]),
+                "surface pretransform changed orientation incorrectly, aspect or depth");
+        const auto along_x=transform(surface_camera_view_projection(camera,layout,1,10),{1,0,-2});
+        const auto along_y=transform(surface_camera_view_projection(camera,layout,1,10),{0,1,-2});
+        const auto physical=[&](auto v){return std::hypot(v[0]*layout.image.width,v[1]*layout.image.height)/v[3];};
+        require(near(physical(along_x),physical(along_y),.001f),"surface rotation stretches equal world axes");
+    }
+    const auto compositor=choose_surface_layout({1200,600},{1200,600},{1200,600},ST::Rotate90,3);
+    require(compositor.pre==ST::Identity && compositor.image.width==1200 && compositor.image.height==600,
+            "fixed extent with identity support did not fall back to compositor rotation");
+    const auto inherited=choose_surface_layout({1200,600},{1,1},{4096,4096},ST::Inherit,256);
+    require(inherited.pre==ST::Inherit && inherited.image.width==1200,"inherited orientation rejected");
+    threw=false;
+    try { (void)choose_surface_layout({1200,600},{1200,600},{1200,600},ST::Rotate90,2); }
+    catch(const std::invalid_argument&) {threw=true;}
+    require(threw,"unsupported image extent would have been stretched instead of rejected");
+
 #if !defined(__ANDROID__) && !defined(SKY_RENDER_TEST_HEADLESS)
     Renderer renderer;
     require(!renderer.initialize(nullptr) && !renderer.ready(),"host incorrectly claims Android renderer active");
@@ -479,6 +515,52 @@ int main() {
     empty_world.camera=uv.camera;empty_world.clear={0,0,0,1};
     present_actor(empty_world,actor,101);
     require(color_is(vk.test_readback_pixel(48,36),1),"dynamic-only scene failed to bind graphics pipeline");
+
+    // Actual WSI pixel QA of pre-rotated image geometry. The host WSI itself
+    // stays identity; the test window simulates the app-side pretransform.
+    // Compare every pixel to the mathematical rotation of an upright
+    // non-square framebuffer. This catches 90/270 sign AND stretched aspect.
+    SceneFrame upright;
+    upright.camera=uv.camera;upright.clear={0,0,0,1};
+    make_quad(upright,-.97f,-.53f,.31f,.69f,-1,-1,{1,0,0});
+    make_quad(upright,.53f,.97f,.31f,.69f,-1,-1,{0,1,0});
+    make_quad(upright,-.97f,-.53f,-.69f,-.31f,-1,-1,{0,0,1});
+    make_quad(upright,.53f,.97f,-.69f,-.31f,-1,-1,{1,0,1});
+    window.width=96;window.height=64;window.simulate_pretransform=ST::Identity;
+    vk.notify_resize();present_cached(upright,102);
+    const auto baseline=vk.test_readback_rgba8();
+    require(baseline.width==96 && baseline.height==64 && color_is(vk.test_readback_pixel(24,16),0) &&
+            color_is(vk.test_readback_pixel(72,16),1) && color_is(vk.test_readback_pixel(24,48),2),
+            "upright surface reference pixels missing");
+    const auto before_transforms=vk.test_stats();
+    for(unsigned i=0;i<orientations.size();++i) {
+        window.simulate_pretransform=orientations[i];
+        vk.notify_resize();present_cached(upright,102);
+        const auto oriented=vk.test_readback_rgba8();
+        const bool quarter=i%2==1;
+        require(oriented.width==(quarter?baseline.height:baseline.width) &&
+                oriented.height==(quarter?baseline.width:baseline.height),"WSI pre-rotated extent incorrect");
+        std::size_t differing=0;
+        for(uint32_t y=0;y<baseline.height;++y) for(uint32_t x=0;x<baseline.width;++x) {
+            const uint32_t mx=i>=4?baseline.width-1-x:x;
+            uint32_t nx=mx,ny=y;
+            switch(i%4) {
+                case 1:nx=baseline.height-1-y;ny=mx;break;
+                case 2:nx=baseline.width-1-mx;ny=baseline.height-1-y;break;
+                case 3:nx=y;ny=baseline.width-1-mx;break;
+                default:break;
+            }
+            const auto o=(std::size_t(ny)*oriented.width+nx)*4;
+            const auto b=(std::size_t(y)*baseline.width+x)*4;
+            bool matches=true;
+            for(unsigned c=0;c<4;++c) if(oriented.rgba8[o+c]!=baseline.rgba8[b+c]) matches=false;
+            if(!matches) ++differing;
+        }
+        require(differing<=4,"actual Vulkan framebuffer differs from expected oriented pixels/aspect");
+    }
+    require(vk.test_stats().geometry_uploads==before_transforms.geometry_uploads &&
+            vk.test_stats().texture_image_uploads==before_transforms.texture_image_uploads,
+            "changing surface orientation invalidated static data cache");
     vk.shutdown();
     std::cout << "headless Vulkan WSI: " << (checks-previous_checks)
               << " pixel/lifecycle checks passed (host-only Vulkan driver, not Android GPU validation)\n";

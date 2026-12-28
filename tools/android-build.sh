@@ -15,8 +15,8 @@ CC="$TOOLCHAIN/aarch64-linux-android26-clang"
 CXX="$TOOLCHAIN/aarch64-linux-android26-clang++"
 GLUE="$NDK/sources/android/native_app_glue"
 BUILD=${SKY_ANDROID_BUILD_DIR:-"$ROOT/android/.build"}
-VERSION_CODE=${SKY_VERSION_CODE:-3}
-VERSION_NAME=${SKY_VERSION_NAME:-0.1.2-m3}
+VERSION_CODE=${SKY_VERSION_CODE:-4}
+VERSION_NAME=${SKY_VERSION_NAME:-0.1.3-m3.1}
 if [[ ! $VERSION_NAME =~ ^[A-Za-z0-9._-]+$ || ! $VERSION_CODE =~ ^[1-9][0-9]*$ ]]; then
   echo 'Invalid version code/name' >&2; exit 1
 fi
@@ -116,6 +116,7 @@ print('ELF ABI: ARM64; PT_LOAD alignment:', ', '.join(hex(v) for v in loads))
 PY
 grep -q 'ANativeActivity_onCreate' "$BUILD/output/native-elf.txt"
 grep -q 'Java_org_skycompat_engine_SkyActivity_nativeResetCamera' "$BUILD/output/native-elf.txt"
+grep -q "Java_org_skycompat_engine_SkyActivity_nativeSetUiViewport" "$BUILD/output/native-elf.txt"
 grep -q "Java_org_skycompat_engine_SkyActivity_nativeSelectMode" "$BUILD/output/native-elf.txt"
 grep -q "Java_org_skycompat_engine_SkyActivity_nativeImportGameZip" "$BUILD/output/native-elf.txt"
 grep -q "Java_org_skycompat_engine_SkyActivity_nativePrepareImportedData" "$BUILD/output/native-elf.txt"

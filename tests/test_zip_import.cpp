@@ -21,6 +21,7 @@ int tests=0;
 void check(bool c,const char* why){if(!c)throw std::runtime_error(why);}
 template<class F> void test(const char* label,F f){f();++tests;std::cout<<"PASS "<<label<<'\n';}
 template<class F> void rejects(F f,ErrorCode code){try{f();}catch(const DataError& e){if(e.code()!=code)throw std::runtime_error(std::string("wrong error: ")+e.what());return;}throw std::runtime_error("invalid ZIP accepted");}
+template<class F> void rejects_text(F f,ErrorCode code,std::string_view expected){try{f();}catch(const DataError& e){if(e.code()!=code||std::string_view(e.what()).find(expected)==std::string_view::npos)throw std::runtime_error(std::string("wrong diagnostic: ")+e.what());return;}throw std::runtime_error("invalid ZIP accepted");}
 Bytes str(std::string_view s){return Bytes(s.begin(),s.end());}
 struct Member{
     std::string name;Bytes payload;
@@ -143,6 +144,27 @@ int main(){try{
         rejects([&]{import(t,zip({master(),m}));},ErrorCode::unsupported);
         auto b=zip({master()});b.bytes.pop_back();rejects([&]{import(t,b);},ErrorCode::malformed);
         check(t.count()==n,"no failed output");
+    });
+    test("explicit RAR/7z format, split and incomplete ZIP diagnostics",[&]{
+        const auto n=t.count();
+        rejects_text([&]{import(t,{{0x52,0x61,0x72,0x21,0x1a,0x07,0},0});},ErrorCode::unsupported,"RAR archive detected");
+        rejects_text([&]{import(t,{{0x52,0x61,0x72,0x21,0x1a,0x07,1,0},0});},ErrorCode::unsupported,"RAR archive detected");
+        rejects_text([&]{import(t,{{0x37,0x7a,0xbc,0xaf,0x27,0x1c},0});},ErrorCode::unsupported,"7z archive detected");
+        rejects_text([&]{import(t,{{0x50,0x4b,0x07,0x08},0});},ErrorCode::unsupported,"split ZIP part detected");
+        rejects_text([&]{import(t,{{0x50,0x4b,0x30,0x30},0});},ErrorCode::unsupported,"split ZIP part detected");
+        rejects_text([&]{import(t,{{0x50,0x4b,0x03,0x04},0});},ErrorCode::truncated,"ZIP end record missing");
+        auto b=zip({master()});b.bytes.pop_back();
+        rejects_text([&]{import(t,b);},ErrorCode::malformed,"incomplete, damaged, or a split volume");
+        b=zip({master()});b.bytes[b.bytes.size()-22+4]=1; // EOCD disk number
+        rejects_text([&]{import(t,b);},ErrorCode::unsupported,"split or multidisk ZIP");
+        rejects_text([&]{import(t,{Bytes(32,0x55),0});},ErrorCode::unsupported,"unrecognized archive format");
+        check(t.count()==n,"unsupported formats leave no import");
+    });
+    test("valid Oblivion archive has explicit unsupported-game diagnosis",[&]{
+        const auto n=t.count();
+        rejects_text([&]{import(t,zip({{"Wrapper/Oblivion/Data/Oblivion.esm",make_test_plugin()},{"Wrapper/Oblivion/Data/Oblivion - Meshes.bsa",make_test_bsa()}}));},ErrorCode::unsupported,"The Elder Scrolls IV: Oblivion is not supported");
+        rejects_text([&]{import(t,zip({{"Data/Other.esm",make_test_plugin()}}));},ErrorCode::missing,"Skyrim.esm not found");
+        check(t.count()==n,"unsupported-game archives leave no import");
     });
     test("archive/count/path/entry/total/metadata limits",[&]{
         auto n=t.count();auto b=zip({master(),{"textures/a.dds",Bytes(256,0)}});zi::Limits l;l.max_zip_bytes=1;

@@ -166,6 +166,53 @@ Matrix4 camera_view_projection(const Camera& camera, float aspect, float near_pl
     return multiply(projection, view);
 }
 
+SurfaceLayout choose_surface_layout(SurfaceExtent logical,SurfaceExtent minimum,SurfaceExtent maximum,
+                                    SurfaceTransform current,std::uint32_t supported) {
+    using T=SurfaceTransform;
+    auto fits=[&](SurfaceExtent e) {
+        return e.width && e.height && e.width>=minimum.width && e.height>=minimum.height &&
+               e.width<=maximum.width && e.height<=maximum.height;
+    };
+    auto has=[&](T t){return (supported & static_cast<std::uint32_t>(t))!=0;};
+    const bool quarter=current==T::Rotate90 || current==T::Rotate270 ||
+                       current==T::MirrorRotate90 || current==T::MirrorRotate270;
+    const bool known=current==T::Identity || current==T::Rotate180 || current==T::Mirror ||
+                     current==T::MirrorRotate180 || quarter;
+    const auto natural=quarter?SurfaceExtent{logical.height,logical.width}:logical;
+    if(known && has(current) && fits(natural)) return {logical,natural,current,current};
+    // The WSI must be allowed to rotate/composite on platforms with fixed
+    // dimensions which cannot accept a natural-sized pre-rotated image.
+    if(has(T::Identity) && fits(logical)) return {logical,logical,current,T::Identity};
+    if(has(T::Inherit) && fits(logical)) return {logical,logical,current,T::Inherit};
+    throw std::invalid_argument("surface transform and image extent are incompatible");
+}
+
+Matrix4 surface_camera_view_projection(const Camera& camera,const SurfaceLayout& layout,
+                                      float near_plane,float far_plane) {
+    if(!layout.logical.width || !layout.logical.height || !layout.image.width || !layout.image.height)
+        throw std::invalid_argument("invalid surface dimensions");
+    const auto vp=camera_view_projection(camera,static_cast<float>(layout.logical.width)/layout.logical.height,
+                                          near_plane,far_plane);
+    using T=SurfaceTransform;
+    // Image coordinates use a positive-height Vulkan viewport (Y down).
+    // Reflect X first if required, then rotate clockwise; preserve Z and W.
+    const auto t=layout.pre;
+    float c=1,s=0,mirror=1;
+    switch(t) {
+        case T::Identity: case T::Inherit: break;
+        case T::Mirror: mirror=-1;break;
+        case T::Rotate90: c=0;s=1;break;
+        case T::Rotate180: c=-1;break;
+        case T::Rotate270: c=0;s=-1;break;
+        case T::MirrorRotate90: mirror=-1;c=0;s=1;break;
+        case T::MirrorRotate180: mirror=-1;c=-1;break;
+        case T::MirrorRotate270: mirror=-1;c=0;s=-1;break;
+        default: throw std::invalid_argument("unknown surface pretransform");
+    }
+    const Matrix4 pre{c*mirror,s*mirror,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1};
+    return multiply(pre,vp);
+}
+
 #if !defined(__ANDROID__) && !defined(SKY_RENDER_TEST_HEADLESS)
 // No fake CPU rasterizer: host builds only exercise validation/math.
 // Android is the sole supported presentation backend in this milestone.
@@ -180,6 +227,7 @@ DrawResult Renderer::draw_cached(const SceneFrame&, std::uint64_t) { return Draw
 DrawResult Renderer::draw_cached(const SceneFrame&, std::uint64_t, const DynamicMesh&) { return DrawResult::Fatal; }
 bool Renderer::ready() const noexcept { return false; }
 std::string Renderer::last_error() const { return impl_->error; }
+std::string Renderer::surface_diagnostics() const { return "surface unavailable"; }
 #endif
 
 } // namespace sky::render

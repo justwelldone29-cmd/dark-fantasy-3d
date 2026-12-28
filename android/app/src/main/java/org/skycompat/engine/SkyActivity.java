@@ -3,6 +3,7 @@ package org.skycompat.engine;
 import android.app.AlertDialog;
 import android.app.NativeActivity;
 import android.content.ContentResolver;
+import android.content.res.Configuration;
 import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Color;
@@ -55,6 +56,7 @@ public final class SkyActivity extends NativeActivity {
     private volatile String probeStatus = "Подготовка тестовой локации…";
     private volatile String probeMode = "location";
     private volatile String renderStatus = "Waiting for Android native surface…";
+    private volatile String surfaceStatus = "Waiting for surface orientation diagnostics…";
     private volatile String dataStatus = "Select your own legal Skyrim Data folder to inventory it. No game files bundled.";
     private TextView status;
     private AlertDialog reportDialog;
@@ -79,7 +81,12 @@ public final class SkyActivity extends NativeActivity {
                 View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
                 View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-        setTitle("Sky Compatibility M3 — нативный движок");
+        setTitle("Sky Compatibility M3.1 — нативный движок");
+        final View decor=getWindow().getDecorView();
+        decor.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override public void onLayoutChange(View view,int l,int t,int r,int b,int oldL,int oldT,int oldR,int oldB) { publishUiViewport(); }
+        });
+        decor.post(new Runnable() { @Override public void run() { publishUiViewport(); } });
         String saved = getPreferences(MODE_PRIVATE).getString("selected_tree_uri", null);
         if (saved != null) {
             Uri uri = Uri.parse(saved);
@@ -154,10 +161,23 @@ public final class SkyActivity extends NativeActivity {
         }
     }
 
+    /** The Java decor dimensions are logical Android pixels, not Vulkan image dimensions. */
+    private void publishUiViewport() {
+        if (closing || isFinishing()) return;
+        final View decor=getWindow().getDecorView();
+        int width=decor.getWidth(),height=decor.getHeight();
+        if (width<=0 || height<=0) return; // Real layout will publish later.
+        nativeSetUiViewport(width,height,getWindowManager().getDefaultDisplay().getRotation());
+    }
+    @Override public void onConfigurationChanged(Configuration configuration) {
+        super.onConfigurationChanged(configuration); // NativeActivity notifies app_glue too.
+        getWindow().getDecorView().post(new Runnable() { @Override public void run() { publishUiViewport(); } });
+    }
     @Override protected void onStart() {
         super.onStart();
         started = true;
         getWindow().getDecorView().post(new Runnable() { @Override public void run() {
+                publishUiViewport();
                 installHeader();
                 if (!menuShown && getWindow().getDecorView().isAttachedToWindow()) { menuShown = true; showMainMenu(); }
             } });
@@ -166,6 +186,7 @@ public final class SkyActivity extends NativeActivity {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus && started && !closing) {
             getWindow().getDecorView().post(new Runnable() { @Override public void run() {
+                publishUiViewport();
                 installHeader();
                 if (!menuShown && getWindow().getDecorView().isAttachedToWindow()) { menuShown = true; showMainMenu(); }
             } });
@@ -215,12 +236,15 @@ public final class SkyActivity extends NativeActivity {
         renderStatus = value == null ? "Renderer status unavailable" : value;
         runOnUiThread(new Runnable() { @Override public void run() { refreshStatus(); } });
     }
+    public void updateSurfaceStatus(String value) {
+        surfaceStatus = value == null ? "Surface diagnostics unavailable" : value;
+    }
     public void showReportDialog() {
         runOnUiThread(new Runnable() { @Override public void run() {
             if (closing || isFinishing() || (reportDialog != null && reportDialog.isShowing())) return;
-            String summary = "Режим: " + modeLabel() + "\n" + renderStatus + "\n\n" + probeStatus + "\n\n" + importedReport + "\n\n" + dataStatus +
+            String summary = "Режим: " + modeLabel() + "\n" + renderStatus + "\n" + surfaceStatus + "\n\n" + probeStatus + "\n\n" + importedReport + "\n\n" + dataStatus +
                     "\n\nЭто движок частичной совместимости, не полноценный запуск Skyrim. Тестовая локация и импортированные данные отображаются раздельно.";
-            reportDialog = new AlertDialog.Builder(SkyActivity.this).setTitle("Диагностика движка M3")
+            reportDialog = new AlertDialog.Builder(SkyActivity.this).setTitle("Диагностика движка M3.1")
                     .setMessage(summary).setPositiveButton("Закрыть", null)
                     .setNeutralButton("Папка Data", new android.content.DialogInterface.OnClickListener() {
                         @Override public void onClick(android.content.DialogInterface dialog, int which) {
@@ -238,7 +262,7 @@ public final class SkyActivity extends NativeActivity {
             if (closing || isFinishing() || importing || preparingImported || pickerPending ||
                     (mainMenu != null && mainMenu.isShowing())) return;
             final String[] items = {"Тестовая локация — бег от третьего лица", "Импортировать ZIP игры", "Открыть импортированные данные", "Тест рельефа M2", "Диагностика форматов M1", "Выбрать отдельную папку Data", "Отчёт двигателя"};
-            mainMenu = new AlertDialog.Builder(SkyActivity.this).setTitle("Sky Compatibility M3")
+            mainMenu = new AlertDialog.Builder(SkyActivity.this).setTitle("Sky Compatibility M3.1")
                     .setItems(items, new android.content.DialogInterface.OnClickListener() { @Override public void onClick(android.content.DialogInterface dialog,int choice) {
                         switch (choice) {
                             case 0: nativeSelectMode(MODE_LOCATION); break;
@@ -539,7 +563,7 @@ public final class SkyActivity extends NativeActivity {
                 dataStatus = dataInventory + "\n" + result;
                 refreshStatus();
                 Toast.makeText(SkyActivity.this, shortLine(result), Toast.LENGTH_LONG).show();
-                if (reportDialog != null && reportDialog.isShowing()) reportDialog.setMessage(renderStatus + "\n\n" + probeStatus + "\n\n" + dataStatus);
+                if (reportDialog != null && reportDialog.isShowing()) reportDialog.setMessage(renderStatus + "\n" + surfaceStatus + "\n\n" + probeStatus + "\n\n" + dataStatus);
             } });
         } });
     }
@@ -584,6 +608,7 @@ public final class SkyActivity extends NativeActivity {
         gameIo.shutdownNow();
         super.onDestroy();
     }
+    private static native void nativeSetUiViewport(int width,int height,int rotation);
     private static native void nativeResetCamera();
     private static native void nativeSelectMode(int mode);
     private native String[] nativeImportGameZip(int fd, String privateImportRoot);

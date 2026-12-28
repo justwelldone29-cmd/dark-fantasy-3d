@@ -88,7 +88,22 @@ public:
 };
 struct Directory{std::uint64_t offset=0,size=0,count=0;};
 Directory directory_for(const Reader& f){
-    if(f.size<22)fail(ErrorCode::truncated,0,"missing ZIP end record");
+    // Detect common mistaken archive formats before attempting ZIP parsing.
+    // These are diagnostics only: never unpack, reconstruct, or convert them.
+    const auto prefix=f.bytes(0,static_cast<std::size_t>(std::min<std::uint64_t>(f.size,8)));
+    constexpr std::array<std::uint8_t,7> rar4{0x52,0x61,0x72,0x21,0x1a,0x07,0x00};
+    constexpr std::array<std::uint8_t,8> rar5{0x52,0x61,0x72,0x21,0x1a,0x07,0x01,0x00};
+    constexpr std::array<std::uint8_t,6> seven_zip{0x37,0x7a,0xbc,0xaf,0x27,0x1c};
+    const auto starts=[&](auto& signature){return prefix.size()>=signature.size()&&std::equal(signature.begin(),signature.end(),prefix.begin());};
+    if(starts(rar4)||starts(rar5))fail(ErrorCode::unsupported,0,"RAR archive detected; only a complete standalone ZIP is supported");
+    if(starts(seven_zip))fail(ErrorCode::unsupported,0,"7z archive detected; only a complete standalone ZIP is supported");
+    const auto magic=prefix.size()>=4?read_u32(prefix):0u;
+    if(magic==0x08074b50u||magic==0x30304b50u)
+        fail(ErrorCode::unsupported,0,"split ZIP part detected; supply one complete standalone ZIP, not individual volumes");
+    const bool zip_start=magic==0x04034b50u||magic==0x06054b50u||magic==0x02014b50u||
+                         magic==0x06064b50u||magic==0x07064b50u;
+    const auto incomplete="ZIP end record missing: archive is incomplete, damaged, or a split volume; supply one complete standalone ZIP";
+    if(f.size<22)fail(ErrorCode::truncated,0,zip_start?incomplete:"file is empty or too short to contain a complete ZIP archive");
     const auto tail_size=static_cast<std::size_t>(std::min<std::uint64_t>(f.size,65557));
     const auto base=f.size-tail_size;const auto tail=f.bytes(base,tail_size);
     std::size_t p=tail.size()-22;bool found=false;
@@ -97,7 +112,10 @@ Directory directory_for(const Reader& f){
         if(p==0)break;
         --p;
     }
-    if(!found)fail(ErrorCode::malformed,base,"ZIP end record not found");
+    if(!found){
+        if(zip_start)fail(ErrorCode::malformed,base,incomplete);
+        fail(ErrorCode::unsupported,0,"unrecognized archive format or missing ZIP end record; supply one complete ZIP (not RAR, 7z or split volumes)");
+    }
     const auto eoff=base+p;
     const auto disk=read_u16(tail,p+4),cd_disk=read_u16(tail,p+6),on_disk=read_u16(tail,p+8),count=read_u16(tail,p+10);
     const auto csize=read_u32(tail,p+12),off=read_u32(tail,p+16);
@@ -279,12 +297,18 @@ bool allowed(std::string_view relative){
 }
 struct Selection{std::string root,prefix;std::size_t count=0,skipped=0;std::uint64_t bytes=0;};
 Selection select(std::vector<Entry>& entries,const Limits& limits){
-    Selection selected;std::size_t candidates=0;
-    for(const auto& e:entries)if(!e.dir&&basename(e.path)=="skyrim.esm"){
-        if(++candidates!=1)fail(ErrorCode::malformed,e.local,"multiple Skyrim.esm roots are ambiguous");
-        const auto slash=e.path.find_last_of('/');selected.root=slash==std::string::npos?std::string{}:e.path.substr(0,slash);
+    Selection selected;std::size_t candidates=0;bool oblivion=false;
+    for(const auto& e:entries)if(!e.dir){
+        if(basename(e.path)=="oblivion.esm")oblivion=true;
+        if(basename(e.path)=="skyrim.esm"){
+            if(++candidates!=1)fail(ErrorCode::malformed,e.local,"multiple Skyrim.esm roots are ambiguous");
+            const auto slash=e.path.find_last_of('/');selected.root=slash==std::string::npos?std::string{}:e.path.substr(0,slash);
+        }
     }
-    if(candidates!=1)fail(ErrorCode::missing,0,"Skyrim.esm not found in selected ZIP");
+    if(candidates!=1){
+        if(oblivion)fail(ErrorCode::unsupported,0,"Oblivion.esm found but Skyrim.esm is absent: The Elder Scrolls IV: Oblivion is not supported by this Skyrim engine");
+        fail(ErrorCode::missing,0,"Skyrim.esm not found in selected ZIP; select an archive of The Elder Scrolls V: Skyrim Data or complete game installation");
+    }
     selected.prefix=selected.root.empty()?std::string{}:selected.root+"/";
     for(auto& e:entries){
         if(e.dir)continue;

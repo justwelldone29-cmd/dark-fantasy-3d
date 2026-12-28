@@ -32,6 +32,27 @@ struct DynamicMesh {
 // and a positive-height viewport (projection flips Y).
 using Matrix4 = std::array<float, 16>;
 
+// Matches VK_KHR_surface transform values without requiring Vulkan headers
+// in the portable math tests. Rotations are clockwise on the screen.
+enum class SurfaceTransform : std::uint32_t {
+    Identity=1, Rotate90=2, Rotate180=4, Rotate270=8,
+    Mirror=16, MirrorRotate90=32, MirrorRotate180=64, MirrorRotate270=128,
+    Inherit=256
+};
+struct SurfaceExtent { std::uint32_t width=0, height=0; };
+struct SurfaceLayout {
+    SurfaceExtent logical, image;
+    SurfaceTransform current=SurfaceTransform::Identity;
+    SurfaceTransform pre=SurfaceTransform::Identity;
+};
+// Logical extent is the current upright window. A quarter-turn pretransform
+// uses the natural image extent (axes exchanged); the camera aspect stays
+// logical. If not supported, prefer compositor-handled IDENTITY.
+SurfaceLayout choose_surface_layout(SurfaceExtent logical,SurfaceExtent minimum,SurfaceExtent maximum,
+                                    SurfaceTransform current,std::uint32_t supported_transforms);
+Matrix4 surface_camera_view_projection(const Camera&,const SurfaceLayout&,
+                                      float near_plane=0.1f,float far_plane=2000.0f);
+
 std::uint32_t texture_mip_levels(std::uint32_t width,std::uint32_t height) noexcept;
 std::size_t texture_mip_bytes(std::uint32_t width,std::uint32_t height) noexcept;
 bool validate_view(const SceneFrame& frame, std::string* reason = nullptr);
@@ -52,7 +73,12 @@ enum class DrawResult { Presented, Retry, SurfaceLost, InvalidFrame, Fatal };
 // Explicit host-only WSI/graphics smoke fixture; not a shipping fallback.
 // A host test must opt in and supply a Vulkan implementation with
 // VK_EXT_headless_surface, e.g. Mesa lavapipe.
-struct HeadlessTestWindow { int width=64, height=64; };
+struct HeadlessTestWindow {
+    int width=64, height=64; // upright logical test dimensions
+    // Test the SAME natural-extent/projection path without advertising a
+    // non-identity transform unsupported by the actual headless WSI.
+    SurfaceTransform simulate_pretransform=SurfaceTransform::Identity;
+};
 struct HeadlessTestImage {
     std::uint32_t width = 0, height = 0;
     std::vector<std::uint8_t> rgba8; // tightly packed rows, top to bottom
@@ -96,6 +122,7 @@ public:
     // a non-zero window extent. draw() handles temporary unavailable extent.
     [[nodiscard]] bool ready() const noexcept;
     [[nodiscard]] std::string last_error() const;
+    [[nodiscard]] std::string surface_diagnostics() const;
 #ifdef SKY_RENDER_TEST_HEADLESS
     std::array<std::uint8_t,4> test_readback_pixel(std::uint32_t x, std::uint32_t y);
     HeadlessTestImage test_readback_rgba8();

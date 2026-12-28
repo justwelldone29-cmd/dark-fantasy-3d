@@ -32,6 +32,15 @@ namespace {
 static_assert(std::is_standard_layout_v<Vertex> && std::is_trivially_copyable_v<Vertex>);
 static_assert(sizeof(Vec3) == 3 * sizeof(float));
 static_assert(sizeof(Matrix4) == 64);
+static_assert(static_cast<uint32_t>(SurfaceTransform::Identity)==VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR &&
+              static_cast<uint32_t>(SurfaceTransform::Rotate90)==VK_SURFACE_TRANSFORM_ROTATE_90_BIT_KHR &&
+              static_cast<uint32_t>(SurfaceTransform::Rotate180)==VK_SURFACE_TRANSFORM_ROTATE_180_BIT_KHR &&
+              static_cast<uint32_t>(SurfaceTransform::Rotate270)==VK_SURFACE_TRANSFORM_ROTATE_270_BIT_KHR &&
+              static_cast<uint32_t>(SurfaceTransform::Mirror)==VK_SURFACE_TRANSFORM_HORIZONTAL_MIRROR_BIT_KHR &&
+              static_cast<uint32_t>(SurfaceTransform::MirrorRotate90)==VK_SURFACE_TRANSFORM_HORIZONTAL_MIRROR_ROTATE_90_BIT_KHR &&
+              static_cast<uint32_t>(SurfaceTransform::MirrorRotate180)==VK_SURFACE_TRANSFORM_HORIZONTAL_MIRROR_ROTATE_180_BIT_KHR &&
+              static_cast<uint32_t>(SurfaceTransform::MirrorRotate270)==VK_SURFACE_TRANSFORM_HORIZONTAL_MIRROR_ROTATE_270_BIT_KHR &&
+              static_cast<uint32_t>(SurfaceTransform::Inherit)==VK_SURFACE_TRANSFORM_INHERIT_BIT_KHR);
 
 struct alignas(16) DrawConstants {
     Matrix4 view_projection;
@@ -212,6 +221,7 @@ struct Renderer::Impl {
     };
     VkSwapchainKHR swapchain = VK_NULL_HANDLE;
     VkExtent2D extent{};
+    SurfaceLayout surface_layout{};
     VkFormat color_format = VK_FORMAT_UNDEFINED;
     VkFormat depth_format = VK_FORMAT_UNDEFINED;
     std::vector<SwapImage> images;
@@ -333,6 +343,7 @@ struct Renderer::Impl {
         depth_memory = VK_NULL_HANDLE;
         swapchain = VK_NULL_HANDLE;
         extent = {};
+        surface_layout = {};
         color_format = VK_FORMAT_UNDEFINED;
         depth_format = VK_FORMAT_UNDEFINED;
     }
@@ -840,6 +851,7 @@ struct Renderer::Impl {
         if (!(caps.supportedUsageFlags & VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT))
             throw std::runtime_error("surface lacks color attachment support");
         VkExtent2D requested = caps.currentExtent;
+        if (!caps.maxImageExtent.width || !caps.maxImageExtent.height) return false;
         if (requested.width == std::numeric_limits<uint32_t>::max()) {
             const int32_t w = window_width(window);
             const int32_t h = window_height(window);
@@ -848,6 +860,17 @@ struct Renderer::Impl {
             requested.height = std::clamp(static_cast<uint32_t>(h),caps.minImageExtent.height,caps.maxImageExtent.height);
         }
         if (!requested.width || !requested.height) return false;
+        const auto min=SurfaceExtent{caps.minImageExtent.width,caps.minImageExtent.height};
+        const auto max=SurfaceExtent{caps.maxImageExtent.width,caps.maxImageExtent.height};
+        auto current=static_cast<SurfaceTransform>(caps.currentTransform);
+        auto supported=static_cast<uint32_t>(caps.supportedTransforms);
+#ifdef SKY_RENDER_TEST_HEADLESS
+        // The real headless WSI is identity. Override only our render layout
+        // so CI exercises the same physical extent and matrix for all rotations.
+        current=window->simulate_pretransform;
+        supported|=static_cast<uint32_t>(current);
+#endif
+        const auto layout=choose_surface_layout({requested.width,requested.height},min,max,current,supported);
         // Do not request dozens of surfaces or exceed device limits on malformed
         // state. Standard phone GPUs typically expose 2-4 swapchain images.
         if (caps.minImageCount > 64) throw std::runtime_error("surface requires too many swapchain images");
@@ -867,7 +890,8 @@ struct Renderer::Impl {
         if (!alpha_found) throw std::runtime_error("surface lacks composite alpha mode");
         check(vkDeviceWaitIdle(device),"vkDeviceWaitIdle(recreate)");
         destroy_swapchain();
-        extent = requested;
+        surface_layout = layout;
+        extent = {layout.image.width,layout.image.height};
         color_format = selected.format;
         const std::array families{graphics_family,present_family};
         VkSwapchainCreateInfoKHR ci{VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR};
@@ -888,7 +912,11 @@ struct Renderer::Impl {
             ci.queueFamilyIndexCount = static_cast<uint32_t>(families.size());
             ci.pQueueFamilyIndices = families.data();
         }
-        ci.preTransform = caps.currentTransform;
+#ifdef SKY_RENDER_TEST_HEADLESS
+        ci.preTransform = caps.currentTransform; // never advertise simulated transform to real WSI
+#else
+        ci.preTransform = static_cast<VkSurfaceTransformFlagBitsKHR>(layout.pre);
+#endif
         ci.compositeAlpha = alpha;
         ci.presentMode = VK_PRESENT_MODE_FIFO_KHR;
         ci.clipped = VK_TRUE;
@@ -896,6 +924,7 @@ struct Renderer::Impl {
         if (created == VK_ERROR_OUT_OF_DATE_KHR) {
             // Window changed between capabilities query and creation.
             extent = {};
+            surface_layout = {};
             return false;
         }
         check(created,"vkCreateSwapchainKHR");
@@ -1260,8 +1289,7 @@ struct Renderer::Impl {
         ensure_buffer(readback,VK_BUFFER_USAGE_TRANSFER_DST_BIT,
                       VkDeviceSize(extent.width)*extent.height*4);
 #endif
-        const Matrix4 matrix = camera_view_projection(frame.camera,
-            static_cast<float>(extent.width) / static_cast<float>(extent.height));
+        const Matrix4 matrix = surface_camera_view_projection(frame.camera,surface_layout);
         uint32_t index = 0;
         const VkResult result = vkAcquireNextImageKHR(device,swapchain,kWaitNs,acquired,VK_NULL_HANDLE,&index);
         if (result == VK_TIMEOUT || result == VK_NOT_READY) return DrawResult::Retry;
@@ -1354,6 +1382,14 @@ DrawResult Renderer::draw_cached(const SceneFrame& frame,std::uint64_t content_r
 }
 bool Renderer::ready() const noexcept { return impl_->active; }
 std::string Renderer::last_error() const { return impl_->error; }
+std::string Renderer::surface_diagnostics() const {
+    const auto& layout=impl_->surface_layout;
+    if(!layout.image.width || !layout.image.height) return "surface unavailable";
+    return "logical "+std::to_string(layout.logical.width)+"x"+std::to_string(layout.logical.height)+
+           "; image "+std::to_string(layout.image.width)+"x"+std::to_string(layout.image.height)+
+           "; current="+std::to_string(static_cast<uint32_t>(layout.current))+
+           "; pre="+std::to_string(static_cast<uint32_t>(layout.pre));
+}
 
 #ifdef SKY_RENDER_TEST_HEADLESS
 HeadlessTestStats Renderer::test_stats() const noexcept { return impl_->test_stats; }

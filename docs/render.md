@@ -1,4 +1,4 @@
-# Native Vulkan mesh/material rendering — M3
+# Native Vulkan mesh/material rendering — M3.1
 
 ## Scope and implementation
 
@@ -20,6 +20,20 @@ is still pending legal local files.
   mapped vertex/index buffers, semaphores, and fence.
 - FIFO presentation, SRGB color format preference, current surface
   transform, supported composite alpha, dynamic viewport/scissor.
+  M3.1 addresses a physical phone report of a sideways/stretched 3D image
+  while the native Java overlay remained upright. The logical current
+  window extent and the actual image extent are separate. At 90/270
+  degrees (or reflected quarter turns), natural image dimensions exchange
+  axes. Camera aspect always uses logical width/height, and the clip-space
+  camera matrix is pre-multiplied by the current clockwise rotation (and
+  horizontal mirror before rotation when required). The selected Vulkan
+  `preTransform` equals `currentTransform` whenever supported with the
+  corresponding natural image extent. Otherwise select compositor-handled
+  `IDENTITY` if supported, keeping the logical dimensions. `INHERIT` leaves
+  native presentation properties to the platform; an unsupported layout
+  fails explicitly. Do not treat raw swapchain buffer dimensions as touch
+  coordinates. `surface_diagnostics()` reports both extents and transform
+  flag values for comparing with Android UI dimensions.
 - Meshes use `sky::Vertex {position, color, normal, uv}` and `uint32_t`
   triangle indices. Both indexed and non-indexed triangles work; empty
   meshes clear the surface. Indexed `MeshBatch` ranges bind their own
@@ -124,9 +138,11 @@ g++ -std=c++20 -Wall -Wextra -Werror -Iinclude \\
 /tmp/sky-render-core-test
 ```
 
-Result: **55 checks passed**, including malformed mesh/index/vertex/normal/UV fields, texture and batch limits, mip-chain layout,
+Result: **82 checks passed**, including malformed mesh/index/vertex/normal/UV fields, texture and batch limits, mip-chain layout,
 camera translation, yaw/pitch, near/far Vulkan depth, aspect ratio, Y flip,
-dynamic mesh bounds/validation, and explicit rejection of a host presentation fallback.
+dynamic mesh bounds/validation, all eight rotation/reflection transforms,
+preserved physical aspect/depth, identity fallback and invalid extent rejection,
+and explicit rejection of a host presentation fallback.
 
 ### 2. ARM64 compile/link check (real Android NDK)
 
@@ -203,7 +219,7 @@ directory, `LD_LIBRARY_PATH` to the extracted layer's lib directory,
 and `XDG_CACHE_HOME` to a writable /tmp cache. Dependencies must match
 your system. No driver binary is needed in the Android APK.
 
-Result: **51 core checks plus 44 actual Vulkan pixel/lifecycle checks**.
+Result: **78 core checks plus 62 actual Vulkan pixel/lifecycle checks**.
 The test reads back the swapchain image: depth sorting, clear/background,
 12 repeated presentations, malformed-index rejection and recovery,
 zero extent, resize, non-indexed geometry, and shutdown/reinitialization.
@@ -225,6 +241,15 @@ surface, actor motion, non-indexed pose rendering, invalid pose rejection and
 recovery, camera change and resize, empty/hidden actor, and a dynamic-only
 scene. Test-only counters prove no static geometry/texture reupload or dynamic
 buffer reallocation during stable-size pose and camera movement.
+M3.1 additionally presents a non-square 96x64 upright reference containing
+four distinct colored markers, and all eight pretransform orientations. The
+same renderer layout/matrix code creates 64x96 raw buffers for quarter
+turns and 96x64 otherwise, comparing every returned framebuffer pixel with
+the corresponding mathematical reference transformation (at most four
+edge-pixel tolerance). No geometry or texture reupload on orientation
+changes. The actual headless WSI surface still advertises identity, because
+the host driver has no Android compositor; this is real Vulkan geometry,
+aspect and raw-image verification, **not** a device preTransform test.
 
 ### 4. Integrated M3 location and controller preview
 
@@ -293,6 +318,8 @@ from game binaries or another engine:
 
 - [Android NDK ANativeWindow API](https://developer.android.com/ndk/reference/group/a-native-window)
 - [Android Vulkan overview](https://developer.android.com/games/develop/vulkan/overview)
+- [Android Vulkan device orientation and pre-rotation](https://developer.android.com/games/optimize/vulkan-prerotation)
+- [Khronos surface rotation sample](https://docs.vulkan.org/samples/latest/samples/performance/surface_rotation/README.html)
 - [Khronos Vulkan WSI specification](https://docs.vulkan.org/spec/latest/chapters/VK_KHR_surface/wsi.html)
 - [Khronos swapchain semaphore reuse](https://docs.vulkan.org/guide/latest/swapchain_semaphore_reuse.html)
 - [Khronos swapchain recreation tutorial](https://docs.vulkan.org/tutorial/latest/03_Drawing_a_triangle/04_Swap_chain_recreation.html)

@@ -1,4 +1,4 @@
-# Android ARM64 build and native application boundary (M3)
+# Android ARM64 build and native application boundary (M3.1)
 
 **This is an interoperability test application, not a standalone RPG or a Skyrim launch.**
 The APK contains the original C++20 loaders/probe, native Vulkan renderer and a
@@ -49,8 +49,8 @@ published. For a CI runner, use the same commands and a securely supplied
 `SKY_ANDROID_KEYPASS` if signing with a separate authorized key. A newly generated
 CI debug key does not update an installation signed by the local key.
 
-The version defaults are **0.1.2-m3**, version code **3**, package
-`org.skycompat.engine`, compatible with the M1/M2 installations if the same local
+The version defaults are **0.1.3-m3.1**, version code **4**, package
+`org.skycompat.engine`, compatible with the M1/M2/M3 installations if the same local
 signing key is reused. The native binary is compiled via Android NDK `aarch64-linux-android26-clang++`
 and links Android, log, Vulkan, zlib, and platform C libraries; C++ runtime is
 statically linked. It exports `ANativeActivity_onCreate` (official NDK
@@ -101,6 +101,31 @@ actual behavior on a 16 KiB physical Android device is still untested.
   Then choose the user's local legal ZIP, check progress/optional cancellation,
   open imported data and inspect the actual index before optionally showing
   a real supported CELL. No complete gameplay or device FPS is claimed.
+
+## M3.1 orientation hotfix
+
+The user's M3 phone screenshot showed the Java landscape UI upright while the
+whole Vulkan scene was rotated 90 degrees and stretched. The Activity remains
+`sensorLandscape`; the fault is not solved by rotating the Android UI or
+changing character models. The renderer handles surface pre-rotation using
+Vulkan surface capabilities, matching projection/extent to the logical screen
+and the image orientation. See [Android's official Vulkan pre-rotation guide](https://developer.android.com/games/optimize/vulkan-prerotation).
+
+The Java decor layout publishes logical pixel width/height and display rotation
+on layout, configuration and focus changes. Native touch coordinates use that
+logical viewport rather than the potentially rotated `ANativeWindow` buffer
+extent. Configuration/viewport changes clear stale gesture state and request
+swapchain recreation; no Activity recreation or change to the user's data is
+required. The **ОТЧЁТ** dialog and `SkyCompat` log include Android UI extent,
+native buffer extent, rotation, Vulkan logical/image extent, current transform
+and pre-transform. This supports diagnosis of OEM-specific behavior while
+preserving the existing UI and all M3 modes. No unrelated gameplay changes.
+
+Physical M3.1 validation still requires installation on the affected phone;
+open Test location and confirm avatar upright/no aspect stretch, then rotate
+the phone 180° in landscape, background/return, and open the Report. Verify
+camera/input zones remain aligned with their on-screen halves. Host orientation
+math/headless tests are not a physical Android test.
 
 ## Whole-game ZIP import (M3)
 
@@ -203,8 +228,9 @@ architecture and PT_LOAD alignments, exported native entry points, absence of
 ARM64-only ABI, DEX and absence of bundled `.esm/.esp/.esl/.bsa/.nif/.dds/.pex/.ess`
 game files. Android SDK manifest, signature and alignment reports are provided
 in build output. M1 installation/triangle rendering was confirmed by the user's physical
-phone screenshot. M3 is separately cross-compiled and structurally verified;
-the local ADB environment has no connected device. M3 location running,
-whole-game ZIP import, real CELL preview, SAF provider indexing, overlay and
-touch are not yet verified on a physical Android device; no Android FPS or
-full original-game compatibility is asserted.
+phone screenshot. M3 launched on the user’s actual phone but exhibited a 90-degree Vulkan
+orientation/aspect fault. M3.1 is separately cross-compiled and structurally
+verified; the local ADB environment has no connected device. The orientation
+hotfix, whole-game ZIP import, real CELL preview, SAF provider indexing and
+all touch behavior still require confirmation on that phone; no Android FPS
+or full original-game compatibility is asserted.
