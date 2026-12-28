@@ -4,6 +4,8 @@
 #include "sky/types.hpp"
 #include <cstddef>
 #include <string>
+#include <string_view>
+#include <functional>
 #include <vector>
 namespace sky::importer {
 struct Request {
@@ -11,6 +13,8 @@ struct Request {
  world::FormId normalized_cell=0;
  bool include_land=true;
  std::size_t max_refs=512, max_meshes=256, max_vertices=250000, max_indices=750000;
+ std::size_t max_texture_bytes=64u*1024u*1024u;
+ std::uint32_t max_texture_dimension=4096;
 };
 struct Result {
  SceneFrame frame;
@@ -27,5 +31,5 @@ struct PreviewResult {Result imported; world::FormId cell=0; std::string world_n
 // One bounded exterior cell from the unique Skyrim.esm master. No plugins or
 // DLC load order inferred, no gameplay or fabricated fallback content.
 PreviewResult preview_skyrim_master(const library::DataLibrary&);
-PreviewResult preview_game_master(const library::DataLibrary&);
+PreviewResult preview_game_master(const library::DataLibrary&, const std::function<void(std::string_view)>& progress={});
 }

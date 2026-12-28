@@ -1,6 +1,10 @@
 package org.skycompat.engine;
 
 import android.app.AlertDialog;
+import android.app.ActivityManager;
+import android.app.ApplicationExitInfo;
+import android.content.SharedPreferences;
+import android.content.Context;
 import android.app.NativeActivity;
 import android.content.ContentResolver;
 import android.content.res.Configuration;
@@ -28,6 +32,8 @@ import android.widget.Toast;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.Collections;
+import java.util.List;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -46,6 +52,11 @@ public final class SkyActivity extends NativeActivity {
     private static final int PICK_GAME_ARCHIVE = 4202;
     private static final int MODE_LOCATION = 0, MODE_TERRAIN = 1, MODE_FORMATS = 2;
     private static final String IMPORT_PREF = "imported_data_directory";
+    private static final String STAGE_PREF = "import_operation_stage";
+    private static final String STAGE_TIME_PREF = "import_operation_time";
+    private SharedPreferences prefs;
+    private volatile String recoveryStatus = "";
+    private volatile String operationStage = "idle";
     private static final int MAX_DIRECTORY_ENTRIES = 4096;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final ExecutorService gameIo = Executors.newSingleThreadExecutor();
@@ -63,6 +74,12 @@ public final class SkyActivity extends NativeActivity {
     private PopupWindow header;
     private AlertDialog mainMenu;
     private AlertDialog progressDialog;
+    private AlertDialog resultDialog;
+    private boolean resumedUi;
+    private Runnable deferredResult;
+    private String progressTitle, progressMessage;
+    private boolean progressCancellable;
+    private int progressPermille=-1;
     private ProgressBar importProgress;
     private TextView progressText;
     private boolean menuShown;
@@ -81,7 +98,24 @@ public final class SkyActivity extends NativeActivity {
                 View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
                 View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-        setTitle("Sky Compatibility M4 — Oblivion / Skyrim");
+        setTitle("Sky Compatibility M4.1 — Oblivion / Skyrim");
+        prefs=getPreferences(MODE_PRIVATE);
+        operationStage=prefs.getString(STAGE_PREF,"idle");
+        if ("preview-preparing".equals(operationStage)||"display-requested".equals(operationStage)||"archive-importing".equals(operationStage)) {
+            recoveryStatus="Предыдущая операция не была завершена: "+operationStage+". Сохранённые импорты не удаляются. Откройте данные или быстрый каталог из меню; автоматического повторного импорта нет.";
+        }
+        if (prefs.getString(IMPORT_PREF,null)!=null) importedReport="Есть сохранённый путь импорта. Открыть через меню; повторная распаковка не требуется.";
+        if (Build.VERSION.SDK_INT>=30) {
+            try {
+                ActivityManager manager=(ActivityManager)getSystemService(Context.ACTIVITY_SERVICE);
+                List<ApplicationExitInfo> exits=manager.getHistoricalProcessExitReasons(getPackageName(),0,1);
+                if(!exits.isEmpty()) {
+                    ApplicationExitInfo exit=exits.get(0);int reason=exit.getReason();
+                    if(exit.getTimestamp()>=prefs.getLong(STAGE_TIME_PREF,0L)&&(reason==ApplicationExitInfo.REASON_CRASH||reason==ApplicationExitInfo.REASON_CRASH_NATIVE||reason==ApplicationExitInfo.REASON_LOW_MEMORY||reason==ApplicationExitInfo.REASON_ANR))
+                        recoveryStatus += "\nПоследнее завершение процесса (Android): "+exitReason(reason)+".";
+                }
+            } catch(RuntimeException ignored) { /* API unavailable on some devices. */ }
+        }
         final View decor=getWindow().getDecorView();
         decor.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override public void onLayoutChange(View view,int l,int t,int r,int b,int oldL,int oldT,int oldR,int oldB) { publishUiViewport(); }
@@ -105,6 +139,40 @@ public final class SkyActivity extends NativeActivity {
         
     }
 
+    private static String exitReason(int reason) {
+        switch(reason) {
+            case ApplicationExitInfo.REASON_CRASH: return "Java crash";
+            case ApplicationExitInfo.REASON_CRASH_NATIVE: return "Native crash";
+            case ApplicationExitInfo.REASON_LOW_MEMORY: return "Low memory";
+            case ApplicationExitInfo.REASON_ANR: return "ANR";
+            default: return "reason "+reason;
+        }
+    }
+    private void saveStage(String stage) {
+        operationStage=stage;
+        if (prefs!=null) prefs.edit().putString(STAGE_PREF,stage).putLong(STAGE_TIME_PREF,System.currentTimeMillis()).commit();
+        android.util.Log.i("SkyCompat","Operation stage: "+stage);
+    }
+    private boolean canPresentUi() {
+        return !closing && started && resumedUi && !isFinishing() && !isDestroyed() && getWindow().getDecorView().getWindowToken()!=null;
+    }
+    private void safeDismiss(AlertDialog dialog) {
+        if(dialog!=null)try{dialog.dismiss();}catch(RuntimeException ignored){}
+    }
+    private AlertDialog safeShow(AlertDialog.Builder builder) {
+        if(!canPresentUi())return null;
+        try{return builder.show();}catch(RuntimeException invalidWindow){android.util.Log.w("SkyCompat","Dialog window unavailable; operation state preserved");return null;}
+    }
+    private void resultWhenVisible(Runnable result) {
+        if(closing||isFinishing())return;
+        if(canPresentUi())result.run();else deferredResult=result;
+    }
+    private void resumeDialogs() {
+        if(!canPresentUi())return;
+        if(deferredResult!=null){Runnable result=deferredResult;deferredResult=null;result.run();return;}
+        if((importing||preparingImported)&&progressTitle!=null&&progressDialog==null)createGameProgress();
+        if(!menuShown&&!importing&&!preparingImported&&!pickerPending){menuShown=true;showMainMenu();}
+    }
     private void installHeader() {
         if (closing || !started || isFinishing() || (header != null && header.isShowing())) return;
         final View decor = getWindow().getDecorView();
@@ -179,26 +247,38 @@ public final class SkyActivity extends NativeActivity {
         getWindow().getDecorView().post(new Runnable() { @Override public void run() {
                 publishUiViewport();
                 installHeader();
-                if (!menuShown && getWindow().getDecorView().isAttachedToWindow()) { menuShown = true; showMainMenu(); }
+                resumeDialogs();
             } });
     }
+    @Override protected void onResume() {
+        super.onResume(); resumedUi=true;
+        getWindow().getDecorView().post(new Runnable(){@Override public void run(){publishUiViewport();installHeader();resumeDialogs();}});
+    }
+    @Override protected void onPause() { resumedUi=false; super.onPause(); }
     @Override public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus && started && !closing) {
             getWindow().getDecorView().post(new Runnable() { @Override public void run() {
                 publishUiViewport();
                 installHeader();
-                if (!menuShown && getWindow().getDecorView().isAttachedToWindow()) { menuShown = true; showMainMenu(); }
+                resumeDialogs();
             } });
         }
     }
     private void dismissHeader() {
-        if (header != null) header.dismiss();
+        if (header != null) try { header.dismiss(); } catch(RuntimeException ignored) {}
         header = null; status = null;
     }
     @Override protected void onStop() {
         started = false;
         dismissHeader();
+        // No Activity-attached windows may outlive their window token.
+        safeDismiss(progressDialog);progressDialog=null;importProgress=null;progressText=null;
+        safeDismiss(mainMenu);mainMenu=null;
+        safeDismiss(reportDialog);reportDialog=null;
+        // Keep the result's underlying saved path/report and native frame until
+        // the user explicitly chooses to open it again after returning.
+        safeDismiss(resultDialog);resultDialog=null;
         super.onStop();
     }
     private boolean isThirdPerson() { return "location".equals(probeMode) || "imported_walk".equals(probeMode); }
@@ -234,6 +314,10 @@ public final class SkyActivity extends NativeActivity {
     }
     public void updateRendererStatus(String value) {
         renderStatus = value == null ? "Renderer status unavailable" : value;
+        if("display-requested".equals(operationStage)&&renderStatus.contains("frame(s) presented / imported")) {
+            operationStage="preview-presented";
+            if(prefs!=null)prefs.edit().putString(STAGE_PREF,operationStage).putLong(STAGE_TIME_PREF,System.currentTimeMillis()).apply();
+        }
         runOnUiThread(new Runnable() { @Override public void run() { refreshStatus(); } });
     }
     public void updateSurfaceStatus(String value) {
@@ -241,10 +325,10 @@ public final class SkyActivity extends NativeActivity {
     }
     public void showReportDialog() {
         runOnUiThread(new Runnable() { @Override public void run() {
-            if (closing || isFinishing() || (reportDialog != null && reportDialog.isShowing())) return;
-            String summary = "Режим: " + modeLabel() + "\n" + renderStatus + "\n" + surfaceStatus + "\n\n" + probeStatus + "\n\n" + importedReport + "\n\n" + dataStatus +
+            if (!canPresentUi() || (reportDialog != null && reportDialog.isShowing())) return;
+            String summary = "Режим: " + modeLabel() + "\n" + renderStatus + "\n" + surfaceStatus + "\n\n" + probeStatus + "\n\n" + importedReport + "\n\n" + dataStatus + "\n\n" + recoveryStatus + "\nЭтап: " + operationStage +
                     "\n\nЭто движок частичной совместимости, не полноценный запуск Oblivion/Skyrim. Тестовая локация и импортированные данные отображаются раздельно.";
-            reportDialog = new AlertDialog.Builder(SkyActivity.this).setTitle("Диагностика движка M4")
+            reportDialog = safeShow(new AlertDialog.Builder(SkyActivity.this).setTitle("Диагностика движка M4.1")
                     .setMessage(summary).setPositiveButton("Закрыть", null)
                     .setNeutralButton("Папка Data", new android.content.DialogInterface.OnClickListener() {
                         @Override public void onClick(android.content.DialogInterface dialog, int which) {
@@ -254,15 +338,15 @@ public final class SkyActivity extends NativeActivity {
                         @Override public void onClick(android.content.DialogInterface dialog, int which) {
                             indexSelectedData();
                         }
-                    }).show();
+                    }));
         } });
     }
     public void showMainMenu() {
         runOnUiThread(new Runnable() { @Override public void run() {
-            if (closing || isFinishing() || importing || preparingImported || pickerPending ||
+            if (!canPresentUi() || importing || preparingImported || pickerPending ||
                     (mainMenu != null && mainMenu.isShowing())) return;
-            final String[] items = {"Тестовая локация TES IV — бег от третьего лица", "Импортировать ZIP или RAR игры", "Открыть импортированные данные", "Тест рельефа TES V (M2)", "Диагностика форматов (M1)", "Выбрать отдельную папку Data", "Отчёт двигателя"};
-            mainMenu = new AlertDialog.Builder(SkyActivity.this).setTitle("Sky Compatibility M4: Oblivion / Skyrim")
+            final String[] items = {"Тестовая локация TES IV — бег от третьего лица", "Импортировать ZIP или RAR игры", "Открыть импортированные данные", "Тест рельефа TES V (M2)", "Диагностика форматов (M1)", "Выбрать отдельную папку Data", "Отчёт двигателя", "Каталог сохранённых файлов (без индексации)"};
+            mainMenu = safeShow(new AlertDialog.Builder(SkyActivity.this).setTitle("Sky Compatibility M4.1: Oblivion / Skyrim")
                     .setItems(items, new android.content.DialogInterface.OnClickListener() { @Override public void onClick(android.content.DialogInterface dialog,int choice) {
                         switch (choice) {
                             case 0: nativeSelectMode(MODE_LOCATION); break;
@@ -272,16 +356,17 @@ public final class SkyActivity extends NativeActivity {
                             case 4: nativeSelectMode(MODE_FORMATS); break;
                             case 5: selectDataDirectory(); break;
                             case 6: showReportDialog(); break;
+                            case 7: chooseImportedData(false); break;
                             default: break;
                         }
-                    } }).setNegativeButton("Назад", null).show();
+                    } }).setNegativeButton("Назад", null));
         } });
     }
     /** Select a single user-owned full game ZIP or RAR. The app extracts only supported Data files. */
     public void selectGameArchive() {
         runOnUiThread(new Runnable() { @Override public void run() {
-            if (closing || isFinishing() || importing || preparingImported || pickerPending) return;
-            new AlertDialog.Builder(SkyActivity.this).setTitle("Импорт ZIP/RAR игры")
+            if (!canPresentUi() || importing || preparingImported || pickerPending) return;
+            resultDialog=safeShow(new AlertDialog.Builder(SkyActivity.this).setTitle("Импорт ZIP/RAR игры")
                     .setMessage("Выберите ZIP или RAR вашей легальной копии классического Oblivion либо Skyrim (можно целиком, с папками). Поддержка зависит от распознаваемого формата архива; архив должен быть локальным, без пароля и отдельных томов. Движок извлечёт только Data в хранилище приложения. EXE/DLL не запускаются и не импортируются. Для распаковки нужно свободное место. Полный запуск игр пока не поддерживается.")
                     .setNegativeButton("Отмена", null).setPositiveButton("Выбрать архив", new android.content.DialogInterface.OnClickListener() { @Override public void onClick(android.content.DialogInterface d,int w) {
                         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -290,7 +375,7 @@ public final class SkyActivity extends NativeActivity {
                         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         try { pickerPending = true; startActivityForResult(intent, PICK_GAME_ARCHIVE); }
                         catch (RuntimeException unavailable) { pickerPending = false; showMessage("Импорт архива", "Системный выбор файла недоступен."); }
-                    } }).show();
+                    } }));
         } });
     }
     private File importRoot() throws IOException {
@@ -301,114 +386,161 @@ public final class SkyActivity extends NativeActivity {
         if (!root.isDirectory() && !root.mkdirs()) throw new IOException("Не удалось подготовить хранилище.");
         return root;
     }
+    private List<File> importRoots() {
+        List<File> roots=new ArrayList<>();roots.add(new File(getFilesDir(),"skyrim_imports"));
+        File external=getExternalFilesDir(null);if(external!=null)roots.add(new File(external,"skyrim_imports"));
+        return roots;
+    }
+    private ImportCatalog.Candidate checkedCandidate(String path) throws IOException {
+        if(path==null||path.isEmpty()) throw new IOException("Сначала импортируйте архив игры.");
+        File chosen=new File(path);
+        for(File root:importRoots()) {ImportCatalog.Candidate candidate=ImportCatalog.inspect(root,chosen);if(candidate!=null)return candidate;}
+        throw new IOException("Импортированные данные не найдены в хранилище приложения.");
+    }
     private String checkedImportedPath(String path) throws IOException {
-        if (path == null || path.isEmpty()) throw new IOException("Сначала импортируйте архив игры.");
-        File chosen = new File(path).getCanonicalFile();
-        File privateInternal = new File(getFilesDir(), "skyrim_imports").getCanonicalFile();
-        File external = getExternalFilesDir(null);
-        File privateExternal = external == null ? null : new File(external, "skyrim_imports").getCanonicalFile();
-        boolean inside = chosen.getPath().startsWith(privateInternal.getPath() + File.separator) ||
-                (privateExternal != null && chosen.getPath().startsWith(privateExternal.getPath() + File.separator));
-        if (!inside || !chosen.isDirectory()) throw new IOException("Импортированные данные не найдены в хранилище приложения.");
-        return chosen.getPath();
+        File chosen=new File(path).getCanonicalFile(),parent=chosen.getParentFile();
+        if(parent!=null&&parent.getParentFile()!=null&&"Data".equals(chosen.getName())&&parent.getName().matches("import-[A-Za-z0-9]{6}")&&chosen.isDirectory()) {
+            for(File root:importRoots())if(parent.getParentFile().equals(root.getCanonicalFile()))return chosen.getPath();
+        }
+        throw new IOException("Неверный путь сохранённого импорта.");
     }
-    private void showMessage(String title, String detail) {
-        if (!closing && !isFinishing()) new AlertDialog.Builder(SkyActivity.this).setTitle(title).setMessage(detail).setPositiveButton("Закрыть", null).show();
+    private void showMessage(String title,String detail) {
+        resultWhenVisible(new Runnable(){@Override public void run(){resultDialog=safeShow(new AlertDialog.Builder(SkyActivity.this).setTitle(title).setMessage(detail).setPositiveButton("Закрыть",null));}});
     }
-    private void showGameProgress(String title, String initial, boolean cancellable) {
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
-        panel.setPadding(pad,pad,pad,pad);
-        progressText = new TextView(this); progressText.setText(initial);
-        importProgress = new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
-        importProgress.setIndeterminate(true); importProgress.setMax(1000);
-        panel.addView(progressText); panel.addView(importProgress,
-                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        AlertDialog.Builder builder = new AlertDialog.Builder(SkyActivity.this).setTitle(title).setView(panel).setCancelable(false);
-        if (cancellable) builder.setNegativeButton("Отмена", null);
-        progressDialog = builder.show();
-        if (cancellable) progressDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
-            importCancelled = true;
-            progressText.setText("Остановка импорта и очистка временных файлов…");
-            v.setEnabled(false);
-        } });
+    private void showGameProgress(String title,String initial,boolean cancellable) {
+        progressTitle=title;progressMessage=initial;progressCancellable=cancellable;progressPermille=-1;createGameProgress();
+    }
+    private void createGameProgress() {
+        if(!canPresentUi()||progressTitle==null||progressDialog!=null)return;
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);
+        int pad=Math.round(20*getResources().getDisplayMetrics().density);panel.setPadding(pad,pad,pad,pad);
+        progressText=new TextView(this);progressText.setText(progressMessage);
+        importProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        importProgress.setIndeterminate(progressPermille<0);importProgress.setMax(1000);if(progressPermille>=0)importProgress.setProgress(progressPermille);
+        panel.addView(progressText);panel.addView(importProgress,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT));
+        AlertDialog.Builder builder=new AlertDialog.Builder(this).setTitle(progressTitle).setView(panel).setCancelable(false);
+        if(progressCancellable)builder.setNegativeButton("Отмена",null);
+        progressDialog=safeShow(builder);
+        if(progressDialog!=null&&progressCancellable)progressDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(new View.OnClickListener(){@Override public void onClick(View v){
+            importCancelled=true;progressMessage="Остановка импорта и очистка временных файлов…";
+            if(progressText!=null)progressText.setText(progressMessage);v.setEnabled(false);
+        }});
     }
     private void endGameProgress() {
-        if (progressDialog != null) progressDialog.dismiss();
-        progressDialog = null; importProgress = null; progressText = null;
+        safeDismiss(progressDialog);progressDialog=null;importProgress=null;progressText=null;progressTitle=null;progressMessage=null;progressPermille=-1;
     }
-    /** JNI callback on the importer thread. Native extraction stops on false. */
-    public boolean onArchiveProgress(long bytesDone, long bytesTotal, int filesDone, int filesTotal) {
-        if (closing || importCancelled) return false;
-        runOnUiThread(new Runnable() { @Override public void run() {
-            if (closing || importCancelled || progressText == null || importProgress == null) return;
-            progressText.setText(String.format(Locale.getDefault(), "%d / %d файлов; %.1f / %.1f МиБ", filesDone, filesTotal, bytesDone/1048576.0, bytesTotal/1048576.0));
-            if (bytesTotal > 0) {
-                importProgress.setIndeterminate(false);
-                importProgress.setProgress((int)Math.max(0, Math.min(1000, (double)bytesDone/bytesTotal*1000)));
-            }
-        } });
-        return !closing && !importCancelled;
+    /** JNI callback on importer thread. Native extraction stops on false. */
+    public boolean onArchiveProgress(long bytesDone,long bytesTotal,int filesDone,int filesTotal) {
+        if(closing||importCancelled)return false;
+        runOnUiThread(new Runnable(){@Override public void run(){
+            if(closing||importCancelled||!importing)return;
+            progressMessage=String.format(Locale.getDefault(),"%d / %d файлов; %.1f / %.1f МиБ",filesDone,filesTotal,bytesDone/1048576.0,bytesTotal/1048576.0);
+            progressPermille=bytesTotal>0?(int)Math.max(0,Math.min(1000,(double)bytesDone/bytesTotal*1000)):-1;
+            if(progressText!=null)progressText.setText(progressMessage);
+            if(importProgress!=null){importProgress.setIndeterminate(progressPermille<0);if(progressPermille>=0)importProgress.setProgress(progressPermille);}
+        }});return !closing&&!importCancelled;
     }
-    public boolean isArchiveCancelled() { return closing || importCancelled || Thread.currentThread().isInterrupted(); }
+    public boolean isArchiveCancelled(){return closing||importCancelled||Thread.currentThread().isInterrupted();}
+    /** Real importer phase, not a percent-complete estimate. */
+    public void onPreviewPhase(String phase) {
+        if(closing)return;
+        runOnUiThread(new Runnable(){@Override public void run(){
+            if(closing||!preparingImported)return;
+            progressMessage=phase==null?"Подготовка ячейки…":phase;
+            if(progressText!=null)progressText.setText(progressMessage);
+        }});
+    }
     private void importGameArchive(Uri uri) {
-        if (closing || importing || preparingImported) return;
-        importing = true; importCancelled = false;
-        showGameProgress("Импорт архива игры", "Проверяем архив и свободное место…", true);
-        gameIo.execute(new Runnable() { @Override public void run() {
-            String[] result;
+        if(closing||importing||preparingImported)return;
+        importing=true;importCancelled=false;
+        showGameProgress("Импорт архива игры","Проверяем архив и свободное место…",true);
+        gameIo.execute(new Runnable(){@Override public void run(){
+            saveStage("archive-importing");String[] result;
             try {
-                final File root = importRoot();
-                try (ParcelFileDescriptor descriptor = getContentResolver().openFileDescriptor(uri,"r")) {
-                    if (descriptor == null) throw new IOException("Архив недоступен.");
-                    result = nativeImportGameArchive(descriptor.getFd(), root.getPath());
+                File root=importRoot();
+                try(ParcelFileDescriptor descriptor=getContentResolver().openFileDescriptor(uri,"r")) {
+                    if(descriptor==null)throw new IOException("Архив недоступен.");
+                    result=nativeImportGameArchive(descriptor.getFd(),root.getPath());
                 }
-                if (result == null || result.length != 3) throw new IOException("Некорректный результат импорта.");
-                if ("ok".equals(result[0])) result[1] = checkedImportedPath(result[1]);
-            } catch (Exception failure) {
-                result = new String[]{"error", "", "Импорт не завершён. Выберите локальный ZIP/RAR и проверьте свободное место."};
-            }
-            final String[] finished = result;
-            // Commit the preference only after the native extractor completed all checks.
-            if ("ok".equals(finished[0])) getPreferences(MODE_PRIVATE).edit().putString(IMPORT_PREF,finished[1]).apply();
-            runOnUiThread(new Runnable() { @Override public void run() {
-                importing = false;
-                if (closing || isFinishing()) return;
-                endGameProgress();
-                importedReport = finished[2];
-                refreshStatus();
-                if ("ok".equals(finished[0])) {
-                    new AlertDialog.Builder(SkyActivity.this).setTitle("Данные извлечены")
-                            .setMessage(importedReport + "\n\nТеперь можно проиндексировать реальные файлы и попытаться отобразить одну поддерживаемую ячейку. Это не полный запуск Oblivion или Skyrim.")
-                            .setNegativeButton("Позже",null).setPositiveButton("Открыть данные",new android.content.DialogInterface.OnClickListener() { @Override public void onClick(android.content.DialogInterface d,int w) { openImportedData(); } }).show();
-                } else showMessage("Импорт не завершён", importedReport);
-            } });
-        } });
+                if(result==null||result.length!=3)throw new IOException("Некорректный результат импорта.");
+                if("ok".equals(result[0]))result[1]=checkedImportedPath(result[1]);
+            }catch(Exception|OutOfMemoryError failure){result=new String[]{"error","","Импорт не завершён. Выберите локальный ZIP/RAR и проверьте свободное место."};}
+            final String[] finished=result;
+            if("ok".equals(finished[0])) {
+                // Synchronous persistence before result dialog or optional preview;
+                // completed directories remain discoverable if process exits here.
+                boolean saved=prefs.edit().putString(IMPORT_PREF,finished[1]).putString(STAGE_PREF,"committed").putLong(STAGE_TIME_PREF,System.currentTimeMillis()).commit();
+                operationStage="committed";if(!saved)finished[2]+="\nПуть не удалось записать, но каталог сохранён и доступен через поиск импортов.";
+                android.util.Log.i("SkyCompat","Archive committed and saved preference: "+saved);
+            }else saveStage("import-ended-with-error");
+            runOnUiThread(new Runnable(){@Override public void run(){
+                importing=false;if(closing||isFinishing())return;endGameProgress();importedReport=finished[2];refreshStatus();
+                resultWhenVisible(new Runnable(){@Override public void run(){
+                    if("ok".equals(finished[0]))resultDialog=safeShow(new AlertDialog.Builder(SkyActivity.this).setTitle("Данные извлечены и сохранены")
+                        .setMessage(importedReport+"\n\nТеперь можно попробовать поддерживаемую ячейку. Повторно распаковывать архив не нужно.")
+                        .setNegativeButton("Позже",null).setNeutralButton("Каталог",new android.content.DialogInterface.OnClickListener(){@Override public void onClick(android.content.DialogInterface d,int w){chooseImportedData(false);}})
+                        .setPositiveButton("Открыть данные",new android.content.DialogInterface.OnClickListener(){@Override public void onClick(android.content.DialogInterface d,int w){openImportedData();}}));
+                    else showMessage("Импорт не завершён",importedReport);
+                }});
+            }});
+        }});
     }
-    private void openImportedData() {
-        if (closing || importing || preparingImported) return;
-        final String path;
-        try { path = checkedImportedPath(getPreferences(MODE_PRIVATE).getString(IMPORT_PREF,null)); }
-        catch (IOException missing) { showMessage("Импортированные данные", "Сначала выберите ZIP/RAR вашей игры и дождитесь завершения импорта."); return; }
-        preparingImported = true;
-        showGameProgress("Реальные данные игры", "Индексируем ESM/BSA и пробуем поддерживаемую ячейку…", false);
-        gameIo.execute(new Runnable() { @Override public void run() {
-            String[] indexed = nativePrepareImportedData(path);
-            if (indexed == null || indexed.length != 2) indexed = new String[]{"error", "Не удалось проиндексировать импортированные данные."};
-            final String[] result = indexed;
-            runOnUiThread(new Runnable() { @Override public void run() {
-                preparingImported = false;
-                if (closing || isFinishing()) return;
-                endGameProgress();
-                importedReport = result[1];
-                refreshStatus();
-                AlertDialog.Builder builder = new AlertDialog.Builder(SkyActivity.this).setTitle("Отчёт по реальным данным игры")
-                        .setMessage(importedReport).setNegativeButton("Закрыть",null);
-                if ("ready".equals(result[0])) builder.setPositiveButton("Показать ячейку",new android.content.DialogInterface.OnClickListener() { @Override public void onClick(android.content.DialogInterface d,int w) { nativeShowImportedData(); } });
-                builder.show();
-            } });
-        } });
+    private void openImportedData(){chooseImportedData(true);}
+    private void chooseImportedData(boolean preview) {
+        if(closing||importing||preparingImported)return;
+        preparingImported=true;showGameProgress("Сохранённые данные","Проверяем сохранённые импорты…",false);
+        gameIo.execute(new Runnable(){@Override public void run(){
+            ImportCatalog.Candidate saved=null;
+            try{saved=checkedCandidate(prefs.getString(IMPORT_PREF,null));}catch(IOException|RuntimeException ignored){}
+            final ImportCatalog.Candidate preferred=saved;
+            // Fast path: existing valid preference directly enters explicit preview.
+            final List<ImportCatalog.Candidate> found=preview&&preferred!=null?Collections.singletonList(preferred):ImportCatalog.discover(importRoots());
+            runOnUiThread(new Runnable(){@Override public void run(){
+                preparingImported=false;if(closing||isFinishing())return;endGameProgress();
+                resultWhenVisible(new Runnable(){@Override public void run(){
+                    if(found.isEmpty()){showMessage("Импортированные данные","Сохранённых завершённых импортов не найдено. Проверьте хранилище приложения; только затем выбирайте ZIP/RAR.");return;}
+                    if(found.size()==1){openCandidate(found.get(0),preview);return;}
+                    String[] labels=new String[found.size()];for(int i=0;i<found.size();++i)labels[i]=found.get(i).label()+(preferred!=null&&found.get(i).data.equals(preferred.data)?" (выбран)":"");
+                    resultDialog=safeShow(new AlertDialog.Builder(SkyActivity.this).setTitle("Выберите сохранённый импорт")
+                        .setItems(labels,new android.content.DialogInterface.OnClickListener(){@Override public void onClick(android.content.DialogInterface d,int which){openCandidate(found.get(which),preview);}}).setNegativeButton("Отмена",null));
+                }});
+            }});
+        }});
+    }
+    private void openCandidate(ImportCatalog.Candidate candidate,boolean preview) {
+        prefs.edit().putString(IMPORT_PREF,candidate.data.getPath()).commit();
+        if(!preview) {
+            resultDialog=safeShow(new AlertDialog.Builder(this).setTitle("Каталог сохранённых данных")
+                .setMessage(candidate.report()).setNegativeButton("Закрыть",null)
+                .setPositiveButton("Открыть данные",new android.content.DialogInterface.OnClickListener(){@Override public void onClick(android.content.DialogInterface d,int w){prepareImportedPreview(candidate);}}));return;
+        }
+        prepareImportedPreview(candidate);
+    }
+    private void prepareImportedPreview(ImportCatalog.Candidate candidate) {
+        if(closing||importing||preparingImported)return;
+        preparingImported=true;showGameProgress("Реальные данные игры","Подготавливаем ограниченный предпросмотр ячейки…",false);
+        gameIo.execute(new Runnable(){@Override public void run(){
+            saveStage("preview-preparing");String[] indexed;
+            try {
+                ActivityManager mgr=(ActivityManager)getSystemService(Context.ACTIVITY_SERVICE);
+                ActivityManager.MemoryInfo memory=new ActivityManager.MemoryInfo();mgr.getMemoryInfo(memory);
+                if(memory.lowMemory||memory.availMem<256L*1024*1024)indexed=new String[]{"error","Недостаточно свободной оперативной памяти для предпросмотра. Данные сохранены; закройте другие приложения и попробуйте снова."};
+                else indexed=nativePrepareImportedData(candidate.data.getPath());
+            } catch(Exception|OutOfMemoryError failure) { indexed=new String[]{"error","Предпросмотр не завершён. Сохранённые файлы доступны в каталоге."}; }
+            if(indexed==null||indexed.length!=2)indexed=new String[]{"error","Не удалось проиндексировать импортированные данные."};
+            final String[] result=indexed;saveStage("ready".equals(result[0])?"preview-ready":"preview-ended");
+            runOnUiThread(new Runnable(){@Override public void run(){
+                preparingImported=false;if(closing||isFinishing())return;endGameProgress();importedReport=result[1];refreshStatus();
+                resultWhenVisible(new Runnable(){@Override public void run(){
+                    AlertDialog.Builder builder=new AlertDialog.Builder(SkyActivity.this).setTitle("Отчёт по реальным данным игры")
+                        .setMessage(importedReport+"\n\nФайлы сохранены, повторная распаковка не нужна.")
+                        .setNegativeButton("Закрыть",new android.content.DialogInterface.OnClickListener(){@Override public void onClick(android.content.DialogInterface d,int w){nativeDiscardPreparedData();}})
+                        .setNeutralButton("Каталог",new android.content.DialogInterface.OnClickListener(){@Override public void onClick(android.content.DialogInterface d,int w){nativeDiscardPreparedData();openCandidate(candidate,false);}});
+                    if("ready".equals(result[0]))builder.setPositiveButton("Показать ячейку",new android.content.DialogInterface.OnClickListener(){@Override public void onClick(android.content.DialogInterface d,int w){saveStage("display-requested");nativeShowImportedData();}});
+                    resultDialog=safeShow(builder);if(resultDialog!=null)resultDialog.setOnCancelListener(new android.content.DialogInterface.OnCancelListener(){@Override public void onCancel(android.content.DialogInterface d){nativeDiscardPreparedData();}});
+                }});
+            }});
+        }});
     }
     public void selectDataDirectory() {
         runOnUiThread(new Runnable() { @Override public void run() {
@@ -600,9 +732,9 @@ public final class SkyActivity extends NativeActivity {
         closing = true;
         importCancelled = true;
         endGameProgress();
-        if (mainMenu != null) mainMenu.dismiss();
+        safeDismiss(mainMenu);safeDismiss(resultDialog);deferredResult=null;
         dismissHeader();
-        if (reportDialog != null) reportDialog.dismiss();
+        safeDismiss(reportDialog);
         selectedFiles = Collections.emptyMap();
         selectedTree = null;
         io.shutdownNow();
@@ -613,7 +745,8 @@ public final class SkyActivity extends NativeActivity {
     private static native void nativeResetCamera();
     private static native void nativeSelectMode(int mode);
     private native String[] nativeImportGameArchive(int fd, String privateImportRoot);
-    private static native String[] nativePrepareImportedData(String path);
+    private native String[] nativePrepareImportedData(String path);
+    private static native void nativeDiscardPreparedData();
     private static native void nativeShowImportedData();
     private static native String nativeIndexDocument(int fd, boolean archive);
 }

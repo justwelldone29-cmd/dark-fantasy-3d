@@ -14,7 +14,7 @@
 
 namespace sky::data {
 
-namespace detail { struct FileDescriptor; }
+namespace detail { struct FileDescriptor; struct PluginIndex; }
 
 // Byte utilities interpret on-disk little-endian data independently of host alignment.
 using Bytes = std::vector<std::uint8_t>;
@@ -120,9 +120,12 @@ public:
     static Plugin open_fd(int borrowed_fd, const std::filesystem::path& display_name,
                           const Limits& = {});
     [[nodiscard]] const std::filesystem::path& path() const noexcept { return path_; }
-    [[nodiscard]] const std::vector<Record>& records() const noexcept { return records_; }
-    [[nodiscard]] const std::vector<Group>& groups() const noexcept { return groups_; }
-    [[nodiscard]] const PluginHeader& header() const noexcept { return header_; }
+    // Copies share immutable index storage, not a second potentially enormous
+    // record/group array. Lazy payload reads remain individually bounded.
+    [[nodiscard]] const std::vector<Record>& records() const noexcept;
+    [[nodiscard]] const std::vector<Group>& groups() const noexcept;
+    [[nodiscard]] const PluginHeader& header() const noexcept;
+    [[nodiscard]] std::uint64_t metadata_bytes() const noexcept; // retained capacity estimate; shared by copies
     [[nodiscard]] RecordPayload read_record(std::size_t index) const;
 private:
     Plugin() = default;
@@ -132,9 +135,7 @@ private:
     std::shared_ptr<const detail::FileDescriptor> descriptor_;
     Limits limits_;
     std::uint64_t file_size_ = 0;
-    std::vector<Record> records_;
-    std::vector<Group> groups_;
-    PluginHeader header_;
+    std::shared_ptr<const detail::PluginIndex> index_;
 };
 
 struct BsaHeader {
@@ -171,6 +172,7 @@ public:
     [[nodiscard]] const std::filesystem::path& path() const noexcept { return path_; }
     [[nodiscard]] const BsaHeader& header() const noexcept { return header_; }
     [[nodiscard]] const std::vector<ArchiveEntry>& entries() const noexcept { return entries_; }
+    [[nodiscard]] std::uint64_t metadata_bytes() const noexcept; // retained capacity estimate
     [[nodiscard]] std::optional<std::size_t> find(std::string_view relative_path) const;
     [[nodiscard]] Bytes read(std::size_t index) const;
     [[nodiscard]] Bytes read(std::string_view relative_path) const;

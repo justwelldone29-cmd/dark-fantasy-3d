@@ -3,8 +3,11 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <iomanip>
+#include <sstream>
 #include <stdexcept>
 #include <tuple>
+#include <unordered_set>
 #include <utility>
 
 namespace sky::world {
@@ -16,8 +19,19 @@ using data::read_u16;
 using data::read_u32;
 using BytesView = std::span<const std::uint8_t>;
 
+class WorldFormatError : public std::runtime_error { using std::runtime_error::runtime_error; };
 [[noreturn]] void malformed(std::string message) {
-    throw std::runtime_error("world import: " + std::move(message));
+    throw WorldFormatError("world import: " + std::move(message));
+}
+
+std::string hex_number(std::uint64_t n,unsigned width=8) {
+    std::ostringstream s;s<<"0x"<<std::hex<<std::uppercase<<std::setw(static_cast<int>(width))<<std::setfill('0')<<n;return s.str();
+}
+bool recoverable_data_error(const data::DataError& error) {
+    // A malformed individual payload can be absent in an explicit preview;
+    // changed files, IO failures and exhausted parser resource limits are fatal.
+    return error.code()==data::ErrorCode::malformed||error.code()==data::ErrorCode::truncated
+        ||error.code()==data::ErrorCode::unsupported||error.code()==data::ErrorCode::missing;
 }
 
 void validate_units(float units) {
@@ -275,10 +289,41 @@ std::optional<FormId> Index::normalize_form_id(std::size_t p, std::uint32_t raw_
     return (static_cast<FormId>(slots[local]) << 24) | (raw_id & 0x00ffffffu);
 }
 
-FormId Index::required_form_id(std::size_t p, std::uint32_t raw_id) const {
+std::string Index::record_context(const RecordLoc& loc) const {
+    const auto& plugin=bindings_.at(loc.plugin).plugin;
+    const auto& rec=plugin.records().at(loc.record);
+    return plugin.path().filename().string()+" "+data::tag_string(rec.type)+" raw="+hex_number(rec.form_id)+" offset="+hex_number(rec.offset);
+}
+
+std::string Index::form_id_error(std::size_t p,std::uint32_t raw_id,std::string_view context) const {
+    const auto& binding=bindings_.at(p);
+    std::string text="FormID "+hex_number(raw_id)+" local master index "+std::to_string(raw_id>>24)
+        +" is outside MAST+self slots ("+std::to_string(binding.local_slots.size())+") in "+binding.plugin.path().filename().string();
+    if(!context.empty())text+="; "+std::string(context);
+    return text;
+}
+
+void Index::note_diagnostic(std::string message) {
+    if(form_id_diagnostics_.size()<limits_.max_form_id_diagnostics)form_id_diagnostics_.push_back(std::move(message));
+}
+
+FormId Index::required_form_id(std::size_t p, std::uint32_t raw_id,std::string_view context) const {
     const auto id = normalize_form_id(p, raw_id);
-    if (!id) malformed("FormID local master index is out of range (or ESL/dynamic FormID)");
+    if (!id) malformed(form_id_error(p,raw_id,context));
     return *id;
+}
+
+FormId Index::optional_form_id(const RecordLoc& loc,const data::RecordPayload& payload,const data::Subrecord& f) {
+    if(f.size!=4) {
+        const auto context=record_context(loc)+" field="+data::tag_string(f.type);
+        if(!limits_.allow_partial_preview)malformed(context+" invalid optional FormID size");
+        ++stats_.unmapped_optional_fields;note_diagnostic("omitted optional field: "+context+" invalid size "+std::to_string(f.size));return 0;
+    }
+    const auto raw=read_u32(payload.view(f));
+    if(auto id=normalize_form_id(loc.plugin,raw))return *id;
+    const auto context=record_context(loc)+" field="+data::tag_string(f.type);
+    if(!limits_.allow_partial_preview)malformed(form_id_error(loc.plugin,raw,context));
+    ++stats_.unmapped_optional_fields;note_diagnostic("omitted optional field: "+form_id_error(loc.plugin,raw,context));return 0;
 }
 
 FormId Index::ancestor_form_id(const RecordLoc& loc, std::int32_t group_type) const {
@@ -290,7 +335,10 @@ FormId Index::ancestor_form_id(const RecordLoc& loc, std::int32_t group_type) co
         if (i >= groups.size() || ++visited > groups.size())
             malformed("broken parent group chain");
         const auto& group = groups[i];
-        if (group.type == group_type) return required_form_id(loc.plugin, group.label);
+        if (group.type == group_type) {
+            if(auto id=normalize_form_id(loc.plugin,group.label))return *id;
+            malformed(form_id_error(loc.plugin,group.label,record_context(loc)+" parent GRUP type="+std::to_string(group_type)+" offset="+hex_number(group.offset)));
+        }
         i = group.parent_group;
     }
     return 0;
@@ -344,19 +392,38 @@ Index Index::build(std::vector<data::Plugin> plugins, const Limits& limits) {
         index.bindings_.push_back({std::move(plugin), std::move(local)});
     }
     index.winners_.reserve(record_total);
+    std::unordered_set<FormId> ambiguous;
     // Pass 1: build canonical FormID map, keep the last definition (including deleted tombstones).
     for (std::size_t p = 0; p < index.bindings_.size(); ++p) {
         const auto& records = index.bindings_[p].plugin.records();
         for (std::size_t r = 0; r < records.size(); ++r) {
             const auto& rec = records[r];
             if (rec.type == fourcc("TES4") || rec.form_id == 0) continue;
-            const FormId id = index.required_form_id(p, rec.form_id);
+            const auto mapped=index.normalize_form_id(p,rec.form_id);
+            if(!mapped) {
+                const auto message=index.form_id_error(p,rec.form_id,index.record_context({p,r}));
+                if(!limits.allow_partial_preview)malformed(message);
+                ++index.stats_.skipped_unmapped_records;
+                index.note_diagnostic("omitted unmapped record: "+message);
+                continue;
+            }
+            const FormId id=*mapped;
+            if(ambiguous.contains(id)) {
+                ++index.stats_.skipped_ambiguous_records;
+                index.note_diagnostic("omitted already ambiguous FormID "+hex_number(id)+": "+index.record_context({p,r}));
+                continue;
+            }
             const auto [it, fresh] = index.winners_.try_emplace(id, RecordLoc{p,r});
             if (!fresh) {
-                if (it->second.plugin == p) malformed("same normalized FormID occurs twice in one plugin");
                 const auto& previous = index.bindings_[it->second.plugin].plugin.records()[it->second.record];
-                if (previous.type != rec.type)
-                    malformed("override changes the record signature");
+                if(it->second.plugin==p||previous.type!=rec.type) {
+                    const auto why=it->second.plugin==p?"same normalized FormID occurs twice in one plugin":"override changes the record signature";
+                    const auto message=std::string(why)+" "+hex_number(id)+": "+index.record_context(it->second)+" and "+index.record_context({p,r});
+                    if(!limits.allow_partial_preview)malformed(message);
+                    index.stats_.skipped_ambiguous_records+=2;
+                    index.note_diagnostic("omitted conflicting records: "+message);
+                    ambiguous.insert(id);index.winners_.erase(it);continue;
+                }
                 it->second = RecordLoc{p,r};
                 ++index.stats_.overrides;
             }
@@ -371,10 +438,20 @@ Index Index::build(std::vector<data::Plugin> plugins, const Limits& limits) {
             for (std::size_t r = 0; r < records.size(); ++r) {
                 const auto& rec = records[r];
                 if (rec.type == fourcc("TES4") || rec.form_id == 0) continue;
-                const auto id = index.required_form_id(p, rec.form_id);
-                const auto& winner = index.winners_.at(id);
-                if (winner.plugin != p || winner.record != r || rec.deleted()) continue;
-                func(id, RecordLoc{p,r}, rec);
+                const auto id=index.normalize_form_id(p,rec.form_id);
+                if(!id)continue; // counted once in pass 1.
+                const auto winner=index.winners_.find(*id);
+                if(winner==index.winners_.end()||winner->second.plugin!=p||winner->second.record!=r||rec.deleted())continue;
+                try { func(*id,RecordLoc{p,r},rec); }
+                catch(const WorldFormatError& e) {
+                    if(!limits.allow_partial_preview)throw;
+                    ++index.stats_.skipped_bad_world_records;
+                    index.note_diagnostic("omitted malformed world record: "+index.record_context({p,r})+"; "+e.what());
+                } catch(const data::DataError& e) {
+                    if(!limits.allow_partial_preview||!recoverable_data_error(e))throw;
+                    ++index.stats_.skipped_bad_world_records;
+                    index.note_diagnostic("omitted malformed world payload: "+index.record_context({p,r})+"; "+e.what());
+                }
             }
         }
     };
@@ -392,20 +469,17 @@ Index Index::build(std::vector<data::Plugin> plugins, const Limits& limits) {
         world.id = id;
         world.editor_id = copy_zstring(field_view(payload, fourcc("EDID")), limits.max_path_bytes);
         if (const auto* f = payload.find(fourcc("WNAM"))) {
-            if (f->size != 4) malformed("WRLD WNAM size");
-            world.parent = index.required_form_id(loc.plugin, read_u32(payload.view(*f)));
+            world.parent=index.optional_form_id(loc,payload,*f);
         }
         const auto classic=index.bindings_[loc.plugin].plugin.header().format==data::PluginFormat::Oblivion;
         if(classic) {
             // In classic WRLD, CNAM/NAM2 are FormIDs and DATA is one byte.
             // Do not infer nonexistent TES5 DNAM defaults from those fields.
             if(const auto* f=payload.find(fourcc("CNAM"))) {
-                if(f->size!=4)malformed("classic WRLD CNAM size");
-                world.climate=index.required_form_id(loc.plugin,read_u32(payload.view(*f)));
+                world.climate=index.optional_form_id(loc,payload,*f);
             }
             if(const auto* f=payload.find(fourcc("NAM2"))) {
-                if(f->size!=4)malformed("classic WRLD NAM2 size");
-                world.water_type=index.required_form_id(loc.plugin,read_u32(payload.view(*f)));
+                world.water_type=index.optional_form_id(loc,payload,*f);
             }
             if(const auto* f=payload.find(fourcc("DATA"))) {
                 if(f->size!=1)malformed("classic WRLD DATA size");
@@ -423,7 +497,7 @@ Index Index::build(std::vector<data::Plugin> plugins, const Limits& limits) {
     // Pass 2b: CELL metadata and exterior coordinate map.
     visit_active([&](FormId id, const RecordLoc& loc, const data::Record& rec) {
         if (rec.type != fourcc("CELL")) return;
-        if (index.cells_.size() == limits.max_cells) malformed("cell index budget exhausted");
+        if (index.cells_.size() == limits.max_cells) throw std::runtime_error("world import: cell index budget exhausted");
         const auto payload = index.bindings_[loc.plugin].plugin.read_record(loc.record);
         Cell cell;
         cell.id = id;
@@ -450,12 +524,10 @@ Index Index::build(std::vector<data::Plugin> plugins, const Limits& limits) {
         }
         if(classic) {
             if(const auto* f=payload.find(fourcc("XCCM"))) {
-                if(f->size!=4)malformed("classic CELL XCCM size");
-                cell.climate=index.required_form_id(loc.plugin,read_u32(payload.view(*f)));
+                cell.climate=index.optional_form_id(loc,payload,*f);
             }
             if(const auto* f=payload.find(fourcc("XCWT"))) {
-                if(f->size!=4)malformed("classic CELL XCWT size");
-                cell.water_type=index.required_form_id(loc.plugin,read_u32(payload.view(*f)));
+                cell.water_type=index.optional_form_id(loc,payload,*f);
             }
         }
 
@@ -466,6 +538,7 @@ Index Index::build(std::vector<data::Plugin> plugins, const Limits& limits) {
             ++index.stats_.interior_cells;
         } else {
             if (!cell.worldspace) malformed("exterior CELL lacks worldspace parent");
+            if(limits.allow_partial_preview&&!index.worlds_.contains(cell.worldspace))malformed("exterior CELL parent WRLD unavailable in preview");
             if (cell.grid) {
                 cell.kind = CellKind::exterior;
                 const CellKey key{cell.worldspace,*cell.grid};
@@ -508,7 +581,7 @@ Index Index::build(std::vector<data::Plugin> plugins, const Limits& limits) {
             ++index.stats_.land_records;
         } else {
             if (children.refs.size() == limits.max_children_per_cell)
-                malformed("per-cell reference index budget exhausted");
+                throw std::runtime_error("world import: per-cell reference index budget exhausted");
             children.refs.push_back(loc);
             ++index.stats_.reference_records;
         }
@@ -599,7 +672,9 @@ Reference Index::read_reference(const RecordLoc& loc, FormId cell,
     }
     const auto name = field_view(payload,fourcc("NAME"));
     if (name.size() != 4) malformed("placed reference NAME is absent or not a FormID");
-    ref.base = required_form_id(loc.plugin, read_u32(name));
+    const auto base_id=read_u32(name);
+    if(auto mapped=normalize_form_id(loc.plugin,base_id))ref.base=*mapped;
+    else malformed(form_id_error(loc.plugin,base_id,record_context(loc)+" field=NAME"));
     const auto transform = field_view(payload,fourcc("DATA"));
     if (transform.size() != 24) malformed("placed reference DATA is not six floats");
     ref.position_game_units = {finite_field(transform), finite_field(transform,4), finite_field(transform,8)};
@@ -631,7 +706,7 @@ Reference Index::read_reference(const RecordLoc& loc, FormId cell,
     return ref;
 }
 
-std::optional<Terrain> Index::read_terrain(const RecordLoc& loc) const {
+std::optional<Terrain> Index::read_terrain(const RecordLoc& loc) {
     const auto& plugin = bindings_.at(loc.plugin).plugin;
     const auto& rec = plugin.records().at(loc.record);
     const auto payload = plugin.read_record(loc.record);
@@ -642,18 +717,32 @@ std::optional<Terrain> Index::read_terrain(const RecordLoc& loc) const {
     terrain.heights_game_units = decode_vhgt(payload.view(*vhgt));
     if (const auto* f = payload.find(fourcc("VCLR"))) {
         auto bytes = payload.view(*f);
-        if (bytes.size() != land_vertices * 3) malformed("LAND VCLR size");
-        terrain.colors_rgb.emplace();
-        std::copy(bytes.begin(),bytes.end(),terrain.colors_rgb->begin());
+        if (bytes.size() != land_vertices * 3) {
+            if(!limits_.allow_partial_preview)malformed("LAND VCLR size");
+            ++stats_.skipped_texture_fields;note_diagnostic("omitted optional VCLR: "+record_context(loc)+" invalid size");
+        } else {
+            terrain.colors_rgb.emplace();
+            std::copy(bytes.begin(),bytes.end(),terrain.colors_rgb->begin());
+        }
     }
     if (const auto* f = payload.find(fourcc("VNML"))) {
         auto bytes = payload.view(*f);
-        if (bytes.size() != land_vertices * 3) malformed("LAND VNML size");
-        terrain.normals_xyz.emplace();
-        std::transform(bytes.begin(),bytes.end(),terrain.normals_xyz->begin(),
-                       [](auto b) { return static_cast<std::int8_t>(signed_byte(b)); });
+        if (bytes.size() != land_vertices * 3) {
+            if(!limits_.allow_partial_preview)malformed("LAND VNML size");
+            ++stats_.skipped_texture_fields;note_diagnostic("omitted optional VNML: "+record_context(loc)+" invalid size");
+        } else {
+            terrain.normals_xyz.emplace();
+            std::transform(bytes.begin(),bytes.end(),terrain.normals_xyz->begin(),
+                           [](auto b) { return static_cast<std::int8_t>(signed_byte(b)); });
+        }
     }
     if(plugin.header().format==data::PluginFormat::Oblivion) {
+        const auto omit_textures=[&](std::string_view why) {
+            terrain.base_textures={};terrain.overlay_textures.clear();terrain.texture_ids.clear();
+            ++stats_.skipped_texture_fields;
+            note_diagnostic("omitted malformed optional LAND texture metadata: "+record_context(loc)+"; "+std::string(why));
+        };
+        try {
         std::optional<std::size_t> current_overlay;
         std::size_t layers=0,alpha_total=0;
         std::unordered_map<FormId,std::optional<std::string>> textures;
@@ -666,7 +755,9 @@ std::optional<Terrain> Index::read_terrain(const RecordLoc& loc) const {
                 if(++layers>limits_.max_land_layers)malformed("classic LAND texture layer budget");
                 const auto bytes=payload.view(f);
                 LandTextureLayer layer;
-                layer.texture=required_form_id(loc.plugin,read_u32(bytes));
+                const auto raw=read_u32(bytes);
+                if(auto mapped=normalize_form_id(loc.plugin,raw))layer.texture=*mapped;
+                else malformed(form_id_error(loc.plugin,raw,record_context(loc)+" field="+data::tag_string(f.type)));
                 layer.quadrant=bytes[4];layer.unknown=bytes[5];
                 if(layer.quadrant>=4)malformed("classic LAND texture quadrant index");
                 const auto li=read_u16(bytes,6);
@@ -701,10 +792,20 @@ std::optional<Terrain> Index::read_terrain(const RecordLoc& loc) const {
                 const auto count=static_cast<std::size_t>(f.size/4);
                 if(count>limits_.max_land_texture_ids-terrain.texture_ids.size())malformed("classic LAND VTEX budget");
                 const auto bytes=payload.view(f);
-                for(std::size_t p=0;p<bytes.size();p+=4)
-                    terrain.texture_ids.push_back(required_form_id(loc.plugin,read_u32(bytes,p)));
+                for(std::size_t p=0;p<bytes.size();p+=4) {
+                    const auto raw=read_u32(bytes,p);
+                    if(auto mapped=normalize_form_id(loc.plugin,raw))terrain.texture_ids.push_back(*mapped);
+                    else malformed(form_id_error(loc.plugin,raw,record_context(loc)+" field=VTEX"));
+                }
                 current_overlay.reset();
             }
+        }
+        } catch(const WorldFormatError& e) {
+            if(!limits_.allow_partial_preview)throw;
+            omit_textures(e.what());
+        } catch(const data::DataError& e) {
+            if(!limits_.allow_partial_preview||!recoverable_data_error(e))throw;
+            omit_textures(e.what());
         }
     }
     return terrain;
@@ -722,11 +823,29 @@ std::shared_ptr<const CellData> Index::load_cell(FormId cell_id) {
     auto result = std::make_shared<CellData>();
     result->cell = *cell;
     if (const auto children = children_.find(cell_id); children != children_.end()) {
-        if (children->second.land) result->terrain = read_terrain(*children->second.land);
+        if (children->second.land) {
+            const auto loc=*children->second.land;
+            try { result->terrain=read_terrain(loc); }
+            catch(const WorldFormatError& e) {
+                if(!limits_.allow_partial_preview)throw;
+                ++stats_.skipped_bad_world_records;note_diagnostic("omitted invalid LAND: "+record_context(loc)+"; "+e.what());
+            } catch(const data::DataError& e) {
+                if(!limits_.allow_partial_preview||!recoverable_data_error(e))throw;
+                ++stats_.skipped_bad_world_records;note_diagnostic("omitted invalid LAND payload: "+record_context(loc)+"; "+e.what());
+            }
+        }
         result->references.reserve(children->second.refs.size());
         std::unordered_map<FormId, std::optional<std::string>> model_paths;
-        for (const auto& loc : children->second.refs)
-            result->references.push_back(read_reference(loc,cell_id,model_paths));
+        for (const auto& loc : children->second.refs) {
+            try { result->references.push_back(read_reference(loc,cell_id,model_paths)); }
+            catch(const WorldFormatError& e) {
+                if(!limits_.allow_partial_preview)throw;
+                ++stats_.skipped_malformed_references;note_diagnostic("omitted malformed placed reference: "+record_context(loc)+"; "+e.what());
+            } catch(const data::DataError& e) {
+                if(!limits_.allow_partial_preview||!recoverable_data_error(e))throw;
+                ++stats_.skipped_malformed_references;note_diagnostic("omitted malformed reference payload: "+record_context(loc)+"; "+e.what());
+            }
+        }
     }
     const auto ref_count = result->references.size();
     if (limits_.max_cached_cells != 0 && ref_count <= limits_.max_cached_references) {

@@ -1,0 +1,22 @@
+name: Publish SkyCompat Oblivion M4.1
+on:
+  push:
+    branches: [oblivion-native-engine]
+    paths:
+      - '.github/workflows/publish-m41.yml'
+      - 'releases/SkyCompat-0.1.5-m4.1-arm64-debug.apk'
+      - 'releases/SkyCompat-0.1.5-m4.1-source.zip'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo "d93db0cb735e2b27538cafe45272992667fc2670ef54c60ec21f7c70156d2c94  releases/SkyCompat-0.1.5-m4.1-arm64-debug.apk" | sha256sum --check
+          echo "61dfb90f2d303e4df768375d03346fc9feb85d4cecbdaf723dcde7a877c1e9b5  releases/SkyCompat-0.1.5-m4.1-source.zip" | sha256sum --check
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create oblivion-native-v0.1.5-m4.1 releases/SkyCompat-0.1.5-m4.1-arm64-debug.apk releases/SkyCompat-0.1.5-m4.1-source.zip --target "$GITHUB_SHA" --title "SkyCompat M4.1 — FormID preview recovery" --notes "Explicit partial world preview skips and reports unmapped/malformed entries without inventing FormIDs, retains strict mode, shared immutable master index, progress and saved-import recovery. Synthetic regression passed. Same debug signing key, update over M4 to preserve Data. Physical original game preview not yet verified. No game assets bundled." --prerelease --latest=false

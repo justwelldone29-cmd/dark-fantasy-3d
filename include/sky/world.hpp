@@ -11,6 +11,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -40,6 +41,9 @@ struct Limits {
     std::size_t max_land_texture_ids = 4096;
     std::uint32_t max_radius = 16;
     float game_units_per_meter = default_game_units_per_meter;
+    // Explicit partial exterior preview only. Strict mode is the default.
+    bool allow_partial_preview = false;
+    std::size_t max_form_id_diagnostics = 32;
 };
 
 struct CellGrid {
@@ -134,6 +138,9 @@ struct Stats {
     std::size_t ungridded_cells = 0, land_records = 0, reference_records = 0;
     std::size_t unmapped_children = 0, duplicate_land = 0, overrides = 0;
     std::size_t deleted_winners = 0, duplicate_grid = 0;
+    std::size_t skipped_unmapped_records = 0, skipped_ambiguous_records = 0;
+    std::size_t skipped_bad_world_records = 0, unmapped_optional_fields = 0;
+    std::size_t skipped_malformed_references = 0, skipped_texture_fields = 0;
 };
 
 struct CacheStats { std::size_t hits = 0, misses = 0, evictions = 0, cells = 0, references = 0; };
@@ -182,6 +189,7 @@ public:
     Index& operator=(const Index&) = delete;
 
     [[nodiscard]] const Stats& stats() const noexcept { return stats_; }
+    [[nodiscard]] const std::vector<std::string>& form_id_diagnostics() const noexcept { return form_id_diagnostics_; }
     [[nodiscard]] const Limits& limits() const noexcept { return limits_; }
     [[nodiscard]] const std::unordered_map<FormId, Worldspace>& worldspaces() const noexcept { return worlds_; }
     [[nodiscard]] const std::unordered_map<FormId, Cell>& cells() const noexcept { return cells_; }
@@ -216,12 +224,17 @@ private:
     std::uint64_t clock_ = 0;
     CacheStats cache_stats_{};
     std::size_t cached_references_ = 0;
+    std::vector<std::string> form_id_diagnostics_;
 
-    [[nodiscard]] FormId required_form_id(std::size_t plugin, std::uint32_t raw_id) const;
+    [[nodiscard]] FormId required_form_id(std::size_t plugin, std::uint32_t raw_id, std::string_view context={}) const;
+    [[nodiscard]] FormId optional_form_id(const RecordLoc&,const data::RecordPayload&,const data::Subrecord&);
+    [[nodiscard]] std::string record_context(const RecordLoc&) const;
+    [[nodiscard]] std::string form_id_error(std::size_t plugin,std::uint32_t raw_id,std::string_view context) const;
+    void note_diagnostic(std::string);
     [[nodiscard]] FormId ancestor_form_id(const RecordLoc&, std::int32_t group_type) const;
     [[nodiscard]] Reference read_reference(const RecordLoc&, FormId cell,
         std::unordered_map<FormId, std::optional<std::string>>& model_paths) const;
-    [[nodiscard]] std::optional<Terrain> read_terrain(const RecordLoc&) const;
+    [[nodiscard]] std::optional<Terrain> read_terrain(const RecordLoc&);
     [[nodiscard]] std::optional<std::string> resolve_model_path(FormId base) const;
     [[nodiscard]] std::optional<std::string> resolve_oblivion_land_texture_path(FormId base) const;
 };

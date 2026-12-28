@@ -286,12 +286,14 @@ static Report run_location(const fs::path& writable_directory,bool oblivion){
 }
 Report run_location_probe(const fs::path& p){return run_location(p,false);}
 Report run_oblivion_location_probe(const fs::path& p){return run_location(p,true);}
-Report run_imported_cell_probe(const fs::path& folder){
+Report run_imported_cell_probe(const fs::path& folder,const std::function<void(std::string_view)>& progress){
  Report out;
  std::optional<library::DataLibrary> lib;
  check(out,"Imported Data / read-only catalog",[&]{
-  lib.emplace(library::DataLibrary::open(folder));
-  return std::to_string(lib->plugins().size())+" plugins / "+std::to_string(lib->archives().size())+" BSA archives indexed; "+std::to_string(lib->issues().size())+" catalog issues";
+  if(progress)progress("Indexing ESM/ESP files and BSA directory metadata");
+  library::Limits limits;limits.max_asset_bytes=32ull*1024*1024;limits.per_file.max_entry_bytes=32u*1024*1024;limits.max_total_metadata_bytes=256ull*1024*1024;
+  lib.emplace(library::DataLibrary::open(folder,limits));
+  return std::to_string(lib->plugins().size())+" plugins / "+std::to_string(lib->archives().size())+" BSA archives indexed; "+std::to_string(lib->issues().size())+" catalog issues; "+std::to_string(lib->metadata_bytes()/(1024*1024))+" MiB retained index estimate; "+std::to_string(lib->deferred().size())+" deferred entries";
  });
  if(!lib)return out;
  for(const auto& issue:lib->issues()) {
@@ -299,7 +301,8 @@ Report run_imported_cell_probe(const fs::path& folder){
   out.checks.push_back({issue.filename,false,issue.detail});
  }
  check(out,"Actual game master exterior preview",[&]{
-  auto selected=importer::preview_game_master(*lib);
+  auto selected=importer::preview_game_master(*lib,progress);
+  if(progress)progress("Validating imported render frame");
   ensure(!selected.imported.frame.vertices.empty(),"no supported geometry");
   std::string why;if(!render::validate_scene(selected.imported.frame,&why))throw std::runtime_error(why);
   auto& r=selected.imported;

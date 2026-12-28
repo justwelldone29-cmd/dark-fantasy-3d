@@ -105,3 +105,7 @@ The same read-only archive index, normalized path/hash lookup and bounded extrac
 ## M4 classic Oblivion plugin framing validation
 
 `tests/test_oblivion_plugin.cpp` independently writes classic 20-byte headers and verifies **65 assertions**: classic HEDR 0.8/1.0, nested groups, raw FormIDs, master dependencies, classic absence of form versions, lazy records, zlib and extended fields, limit and overflow/extent rejection, all truncated first-header prefixes, descriptor lifetime and stale header detection, plus a 24-byte regression fixture. Original installation files were not fetched or used. `Plugin::read_record()` re-reads only the detected record-header width and rejects stale header changes. The structural API is deliberately game-agnostic above framing; classic SCPT inspection is documented separately in `oblivion-runtime.md`.
+
+## M4.1 shared plugin indexes
+
+Record/group/header metadata in a successfully opened `Plugin` is immutable shared storage. Copies (such as the catalog master passed to the world index) share it rather than allocate duplicate arrays. The existing const accessors and bounded lazy read semantics remain unchanged. `metadata_bytes()` on Plugin/BsaArchive provides an estimated retained allocation size for library budgets, not a process memory measurement.

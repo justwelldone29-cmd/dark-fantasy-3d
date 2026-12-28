@@ -1,0 +1,10 @@
+Verifying alignment of /workspace/scratch/414c3cebbb5f/skyrim-oblivion/android/.build/output/SkyCompat-0.1.5-m4.1-arm64-debug.apk.tmp (4)...
+      49 AndroidManifest.xml (OK - compressed)
+    1148 resources.arsc (OK)
+    1236 classes.dex (OK)
+   65536 lib/arm64-v8a/libskycompat.so (OK)
+ 2288516 assets/THIRD_PARTY_NOTICES.txt (OK - compressed)
+ 2425115 META-INF/SKYCOMPA.SF (OK - compressed)
+ 2425590 META-INF/SKYCOMPA.RSA (OK - compressed)
+ 2426729 META-INF/MANIFEST.MF (OK - compressed)
+Verification succesful

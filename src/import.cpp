@@ -56,7 +56,7 @@ Result import_cell(const library::DataLibrary& library,const Request& req){
  return import_indexed_cell(library,index,req);
 }
 Result import_indexed_cell(const library::DataLibrary& library,world::Index& index,const Request& req){
- if(!req.normalized_cell||!req.max_vertices||req.max_vertices>2'000'000||!req.max_indices||req.max_indices>6'000'000||req.max_refs>100'000||req.max_meshes>100'000)throw std::invalid_argument("invalid indexed import request");
+ if(!req.normalized_cell||!req.max_vertices||req.max_vertices>2'000'000||!req.max_indices||req.max_indices>6'000'000||req.max_refs>100'000||req.max_meshes>100'000||!req.max_texture_bytes||req.max_texture_bytes>64u*1024u*1024u||!req.max_texture_dimension||req.max_texture_dimension>4096)throw std::invalid_argument("invalid indexed import request");
  auto cell=index.load_cell(req.normalized_cell);if(!cell)throw std::runtime_error("cell missing or marked deleted");
  Result out;out.refs_total=cell->references.size();
  std::unordered_map<std::string,std::int32_t> texture_cache;
@@ -65,9 +65,9 @@ Result import_indexed_cell(const library::DataLibrary& library,world::Index& ind
   if(auto found=texture_cache.find(path);found!=texture_cache.end())return found->second;
   try {
    if(out.frame.textures.size()>=64)throw std::runtime_error("texture count budget");
-   auto bytes=library.read(path);assets::Limits limits;limits.max_texture_dimension=4096;limits.max_decoded_bytes=64u*1024u*1024u;
+   auto bytes=library.read(path);assets::Limits limits;limits.max_texture_dimension=req.max_texture_dimension;limits.max_decoded_bytes=req.max_texture_bytes;
    auto info=assets::parse_dds(bytes,limits);auto rgba=assets::decode_dds_rgba8(bytes,info,0,limits);
-   if(rgba.size()>64u*1024u*1024u-texture_bytes)throw std::runtime_error("texture byte budget");
+   if(rgba.size()>req.max_texture_bytes-texture_bytes)throw std::runtime_error("texture byte budget");
    auto index=static_cast<std::int32_t>(out.frame.textures.size());texture_bytes+=rgba.size();
    // Legacy diffuse DDS has no sRGB flag; the Skyrim diffuse slot is handled as color, not data.
    out.frame.textures.push_back({info.width,info.height,std::move(rgba),true});
@@ -124,14 +124,17 @@ Result import_indexed_cell(const library::DataLibrary& library,world::Index& ind
  out.frame.terrain_lighting=true;frame_bounds(out.frame);
  return out;
 }
-static PreviewResult preview_master(const library::DataLibrary& lib, std::string expected){
+static PreviewResult preview_master(const library::DataLibrary& lib, std::string expected,const std::function<void(std::string_view)>& progress={}){
  const data::Plugin* master=nullptr;
  for(const auto& p:lib.plugins())if(fold(p.path().filename().string())==expected){
   if(master)throw std::runtime_error("ambiguous "+expected);
   master=&p;
  }
  if(!master)throw std::runtime_error(expected+" not indexed");
- auto index=world::Index::build(*master);
+ if(progress)progress("Indexing master world/cell records");
+ world::Limits preview_limits;preview_limits.allow_partial_preview=true;
+ preview_limits.max_cached_cells=2;preview_limits.max_cached_references=4096;
+ auto index=world::Index::build(*master,preview_limits);
  // Prefer Tamriel when present, then cells near each world origin, stable by IDs.
  std::vector<const world::Cell*> candidates;
  for(auto& [id,c]:index.cells())if(c.kind==world::CellKind::exterior&&c.grid)candidates.push_back(&c);
@@ -143,21 +146,31 @@ static PreviewResult preview_master(const library::DataLibrary& lib, std::string
  };
  std::sort(candidates.begin(),candidates.end(),[&](auto a,auto b){return rank(a)<rank(b);});
  std::string last_error;
+ if(progress)progress("Decoding a supported exterior LAND and static objects");
  for(std::size_t n=0;n<std::min<std::size_t>(candidates.size(),64);++n){
   const auto c=candidates[n];
   try {
    auto loaded=index.load_cell(c->id);if(!loaded||!loaded->terrain)continue;
-   Request req;req.normalized_cell=c->id;req.max_refs=128;req.max_meshes=128;
+   Request req;req.normalized_cell=c->id;req.max_refs=128;req.max_meshes=128;req.max_vertices=180000;req.max_indices=540000;req.max_texture_dimension=2048;req.max_texture_bytes=24u*1024u*1024u;
    auto imported=import_indexed_cell(lib,index,req);
    if(!imported.terrain_vertices)continue;
+   const auto& stats=index.stats();
+   if(stats.skipped_unmapped_records||stats.skipped_ambiguous_records||stats.skipped_bad_world_records||stats.unmapped_optional_fields||stats.skipped_malformed_references||stats.skipped_texture_fields){
+    imported.diagnostics.insert(imported.diagnostics.begin(),"Partial world index: "+std::to_string(stats.skipped_unmapped_records)+" unmapped IDs, "+std::to_string(stats.skipped_ambiguous_records)+" ambiguous records, "+std::to_string(stats.skipped_bad_world_records)+" invalid world/cell entries, "+std::to_string(stats.unmapped_optional_fields)+" optional unresolved IDs, "+std::to_string(stats.skipped_malformed_references)+" malformed references, "+std::to_string(stats.skipped_texture_fields)+" texture fields skipped; no IDs remapped.");
+    const auto& details=index.form_id_diagnostics();
+    const auto n=std::min<std::size_t>(details.size(),5);
+    imported.diagnostics.insert(imported.diagnostics.begin()+1,details.begin(),details.begin()+n);
+   }
    auto w=index.worldspaces().find(c->worldspace);
    return {std::move(imported),c->id,w==index.worldspaces().end()?std::string{}:w->second.editor_id,master->path().filename().string()};
   }catch(const std::exception& e){last_error=e.what();}
  }
- throw std::runtime_error("no readable exterior LAND in first 64 master cells: "+last_error);
+ std::string note="no readable exterior LAND in first 64 master cells ("+std::to_string(candidates.size())+" candidates): "+last_error;
+ for(std::size_t n=0;n<std::min<std::size_t>(index.form_id_diagnostics().size(),5);++n)note+="\n"+index.form_id_diagnostics()[n];
+ throw std::runtime_error(note);
 }
 PreviewResult preview_skyrim_master(const library::DataLibrary& lib){return preview_master(lib,"skyrim.esm");}
-PreviewResult preview_game_master(const library::DataLibrary& lib){
+PreviewResult preview_game_master(const library::DataLibrary& lib,const std::function<void(std::string_view)>& progress){
  bool skyrim=false,oblivion=false;
  for(const auto& p:lib.plugins()){
   const auto name=fold(p.path().filename().string());
@@ -165,6 +178,6 @@ PreviewResult preview_game_master(const library::DataLibrary& lib){
  }
  if(skyrim&&oblivion)throw std::runtime_error("Both Skyrim.esm and Oblivion.esm present; choose a separate licensed game installation");
  if(!skyrim&&!oblivion)throw std::runtime_error("No supported Skyrim.esm or Oblivion.esm master indexed");
- return preview_master(lib,oblivion?"oblivion.esm":"skyrim.esm");
+ return preview_master(lib,oblivion?"oblivion.esm":"skyrim.esm",progress);
 }
 } // namespace sky::importer

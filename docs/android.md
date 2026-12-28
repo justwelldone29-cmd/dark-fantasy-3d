@@ -1,4 +1,4 @@
-# Android ARM64 build and native application boundary (M4)
+# Android ARM64 build and native application boundary (M4.1)
 
 **This is an interoperability test application, not a standalone RPG or an Oblivion/Skyrim launch.**
 The APK contains the original C++20 loaders/probe, native Vulkan renderer and a
@@ -55,8 +55,8 @@ published. For a CI runner, use the same commands and a securely supplied
 `SKY_ANDROID_KEYPASS` if signing with a separate authorized key. A newly generated
 CI debug key does not update an installation signed by the local key.
 
-The version defaults are **0.1.4-m4**, version code **5**, package
-`org.skycompat.engine`, compatible with the M1/M2/M3/M3.1 installations if the same local
+The version defaults are **0.1.5-m4.1**, version code **6**, package
+`org.skycompat.engine`, compatible with the M1/M2/M3/M3.1/M4 installations if the same local
 signing key is reused. The native binary is compiled via Android NDK `aarch64-linux-android26-clang++`
 and links Android, log, Vulkan, zlib, and platform C libraries; C++ runtime and
 libarchive are statically linked. It exports `ANativeActivity_onCreate` (official NDK
@@ -132,6 +132,42 @@ open Test location and confirm avatar upright/no aspect stretch, then rotate
 the phone 180° in landscape, background/return, and open the Report. Verify
 camera/input zones remain aligned with their on-screen halves. Host orientation
 math/headless tests are not a physical Android test.
+
+## M4.1 saved-import recovery and preview diagnostics
+
+The user's M4 device screenshot confirmed an upright rendered scene and a
+successful real RAR import (57 Data files, 5,591,305,815 bytes, 60 skipped).
+The following real-data probe reported an out-of-range FormID; a complete
+original-world render was not shown. M4.1 skips/report unsupported individual
+FormIDs rather than relabeling or reconstructing them, and keeps previously
+committed imports untouched. No re-download or re-extraction is necessary if
+the existing app-specific Data directory is still present.
+
+The existing **Открыть импортированные данные** action remains an explicit
+real-cell preview. The chosen committed path is synchronously persisted before
+the archive success dialog. If that path is missing, the app searches only
+its own committed `import-XXXXXX/Data` directories, requiring one recognized
+master with TES4 magic; it never consumes staging dirs or deletes any import.
+If multiple valid imports are available, the user can choose the desired one.
+The separate **Каталог сохранённых файлов (без индексации)** option shows a
+bounded top-level file inventory without loading the complete ESM/BSA indexes
+or preparing Vulkan geometry. It can recover a committed Data directory even
+if the app was closed immediately after archive extraction.
+
+Native preview progress uses actual phase callbacks (catalog, master/cell
+index, decoding terrain/resources, validating frame); there is no invented
+percentage. The Java progress/status dialog is restored if the Activity
+returns to the foreground and result dialogs are deferred until its window is
+usable. A low-memory Android check can decline the experimental preview before
+starting. Local durable operation-stage breadcrumbs and (API30+) the app's
+own historical process-exit reason are available in **ОТЧЁТ**. No automatic
+retry, game-data deletion or new ZIP/RAR selection occurs on restart. A
+closed/declined preview releases its pending native frame.
+
+Synthetic host recovery test: `android/tests/TestImportCatalog.java` checks
+committed directories, skipped staging/invalid/ambiguous/symlink candidates,
+metadata counts and no deletion (8/8). Full real-world compatibility is still
+limited to the documented importer subset; M4.1 needs user-device retest.
 
 ## Whole-game archive import (M4)
 
@@ -256,8 +292,9 @@ game files. Android SDK manifest, signature and alignment reports are provided
 in build output. M1 installation/triangle rendering was confirmed by the user's physical
 phone screenshot. M3 launched on the user’s actual phone but exhibited a 90-degree Vulkan
 orientation/aspect fault. M3.1 orientation logic passed host transform and headless Vulkan pixel tests.
-M4 is separately cross-compiled and structurally verified; the local ADB
-environment has no connected device. M4 ZIP/RAR import, real Oblivion/Skyrim
-CELL preview, orientation and all touch behavior still require confirmation
-on the affected phone. No Android FPS or full original-game compatibility is
+M4 launch, orientation and RAR extraction were confirmed by the user's
+physical phone screenshots; the subsequent real CELL probe reported a FormID
+compatibility error. M4.1 is separately cross-compiled and structurally
+verified; the local ADB environment has no connected device. Retesting the
+actual real-data preview and all controls on the affected phone is required. No Android FPS or full original-game compatibility is
 asserted.

@@ -15,8 +15,8 @@ CC="$TOOLCHAIN/aarch64-linux-android26-clang"
 CXX="$TOOLCHAIN/aarch64-linux-android26-clang++"
 GLUE="$NDK/sources/android/native_app_glue"
 BUILD=${SKY_ANDROID_BUILD_DIR:-"$ROOT/android/.build"}
-VERSION_CODE=${SKY_VERSION_CODE:-5}
-VERSION_NAME=${SKY_VERSION_NAME:-0.1.4-m4}
+VERSION_CODE=${SKY_VERSION_CODE:-6}
+VERSION_NAME=${SKY_VERSION_NAME:-0.1.5-m4.1}
 if [[ ! $VERSION_NAME =~ ^[A-Za-z0-9._-]+$ || ! $VERSION_CODE =~ ^[1-9][0-9]*$ ]]; then
   echo 'Invalid version code/name' >&2; exit 1
 fi
@@ -130,11 +130,12 @@ grep -q "Java_org_skycompat_engine_SkyActivity_nativeSelectMode" "$BUILD/output/
 grep -q "Java_org_skycompat_engine_SkyActivity_nativeImportGameArchive" "$BUILD/output/native-elf.txt"
 grep -q "Java_org_skycompat_engine_SkyActivity_nativePrepareImportedData" "$BUILD/output/native-elf.txt"
 grep -q "Java_org_skycompat_engine_SkyActivity_nativeShowImportedData" "$BUILD/output/native-elf.txt"
+grep -q "Java_org_skycompat_engine_SkyActivity_nativeDiscardPreparedData" "$BUILD/output/native-elf.txt"
 grep -q "Java_org_skycompat_engine_SkyActivity_nativeIndexDocument" "$BUILD/output/native-elf.txt"
 if grep -Eq 'NEEDED.*(libc\+\+_shared|libarchive)\.so' "$BUILD/output/native-elf.txt"; then echo 'Unexpected shared libc++ or libarchive dependency' >&2; exit 1; fi
 
 # NativeActivity subclass implements status/SAF selection only; Java does not render.
-JAVA_SRC="$ROOT/android/app/src/main/java/org/skycompat/engine/SkyActivity.java"
+JAVA_SRC=("$ROOT"/android/app/src/main/java/org/skycompat/engine/*.java)
 if command -v javac >/dev/null; then
   JAVAC=(javac)
 else
@@ -145,7 +146,7 @@ if command -v jar >/dev/null; then
 else
   JAR=(java -m jdk.jartool/sun.tools.jar.Main)
 fi
-"${JAVAC[@]}" -encoding UTF-8 -Xlint:-options -source 8 -target 8 -bootclasspath "$ANDROID_JAR" -d "$WORK/classes" "$JAVA_SRC"
+"${JAVAC[@]}" -encoding UTF-8 -Xlint:-options -source 8 -target 8 -bootclasspath "$ANDROID_JAR" -d "$WORK/classes" "${JAVA_SRC[@]}"
 "${JAR[@]}" cf "$WORK/classes.jar" -C "$WORK/classes" .
 "$BUILD_TOOLS/d8" --min-api 26 --lib "$ANDROID_JAR" --output "$WORK/dex" "$WORK/classes.jar"
 cp "$WORK/dex/classes.dex" "$WORK/stage/classes.dex"

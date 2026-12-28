@@ -549,6 +549,8 @@ Java_org_skycompat_engine_SkyActivity_nativeSelectMode(JNIEnv*,jclass,jint mode)
     if (mode>=0&&mode<=2) request_mode(static_cast<Mode>(mode));
 }
 extern "C" JNIEXPORT void JNICALL
+Java_org_skycompat_engine_SkyActivity_nativeDiscardPreparedData(JNIEnv*,jclass) { std::lock_guard lock(prepared_mutex); prepared_import.reset(); }
+extern "C" JNIEXPORT void JNICALL
 Java_org_skycompat_engine_SkyActivity_nativeShowImportedData(JNIEnv*,jclass) { request_mode(Mode::Imported); }
 extern "C" JNIEXPORT jstring JNICALL
 Java_org_skycompat_engine_SkyActivity_nativeIndexDocument(JNIEnv* env,jclass,jint fd,jboolean archive) {
@@ -591,11 +593,23 @@ Java_org_skycompat_engine_SkyActivity_nativeImportGameArchive(JNIEnv* env,jobjec
     } catch (...) { return strings(env,{"error","","Game archive import failed."}); }
 }
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_org_skycompat_engine_SkyActivity_nativePrepareImportedData(JNIEnv* env,jclass,jstring path) {
+Java_org_skycompat_engine_SkyActivity_nativePrepareImportedData(JNIEnv* env,jobject activity,jstring path) {
     const auto generation=activity_generation.load();
     { std::lock_guard lock(prepared_mutex); prepared_import.reset(); }
     try {
-        auto report=sky::probe::run_imported_cell_probe(utf8(env,path));
+        jclass cls=env->GetObjectClass(activity);
+        jmethodID callback=cls?env->GetMethodID(cls,"onPreviewPhase","(Ljava/lang/String;)V"):nullptr;
+        if(cls)env->DeleteLocalRef(cls);
+        if(env->ExceptionCheck())env->ExceptionClear();
+        auto report=sky::probe::run_imported_cell_probe(utf8(env,path),[&](std::string_view phase){
+            // Phase strings are developer-authored; never log source paths or file bytes.
+            const auto text=safe_diagnostic(std::string(phase));
+            __android_log_print(ANDROID_LOG_INFO,kLogTag,"Imported-cell phase: %s",text.c_str());
+            if(!callback||activity_generation.load()!=generation)return;
+            jstring message=env->NewStringUTF(text.c_str());
+            if(message){env->CallVoidMethod(activity,callback,message);env->DeleteLocalRef(message);}
+            if(env->ExceptionCheck())env->ExceptionClear();
+        });
         std::string summary=report.summary();
         std::string why;
         const bool valid=!report.frame.vertices.empty()&&!report.frame.indices.empty()&&sky::render::validate_scene(report.frame,&why);

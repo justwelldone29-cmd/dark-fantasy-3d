@@ -23,6 +23,11 @@
 
 namespace sky::data {
 namespace detail {
+struct PluginIndex {
+    std::vector<Record> records;
+    std::vector<Group> groups;
+    PluginHeader header;
+};
 struct FileDescriptor {
     int fd=-1;
     FileDescriptor()=default;
@@ -444,10 +449,33 @@ Plugin Plugin::open(const std::filesystem::path& path,const Limits& limits) {
 Plugin Plugin::open_fd(int borrowed_fd,const std::filesystem::path& display_name,const Limits& limits) {
     return open_source(display_name,limits,retain_descriptor(borrowed_fd,display_name,limits));
 }
+const std::vector<Record>& Plugin::records() const noexcept {
+    static const std::vector<Record> empty;
+    return index_?index_->records:empty;
+}
+const std::vector<Group>& Plugin::groups() const noexcept {
+    static const std::vector<Group> empty;
+    return index_?index_->groups:empty;
+}
+const PluginHeader& Plugin::header() const noexcept {
+    static const PluginHeader empty;
+    return index_?index_->header:empty;
+}
+std::uint64_t Plugin::metadata_bytes() const noexcept {
+    if(!index_)return 0;
+    std::uint64_t bytes=sizeof(detail::PluginIndex)+sizeof(Plugin)+
+        static_cast<std::uint64_t>(records().capacity())*sizeof(Record)+
+        static_cast<std::uint64_t>(groups().capacity())*sizeof(Group)+
+        static_cast<std::uint64_t>(header().masters.capacity())*sizeof(std::string);
+    for(const auto& master:header().masters)bytes+=master.capacity()+1ull;
+    return bytes+static_cast<std::uint64_t>(path_.native().capacity()+1)*sizeof(std::filesystem::path::value_type);
+}
+
 Plugin Plugin::open_source(const std::filesystem::path& path,const Limits& limits,
                            std::shared_ptr<const detail::FileDescriptor> descriptor) {
     File file(path,limits,descriptor);
     Plugin plugin;
+    auto index=std::make_shared<detail::PluginIndex>();
     plugin.path_=path; plugin.descriptor_=std::move(descriptor); plugin.limits_=limits; plugin.file_size_=file.size();
     if(file.size()<24) fail(ErrorCode::truncated,0,"plugin lacks its first TES4 header and subrecord signature");
     const auto first=file.fixed<20>(0);
@@ -460,8 +488,8 @@ Plugin Plugin::open_source(const std::filesystem::path& path,const Limits& limit
         if(file.size()<28) fail(ErrorCode::truncated,20,"incomplete TES4 framing signature");
         fail(ErrorCode::malformed,20,"missing first TES4 HEDR signature at offset 20 or 24");
     }
-    plugin.header_.format=classic?PluginFormat::Oblivion:PluginFormat::SkyrimFamily;
-    const auto header_size=plugin.header_.header_size();
+    index->header.format=classic?PluginFormat::Oblivion:PluginFormat::SkyrimFamily;
+    const auto header_size=index->header.header_size();
     std::uint64_t cursor=0, budget=0;
     struct Scope {std::uint64_t end;std::uint32_t index;};
     std::vector<Scope> stack;
@@ -478,42 +506,42 @@ Plugin Plugin::open_source(const std::filesystem::path& path,const Limits& limit
             if(size<header_size) fail(ErrorCode::malformed,cursor,"group size is smaller than its header");
             check_range(end,cursor,size,"group extends beyond its parent");
             if(stack.size()>=limits.max_depth) fail(ErrorCode::limit,cursor,"group nesting exceeds limit");
-            if(plugin.groups_.size()>=limits.max_groups || plugin.groups_.size()>=no_group)
+            if(index->groups.size()>=limits.max_groups || index->groups.size()>=no_group)
                 fail(ErrorCode::limit,cursor,"too many groups");
             add_budget(budget,sizeof(Group),limits,cursor);
-            const auto index=static_cast<std::uint32_t>(plugin.groups_.size());
-            plugin.groups_.push_back({read_u32(h,8),size,parent,read_i32(h,12),
+            const auto group_index=static_cast<std::uint32_t>(index->groups.size());
+            index->groups.push_back({read_u32(h,8),size,parent,read_i32(h,12),
                                       read_u32(h,16),read_u32(h,20),cursor});
-            stack.push_back({cursor+size,index});
+            stack.push_back({cursor+size,group_index});
             cursor+=header_size;
         }else{
             if(type==fourcc("TES4") && cursor!=0) fail(ErrorCode::malformed,cursor,"additional TES4 header");
             if(size>limits.max_record_bytes) fail(ErrorCode::limit,cursor,"record exceeds payload limit");
             check_range(end,cursor+header_size,size,"record payload extends beyond its parent");
-            if(plugin.records_.size()>=limits.max_records) fail(ErrorCode::limit,cursor,"too many records");
+            if(index->records.size()>=limits.max_records) fail(ErrorCode::limit,cursor,"too many records");
             add_budget(budget,sizeof(Record),limits,cursor);
-            plugin.records_.push_back({type,read_u32(h,8),read_u32(h,12),size,read_u32(h,16),
+            index->records.push_back({type,read_u32(h,8),read_u32(h,12),size,read_u32(h,16),
                                       read_u16(h,20),read_u16(h,22),cursor,cursor+header_size,parent});
             cursor+=header_size+static_cast<std::uint64_t>(size);
         }
     }
     while(!stack.empty() && cursor==stack.back().end) stack.pop_back();
     if(!stack.empty()) fail(ErrorCode::truncated,cursor,"plugin ended inside a group");
-    if(plugin.records_.empty() || plugin.records_.front().type!=fourcc("TES4"))
+    if(index->records.empty() || index->records.front().type!=fourcc("TES4"))
         fail(ErrorCode::malformed,0,"missing TES4 header");
-    plugin.header_.flags=plugin.records_.front().flags;
-    const auto hdr=payload_for(file,plugin.records_.front(),limits);
+    index->header.flags=index->records.front().flags;
+    const auto hdr=payload_for(file,index->records.front(),limits);
     for(const auto& field:hdr.fields){
         const auto value=hdr.view(field);
         if(field.type==fourcc("HEDR")){
-            if(plugin.header_.has_hedr || value.size()<12)
+            if(index->header.has_hedr || value.size()<12)
                 fail(ErrorCode::malformed,field.offset,"invalid or duplicate HEDR");
-            plugin.header_.version=read_f32(value);
-            if(!std::isfinite(plugin.header_.version) || plugin.header_.version<=0)
+            index->header.version=read_f32(value);
+            if(!std::isfinite(index->header.version) || index->header.version<=0)
                 fail(ErrorCode::malformed,field.offset,"invalid plugin header version");
-            plugin.header_.declared_record_count=read_u32(value,4);
-            plugin.header_.next_object_id=read_u32(value,8);
-            plugin.header_.has_hedr=true;
+            index->header.declared_record_count=read_u32(value,4);
+            index->header.next_object_id=read_u32(value,8);
+            index->header.has_hedr=true;
         }else if(field.type==fourcc("MAST")){
             if(value.size()>limits.max_name_bytes+1ull) fail(ErrorCode::limit,field.offset,"master name too long");
             auto name=nul_name(value,field.offset);
@@ -521,20 +549,21 @@ Plugin Plugin::open_source(const std::filesystem::path& path,const Limits& limit
                 fail(ErrorCode::malformed,field.offset,"master name must be a basename");
             (void)normalize_asset_path(name); // verify relative safe name, preserve original case
             add_budget(budget,sizeof(std::string)+name.size()+1,limits,field.offset);
-            plugin.header_.masters.push_back(std::move(name));
+            index->header.masters.push_back(std::move(name));
         }
     }
-    if(!plugin.header_.has_hedr) fail(ErrorCode::malformed,0,"missing TES4 HEDR subrecord");
+    if(!index->header.has_hedr) fail(ErrorCode::malformed,0,"missing TES4 HEDR subrecord");
+    plugin.index_=std::move(index);
     return plugin;
 }
 
 RecordPayload Plugin::read_record(std::size_t index) const {
-    if(index>=records_.size()) fail(ErrorCode::missing,0,"record ordinal not found");
+    if(index>=records().size()) fail(ErrorCode::missing,0,"record ordinal not found");
     File file(path_,limits_,descriptor_);
     if(file.size()!=file_size_) fail(ErrorCode::changed,0,"plugin size changed after indexing; reopen it");
-    const auto& rec=records_[index];
+    const auto& rec=records()[index];
     std::array<std::uint8_t,24> h{};
-    file.read_into(rec.offset,std::span(h).first(header_.header_size()));
+    file.read_into(rec.offset,std::span(h).first(header().header_size()));
     if(read_u32(h)!=rec.type || read_u32(h,4)!=rec.data_size || read_u32(h,8)!=rec.flags ||
        read_u32(h,12)!=rec.form_id || read_u32(h,16)!=rec.version_control ||
        read_u16(h,20)!=rec.form_version || read_u16(h,22)!=rec.unknown)
@@ -743,6 +772,13 @@ std::optional<std::size_t> BsaArchive::find(std::string_view relative_path) cons
     if(next!=hashed_.end() && entry_hashes(entries_[*next])==key)
         fail(ErrorCode::malformed,entries_[*hit].data_offset,"ambiguous unnamed BSA hash collision");
     return *hit;
+}
+
+std::uint64_t BsaArchive::metadata_bytes() const noexcept {
+    std::uint64_t bytes=sizeof(BsaArchive)+static_cast<std::uint64_t>(entries_.capacity())*sizeof(ArchiveEntry)+
+        (static_cast<std::uint64_t>(named_.capacity())+hashed_.capacity())*sizeof(std::size_t);
+    for(const auto& entry:entries_)bytes+=entry.path.capacity()+1ull;
+    return bytes+static_cast<std::uint64_t>(path_.native().capacity()+1)*sizeof(std::filesystem::path::value_type);
 }
 
 Bytes BsaArchive::read(std::size_t index) const {

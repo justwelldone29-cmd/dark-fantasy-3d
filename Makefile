@@ -33,6 +33,7 @@ test: all
 	python3 tools/test_full_oblivion_zip.py
 	python3 tools/test_full_oblivion_rar.py
 	python3 tools/test_compressed_rar5.py
+	python3 tools/test_partial_oblivion_preview.py
 clean:
 	rm -rf $(BUILD)
 -include $(OBJECTS:.o=.d)

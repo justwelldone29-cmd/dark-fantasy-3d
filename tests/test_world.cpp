@@ -474,6 +474,78 @@ void test_oblivion_probe(const fs::path& dir) {
     rejects([&]{(void)Index::build(load(path,write(dir/"classicbadcell.esp",invalid)));},"classic CELL rejects nonclassic DATA layout");
 }
 
+void test_partial_oblivion_preview(const fs::path& dir) {
+    const auto base=write_oblivion_probe_fixture(dir);
+    Bytes patch=header("sky_oblivion_probe.esm",0,true);
+    // Invented out-of-namespace values (not claims about the exact records in
+    // the user's real master). Neither magic/script records nor bad world IDs
+    // may be silently remapped into a live FormID.
+    cat(patch,group(fourcc("MGEF"),0,rec(fourcc("MGEF"),0xff123456,{},0,true),true));
+    cat(patch,group(fourcc("SCPT"),0,rec(fourcc("SCPT"),0x02123456,{},0,true),true));
+    Bytes wrld,raw;u32(raw,0xffffffff);sub(wrld,fourcc("WNAM"),raw);sub(wrld,fourcc("CNAM"),raw);
+    sub(wrld,fourcc("NAM2"),Bytes{0,0});sub(wrld,fourcc("DATA"),Bytes{0});
+    Bytes worldbody=rec(fourcc("WRLD"),oblivion_probe_world,wrld,0,true);
+    cat(worldbody,rec(fourcc("WRLD"),0x03000600,{},0,true));
+    Bytes valid_cell,xy;u32(xy,0);u32(xy,0);sub(valid_cell,fourcc("DATA"),Bytes{0});sub(valid_cell,fourcc("XCLC"),xy);
+    sub(valid_cell,fourcc("XCCM"),raw);sub(valid_cell,fourcc("XCWT"),Bytes{0,0});
+    Bytes children=rec(fourcc("CELL"),0x609,valid_cell,0,true);
+    cat(children,rec(fourcc("CELL"),0xff000609,valid_cell,0,true));
+    Bytes data24;for(int n=0;n<6;++n)f32(data24,0);
+    auto placed=[&](FormId id,FormId name,const Bytes& transform) {
+        Bytes r,b;u32(b,name);sub(r,fourcc("NAME"),b);sub(r,fourcc("DATA"),transform);
+        return rec(fourcc("REFR"),id,r,0,true);
+    };
+    Bytes refs=placed(0x01000811,0xfe000620,data24);
+    cat(refs,placed(0x01000812,oblivion_probe_boulder,Bytes(12,0)));
+    cat(refs,placed(0x01000813,oblivion_probe_boulder,data24));
+    cat(refs,placed(0x01000814,0x01000820,data24));
+    cat(refs,placed(0xff000815,oblivion_probe_boulder,data24));
+    cat(children,group(0x609,6,group(0x609,9,refs,true),true));
+    // A bad hierarchy and a bad LAND must not destroy the valid central cell.
+    Bytes broken_land;sub(broken_land,fourcc("VHGT"),Bytes{0,0,0});
+    cat(children,group(0x601,6,group(0x601,9,rec(fourcc("LAND"),0x602,broken_land,0,true),true),true));
+    auto master=data::Plugin::open(base);
+    const auto source=std::find_if(master.records().begin(),master.records().end(),[](const auto& r){return r.form_id==0x604;});
+    Bytes text_land=master.read_record(static_cast<std::size_t>(source-master.records().begin())).bytes;
+    Bytes badtex;u32(badtex,0xff000623);badtex.push_back(0);badtex.push_back(0);u16(badtex,0xffff);
+    sub(text_land,fourcc("BTXT"),badtex);
+    cat(children,group(0x603,6,group(0x603,9,rec(fourcc("LAND"),0x604,text_land,0,true),true),true));
+    cat(worldbody,group(oblivion_probe_world,1,children,true));
+    cat(worldbody,group(0xff000600,1,rec(fourcc("CELL"),0x01000810,valid_cell,0,true),true));
+    cat(patch,group(fourcc("WRLD"),0,worldbody,true));
+    Bytes duplicate_stat,model;
+    sub(model,fourcc("MODL"),str("test/boulder.nif"));
+    cat(duplicate_stat,rec(fourcc("STAT"),0x01000820,model,0,true));cat(duplicate_stat,rec(fourcc("STAT"),0x01000820,model,0,true));
+    cat(duplicate_stat,rec(fourcc("STAT"),0x02000620,model,0,true));
+    cat(patch,group(fourcc("STAT"),0,duplicate_stat,true));
+    const auto path=write(dir/"partialclassic.esp",patch);
+    bool strict_failed=false;
+    try { (void)Index::build(load(base,path)); }
+    catch(const std::exception& e) { const std::string message=e.what();strict_failed=message.find("MGEF")!=std::string::npos&&message.find("0xFF123456")!=std::string::npos; }
+    check(strict_failed,"strict world rejects and contextualizes unmapped header ID");
+    Limits lim;lim.allow_partial_preview=true;
+    auto index=Index::build(load(base,path),lim);
+    check(index.stats().skipped_unmapped_records==6&&index.stats().skipped_ambiguous_records==2,"preview counts invalid and conflicting records independently");
+    check(index.stats().skipped_bad_world_records==1&&index.stats().unmapped_optional_fields==5,"preview counts bad hierarchy and optional fields");
+    check(index.stats().cells==9&&index.stats().worlds==1&&!index.find_cell(0x01000810)&&!index.normalize_form_id(1,0xff000815),"preview preserves valid cells, no remapped invalid IDs");
+    const auto central=index.load_cell(0x609);
+    check(central->terrain&&central->references.size()==14&&index.stats().skipped_malformed_references==2,"preview skips individual bad refs retains LAND and valid references");
+    const auto good=std::find_if(central->references.begin(),central->references.end(),[](const auto& r){return r.id==0x01000813;});
+    const auto amb=std::find_if(central->references.begin(),central->references.end(),[](const auto& r){return r.id==0x01000814;});
+    check(good!=central->references.end()&&good->model_path=="meshes/test/boulder.nif"&&amb!=central->references.end()&&amb->unresolved_base&&!amb->model_path,"preview resolves good base, no arbitrary winner for conflicting ID");
+    check(!index.load_cell(0x601)->terrain&&index.stats().skipped_bad_world_records==2,"candidate-local malformed heightfield omitted not fabricated");
+    auto tex=index.load_cell(0x603);
+    check(tex->terrain&&!tex->terrain->base_textures[0]&&index.stats().skipped_texture_fields==1,"bad optional texture IDs do not erase decoded terrain");
+    const auto& d=index.form_id_diagnostics();
+    check(std::any_of(d.begin(),d.end(),[](const std::string& s){return s.find("0xFF123456")!=std::string::npos&&s.find("MGEF")!=std::string::npos;})
+      &&std::any_of(d.begin(),d.end(),[](const std::string& s){return s.find("field=NAME")!=std::string::npos&&s.find("0xFE000620")!=std::string::npos;}),"bounded diagnostics show offending record/type/field/raw ID");
+    lim.max_form_id_diagnostics=3;
+    auto bounded=Index::build(load(base,path),lim);
+    check(bounded.form_id_diagnostics().size()==3&&bounded.stats().skipped_unmapped_records==6,"preview diagnostic cap independent of total counts");
+    lim.max_cells=1;
+    rejects([&]{(void)Index::build(load(base,path),lim);},"preview never bypasses cell budget");
+}
+
 void test_load_order(const fs::path& dir,const fs::path& base) {
     Bytes p=header("SKY_WORLD_PROBE.ESP");
     Bytes mb=model(0x103,"Meshes\\Test\\OverRide.NIF");
@@ -550,6 +622,7 @@ int main() {
         test_terrain_probe(dir.path);
         test_location_probe(dir.path);
         test_oblivion_probe(dir.path);
+        test_partial_oblivion_preview(dir.path);
         test_load_order(dir.path,base);
         std::cout << "world: " << checks << " checks passed (synthetic TES4/TES5 fixtures only)\n";
         return 0;
