@@ -27,5 +27,5 @@ with tempfile.TemporaryDirectory(prefix='sky-m3-fullzip-') as tmp:
     allfiles = {p.relative_to(data[0]).as_posix().lower() for p in data[0].rglob('*') if p.is_file()}
     assert 'skyrim.esm' in allfiles and 'skyrim - meshes0.bsa' in allfiles, allfiles
     assert not any(n.endswith(('.dll', '.exe')) for n in allfiles), allfiles
-    assert 'Actual Skyrim.esm exterior preview' in result.stdout and 'LAND vertices' in result.stdout
+    assert 'Actual game master exterior preview' in result.stdout and 'LAND vertices' in result.stdout
     print('PASS: whole-game nested ZIP -> private Data -> native BSA/ESM/NIF CELL preview, no EXE/DLL')

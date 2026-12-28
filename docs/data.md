@@ -1,14 +1,14 @@
-# Native Skyrim data layer — M0–M2
+# Native TES4/TES5 data layer — M0–M4
 
-The data module is an original, read-only C++20 implementation for little-endian PC Skyrim-family files. It contains no commercial game resources and does not search for or download them. It is intentionally an interoperability layer, not a claim that the original game engine runs.
+The data module is an original, read-only C++20 implementation for little-endian PC classic Oblivion and Skyrim-family file framing. It contains no commercial game resources and does not search for or download them. It is intentionally an interoperability layer, not a claim that either original game engine runs.
 
 ## Supported and verified against synthetic data
 
-* **TES4/ESP/ESM/ESL framing**: 24-byte record and GRUP headers, preorder traversal, bounded nested group scopes, labels and group types, parent group ordinals, raw FormID and structural offsets, record flags and form versions.
-* **TES4 metadata**: HEDR float version, record count metadata and next object ID; ordered MAST names; master, localized and light flags. A structurally usable test plugin without HEDR can still be indexed, flagged by `has_hedr == false`; actual game data will have a HEDR.
+* **TES4/ESP/ESM framing**: classic Oblivion 20-byte or later 24-byte record and GRUP headers, auto-detected from the first TES4 HEDR signature at offset 20/24; ambiguous, missing or compressed main headers are refused. Preorder traversal, bounded nested group scopes, labels and group types, parent group ordinals, raw FormID and structural offsets, record flags and form versions (zero for classic 20-byte records, where those trailing fields do not exist). `PluginHeader::format` and `header_size()` expose framing; 24-byte framing alone does not identify a specific later game.
+* **TES4 metadata**: required HEDR float version, record count metadata and next object ID; ordered MAST names; master flag, plus localized/light flags only for later framing. No classic script or world semantics are inferred solely from record flags.
 * **Lazy record payloads**: index only headers, read a selected record by ordinal; parse raw subrecord spans, preserve unrecognized types, understand XXXX 32-bit extended lengths; decode records with the 0x00040000 zlib-compressed flag using the stream's 4-byte uncompressed-size prefix. Exact decompressed size and consumption are checked.
-* **PC BSA 104/105**: read archive metadata, folder records (16 bytes for 104, 24 bytes for 105), sequential folder blocks and filename table; index entries by normalized path and retain original file/folder hashes and physical offsets. Folder offsets in valid archives may express the sequential block position plus the filename-table length; this reader also tolerates direct offsets, and reports other in-bounds advisory offsets via `noncanonical_folder_offsets`. It never uses an untrusted folder pointer to skip checks.
-* **Asset reads**: apply archive-default compression XOR the per-file compression toggle; safely skip embedded name prefixes; return raw or decompressed bytes. Version 104 uses zlib. Version 105 uses a small original LZ4 standard-frame reader, supporting independent and linked blocks, raw blocks, frame descriptor checksum, optional content size and optional block/content checksums. The LZ4 reader bounds every literal, match and overlapping copy.
+* **PC BSA 103/104/105**: read archive metadata, folder records (16 bytes for 103/104, 24 bytes for 105), sequential folder blocks and filename table; index entries by normalized path and retain original file/folder hashes and physical offsets. Folder offsets in valid archives may express the sequential block position plus the filename-table length; this reader also tolerates direct offsets, and reports other in-bounds advisory offsets via `noncanonical_folder_offsets`. It never uses an untrusted folder pointer to skip checks.
+* **Asset reads**: apply archive-default compression XOR the per-file compression toggle; safely skip embedded name prefixes; return raw or decompressed bytes. Versions 103 (classic Oblivion) and 104 use zlib; version 103 preserves the raw 0x100 flag but never consumes an embedded-name prefix because that layout was introduced later. Version 105 uses a small original LZ4 standard-frame reader, supporting independent and linked blocks, raw blocks, frame descriptor checksum, optional content size and optional block/content checksums. The LZ4 reader bounds every literal, match and overlapping copy.
 * **Name-less BSA lookup**: named entries take precedence. Unnamed entries can be looked up by the standard PC path-hash pair; a collision is refused rather than silently selecting an entry. Unnamed metadata does not invent a filename. Actual game files are not included.
 
 ## Integration API
@@ -51,7 +51,7 @@ The tests generate all plugin/BSA contents locally. LZ4 reference frames embedde
 
 ## M2: multi-resource archive fixture
 
-`sky::data::fixtures::make_test_archive` accepts a vector of `ArchiveFile { std::string path; Bytes bytes; }`, writes a deterministic, named, uncompressed BSA104 or BSA105, and returns its binary bytes. For example:
+`sky::data::fixtures::make_test_archive` accepts a vector of `ArchiveFile { std::string path; Bytes bytes; }`, writes a deterministic, named, uncompressed BSA103, BSA104 or BSA105, and returns its binary bytes. For example:
 
 ```cpp
 #include "sky/data_fixture.hpp"
@@ -82,7 +82,7 @@ auto p = sky::data::Plugin::open_fd(fd, "Example.esm", limits);
 ## Deliberate limitations
 
 * This is a read-only structural reader, not the original Creation Engine, and it has not been validated against actual installed Skyrim Data files. No support is claimed for all record semantics, merged overrides, light-plugin FE serialization, localized string tables, save compatibility, NIF/Havok or Papyrus here.
-* Earlier 20-byte Oblivion record headers, older archive versions, Fallout BA2/BTDX and big-endian Xbox layouts are outside scope.
+* Archive versions earlier than 103, Fallout BA2/BTDX and big-endian Xbox layouts are outside scope.
 * Version-105 archives must use regular LZ4 frames, without external dictionaries, concatenated/skippable or legacy frames. Such inputs produce a descriptive unsupported/malformed error. More codecs/layouts may be evaluated only using licensed local game data or original synthetic fixtures.
 * Attachment, resource and loose-file overlays are higher-level policy; this module accepts explicit user-authorized filesystem paths or readable seekable descriptors only. Parsed data stays on this device unless separately authorized.
 
@@ -90,9 +90,18 @@ auto p = sky::data::Plugin::open_fd(fd, "Example.esm", limits);
 
 Independent implementation based on public format descriptions. No OpenMW or other archive-tool source code was copied or linked.
 
+* [OpenMW ESM4 reader, commit `6624b6b9355a58d3f6f79a629c9694d904dc1b3c`](https://github.com/OpenMW/openmw/tree/6624b6b9355a58d3f6f79a629c9694d904dc1b3c/components/esm4) — `reader.hpp` and `reader.cpp`, zlib-style notices on reviewed files. Factual cross-check for the classic 20-byte record/GRUP layout and HEDR framing discriminator. No OpenMW source is copied or linked.
 * [Bethesda Modding Library, plugin records and groups](https://baddogskyrim.github.io/BethesdaLibrary/file-formats/plugins/) — community format research for 24-byte framing, record metadata, grouping and extended/compressed subrecords.
 * [BSA Browser author's archive format notes](https://github.com/AlexxEG/BSA_Browser/wiki/BethesdaSoftworksArchive-(BSA)) — format variants, flags, name tables and hashing. [BSA format reference](https://fileformats.org/data/archive/bsa/) — independently documented sequential blocks and folder offset conventions.
 * [OpenMW's compressed BSA reader](https://github.com/OpenMW/openmw/blob/master/components/bsa/compressedbsafile.cpp) (GPL-3.0) — factual cross-check of PC archive versions, folder table width, compression toggle, embedded names and zlib/LZ4 frame selection. This engine does not incorporate the GPL implementation.
 * [Official LZ4 frame specification](https://github.com/lz4/lz4/blob/dev/doc/lz4_Frame_format.md) and [block specification](https://github.com/lz4/lz4/blob/dev/doc/lz4_Block_format.md) — algorithms and byte layout only; original bounded decoder in this project.
 * [xxHash algorithm specification](https://github.com/Cyan4973/xxHash/blob/dev/doc/xxhash_spec.md) — XXH32 algorithm used for LZ4 checksums (no linked xxHash library).
 * [zlib manual](https://zlib.net/manual.html) — zlib API and zlib license; zlib is the only external native dependency of this data module.
+
+## M4 classic Oblivion BSA103 validation
+
+The same read-only archive index, normalized path/hash lookup and bounded extraction now support PC BSA103. Synthetic tests include canonical multi-folder 16-byte records, named and hash-only resources, zlib and XOR-compression toggles, raw and empty members, and the obsolete embedded-name flag. `make_test_archive(files, 103)` and `make_test_bsa(103)` generate only invented resources. No original Oblivion archives were downloaded or used. Actual game-file compatibility requires later testing of the user’s own legally provided data.
+
+## M4 classic Oblivion plugin framing validation
+
+`tests/test_oblivion_plugin.cpp` independently writes classic 20-byte headers and verifies **65 assertions**: classic HEDR 0.8/1.0, nested groups, raw FormIDs, master dependencies, classic absence of form versions, lazy records, zlib and extended fields, limit and overflow/extent rejection, all truncated first-header prefixes, descriptor lifetime and stale header detection, plus a 24-byte regression fixture. Original installation files were not fetched or used. `Plugin::read_record()` re-reads only the detected record-header width and rejects stale header changes. The structural API is deliberately game-agnostic above framing; classic SCPT inspection is documented separately in `oblivion-runtime.md`.

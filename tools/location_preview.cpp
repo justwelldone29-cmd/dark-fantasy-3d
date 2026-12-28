@@ -9,6 +9,7 @@
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
+#include <string_view>
 
 namespace {
 using namespace sky;
@@ -32,13 +33,14 @@ void write_ppm(const render::HeadlessTestImage& shot,const char* path) {
 
 int main(int argc,char** argv) {
     try {
-        if(argc!=3 && argc!=4) {
-            std::cerr<<"usage location_preview writable_directory output.ppm [motion_seconds=2]\n";
+        if(argc<3 || argc>5) {
+            std::cerr<<"usage location_preview writable_directory output.ppm [motion_seconds=2] [--oblivion]\n";
             return 2;
         }
-        const float seconds=argc==4?std::stof(argv[3]):2.0f;
+        const float seconds=argc>=4?std::stof(argv[3]):2.0f;
         if(!std::isfinite(seconds)||seconds<0||seconds>5) throw std::invalid_argument("motion_seconds must be finite in [0,5]");
-        auto report=sky::probe::run_location_probe(argv[1]);
+        const bool oblivion=argc==5&&std::string_view(argv[4])=="--oblivion";
+        auto report=oblivion?sky::probe::run_oblivion_location_probe(argv[1]):sky::probe::run_location_probe(argv[1]);
         std::cout<<report.summary()<<'\n';
         if(!report.ok()||!report.spawn_feet||!report.terrain_height)
             throw std::runtime_error("Technical location import failed");

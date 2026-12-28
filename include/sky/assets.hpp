@@ -32,8 +32,8 @@ struct Limits {
     std::size_t max_decoded_bytes = 128u * 1024u * 1024u;
 };
 
-// NIF supports 20.2.0.7, User Version 12, Bethesda stream 83 (Skyrim/LE)
-// or 100 (SSE/AE asset format). Block offsets are relative to the original input.
+// NIF supports TES IV 20.0.0.5, User Version 10/11, Bethesda 11, and
+// retained TES V regression formats 20.2.0.7/83/100. Offsets relative to input.
 struct NifBlock {
     std::uint16_t type_index{};
     std::size_t offset{}, size{};
@@ -41,6 +41,7 @@ struct NifBlock {
 struct NifHeader {
     std::uint32_t version{}, user_version{}, bs_version{};
     std::uint8_t endian{};
+    bool has_serialized_block_sizes = true; // false for Oblivion
     std::string author, process_script, export_script;
     std::vector<std::string> block_types;
     std::vector<std::string> strings;
@@ -72,6 +73,8 @@ struct NifMesh {
     bool has_skin = false;
     std::int32_t shader_property = -1;
     std::optional<std::uint32_t> lighting_shader_type;
+    std::optional<std::uint32_t> legacy_base_uv_set;
+    bool legacy_base_transform = false;
     std::array<float,2> shader_uv_offset{0,0}, shader_uv_scale{1,1};
     // Raw spellings from the NIF. Do NOT pass directly to filesystem APIs.
     std::vector<std::string> texture_paths;
@@ -91,8 +94,10 @@ struct NifDocument {
     std::vector<NifDiagnostic> diagnostics;
 };
 
-// Strict header, block-size table and footer validation; unknown blocks can be
-// skipped within their declared size. No parsing outside a block's own span.
+// Strict header, block table and footer validation. TES IV has no serialized
+// block sizes, so this also walks the known sequential block layouts to compute
+// actual offsets/sizes. An unsupported TES IV block must fail closed; unlike
+// TES V, its size cannot be safely skipped or guessed.
 NifHeader parse_nif_header(Bytes bytes, const Limits& limits = {});
 NifDocument parse_nif(Bytes bytes, const Limits& limits = {});
 
@@ -111,7 +116,8 @@ void append_nif_mesh(const NifMesh& mesh, sky::SceneFrame& frame,
 // invalid/absolute/parent traversal (including rejected Windows drive paths).
 std::optional<std::string> normalise_texture_path(std::string_view raw);
 
-// BSLightingShaderProperty -> BSShaderTextureSet slot 0 (documented diffuse).
+// BSLightingShaderProperty slot 0, or legacy NiTexturingProperty base texture
+// if external, UV set 0 and no unapplied texture transform.
 // No fallback to other slots, inferred filenames, or invented materials.
 std::optional<std::string> normalised_diffuse_texture_path(const NifMesh& mesh);
 
@@ -163,6 +169,8 @@ std::vector<std::uint8_t> decode_dds_rgba8(Bytes bytes, const DdsImage& image,
 // tests. These are newly constructed binary tests, not Bethesda assets.
 // false produces classic LE NiTriShape/NiTriShapeData (stream 83).
 std::vector<std::uint8_t> make_test_nif(bool special_edition = true);
+// Original TES IV 20.0.0.5/11 fixture; false triangle-list, true triangle-strips.
+std::vector<std::uint8_t> make_oblivion_test_nif(bool triangle_strips = false);
 std::vector<std::uint8_t> make_test_dds();
 // Original 256x256 RGBA8 diagnostic texture: red/green encode X/Y and blue
 // alternates in 32-pixel checker squares. No proprietary content.
@@ -174,7 +182,7 @@ std::vector<std::uint8_t> make_rgba8_dds(std::uint32_t width, std::uint32_t heig
                                          const Limits& limits = {});
 
 // Original static geometry diagnostics for M3. Every model is serialized to
-// BS100 NIF and decoded by the real asset path; native units are 70 per metre.
+// TES IV 20.0.0.5/11 NIF and decoded by the real asset path; native units 70/m.
 // Ground-origin natural proxies exercise placed references, not Skyrim art.
 enum class TechnicalMesh { boulder, conifer, shrub };
 inline constexpr float technical_mesh_units_per_meter=70.0f;

@@ -245,8 +245,8 @@ int main(){
             b.resize(b.size()-1);write_test_file(esp,b);
             rejects([&]{(void)p.read_record(1);},ErrorCode::changed);
         });
-        test("BSA v104/v105 probe fixtures and case insensitive lookup",[&]{
-            for(auto version:{104u,105u}){
+        test("BSA v103/v104/v105 probe fixtures and case insensitive lookup",[&]{
+            for(auto version:{103u,104u,105u}){
                 const auto a=archive(make_test_bsa(version));
                 check(a.header().version==version&&a.entries().size()==1,"BSA header/entries");
                 check(!a.header().noncanonical_folder_offsets,"canonical BSA offset");
@@ -257,7 +257,7 @@ int main(){
                 rejects([&]{(void)a.read("test/absent.txt");},ErrorCode::missing);
             }
         });
-        test("multi-folder BSA104/105 fixture, roundtrip, metadata and stable ordering",[&]{
+        test("multi-folder BSA103/104/105 fixture, roundtrip, metadata and stable ordering",[&]{
             // Opaque invented sample bytes. NIF/DDS parsing is tested by the asset
             // module; here we test the package framing and exact payloads only.
             std::vector<ArchiveFile> files{
@@ -267,7 +267,7 @@ int main(){
                 {"meshes/root-test.nif",Bytes{9,8,7}},
                 {"Root.txt",str("root member")},
                 {"textures/empty.bin",{}}};
-            for(auto version:{104u,105u}){
+            for(auto version:{103u,104u,105u}){
                 const auto b=make_test_archive(files,version);
                 auto reverse=files;std::reverse(reverse.begin(),reverse.end());
                 check(b==make_test_archive(reverse,version),"deterministic archive bytes");
@@ -306,7 +306,7 @@ int main(){
             rejects([&]{(void)make_test_archive({{"MESHES/A.NIF",{}},{"meshes\\a.nif",{}}});},ErrorCode::malformed);
             rejects([&]{(void)make_test_archive({{std::string(255,'x')+"/a",{}}});},ErrorCode::limit);
             rejects([&]{(void)make_test_archive({{std::string(256,'x')+".nif",{}}});},ErrorCode::limit);
-            rejects([&]{(void)make_test_archive({},103);},ErrorCode::unsupported);
+            rejects([&]{(void)make_test_archive({},102);},ErrorCode::unsupported);
             const std::vector<ArchiveFile> two{{"a/a.nif",{1,2}},{"b/a.dds",{3}}};
             Limits l;l.max_archive_folders=1;
             rejects([&]{(void)make_test_archive(two,104,l);},ErrorCode::limit);
@@ -388,6 +388,27 @@ int main(){
             check(a.entries()[0].compressed&&!a.entries()[1].compressed,"per-entry xor");
             check(a.read("data/first.bin")==data,"zlib BSA");
             check(a.read("data/plain.bin")==str("raw"),"raw BSA");
+        });
+        test("Oblivion BSA103 zlib, compression toggle and obsolete embedded-name flag",[&]{
+            const auto payload=str("Invented Oblivion resource bytes. None are game assets.");
+            const std::vector<Member> members{
+                {"First.nif",compressed(payload),false,0x111},
+                {"Plain.dds",str("uncompressed"),true,0x222},
+                {"Empty.bin",compressed(Bytes{}),false,0x333}};
+            // Version 103 never serializes an embedded filename prefix; a
+            // wrongly set bit from a packer is retained as raw metadata only.
+            const auto a=archive(make_archive(103,"Data\\Mesh",members,0x107));
+            check(a.header().version==103&&a.header().flags==0x107&&a.header().compressed_by_default()&&!a.header().embedded_names(),"v103 flags");
+            check(a.entries()[0].compressed&&!a.entries()[1].compressed,"v103 compression toggle");
+            check(a.read("data/mesh/first.nif")==payload,"v103 zlib");
+            check(a.read("data/mesh/plain.dds")==str("uncompressed"),"v103 raw");
+            check(a.read("data/mesh/empty.bin").empty(),"v103 compressed empty file");
+            // Standard hash-only layout without folder or file names.
+            std::vector<Member> hash{{"sample.nif",payload,false,0xc2fe41217306ec65ull}};
+            auto b=make_archive(103,"",hash,0);
+            set32(b,36,0x6d0a6f6fu);set32(b,40,0xa113c9f2u);
+            auto unnamed=archive(b);
+            check(unnamed.entries()[0].path.empty()&&unnamed.read("meshes/foo/sample.nif")==payload,"v103 hash-only read");
         });
         // Reference frames generated from invented bytes by liblz4 1.10.0 with
         // content-size, block-checksum and content-checksum flags enabled.

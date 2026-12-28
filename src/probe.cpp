@@ -55,7 +55,7 @@ bool Report::ok()const noexcept{return !checks.empty()&&std::all_of(checks.begin
 std::string Report::summary()const {
  std::ostringstream s;std::size_t n=0;
  for(auto& c:checks){s<<(c.ok?"PASS ":"FAIL ")<<c.name<<": "<<c.detail<<"\n";n+=c.ok;}
- s<<n<<"/"<<checks.size()<<" checks passed. Technical interoperability only; Skyrim gameplay not tested.";
+ s<<n<<"/"<<checks.size()<<" checks passed. Technical interoperability only; Skyrim/Oblivion gameplay not tested.";
  return s.str();
 }
 Report run_technical_probe(const fs::path& writable_directory) {
@@ -215,33 +215,35 @@ Report probe_directory(const fs::path& folder){
   for(auto& b:lib.archives())out.checks.push_back({"Archive "+b.path().filename().string(),true,std::to_string(b.entries().size())+" indexed entries, BSA "+std::to_string(b.header().version)});
   for(auto& i:lib.issues())out.checks.push_back({i.filename,false,i.detail});
   ensure(!lib.plugins().empty(),"no supported ESM/ESP/ESL found");
-  const auto it=std::find_if(lib.plugins().begin(),lib.plugins().end(),[](auto& p){return fold(p.path().filename().string())=="skyrim.esm";});
-  ensure(it!=lib.plugins().end(),"Skyrim.esm was not found or could not be indexed");
+  const auto it=std::find_if(lib.plugins().begin(),lib.plugins().end(),[](auto& p){const auto name=fold(p.path().filename().string());return name=="skyrim.esm"||name=="oblivion.esm";});
+  ensure(it!=lib.plugins().end(),"Skyrim.esm or Oblivion.esm was not found or could not be indexed");
   return "read-only catalog: "+std::to_string(lib.plugins().size())+" plugins, "+std::to_string(lib.archives().size())+" archives; actual load order and engine integration pending";
  });
  return out;
 }
-Report run_location_probe(const fs::path& writable_directory){
+static Report run_location(const fs::path& writable_directory,bool oblivion){
+ const auto active_world=oblivion?world::oblivion_probe_world:world::location_probe_world;
  Report out;fs::path dir,plugin_file;
  std::shared_ptr<world::Index> index;
- check(out,"M3 original-format location fixture",[&]{
+ check(out,oblivion?"M4 TES4 original-format location fixture":"M3 original-format location fixture",[&]{
   dir=make_run_dir(writable_directory);
-  plugin_file=world::write_location_probe_fixture(dir);
+  plugin_file=oblivion?world::write_oblivion_probe_fixture(dir):world::write_location_probe_fixture(dir);
   using assets::TechnicalMesh;
   const auto texture=Bytes(fixture::leafy_grass_dds.begin(),fixture::leafy_grass_dds.end());
   auto archive=data::fixtures::make_test_archive({
     {"textures/technical/leafy_grass.dds",texture},
+    {"textures/landscape/technical/leafy_grass.dds",texture},
     {"meshes/test/boulder.nif",assets::make_technical_mesh_nif(TechnicalMesh::boulder)},
     {"meshes/test/conifer.nif",assets::make_technical_mesh_nif(TechnicalMesh::conifer)},
-    {"meshes/test/shrub.nif",assets::make_technical_mesh_nif(TechnicalMesh::shrub)}},105);
+    {"meshes/test/shrub.nif",assets::make_technical_mesh_nif(TechnicalMesh::shrub)}},oblivion?103:105);
   data::fixtures::write_test_file(dir/"TechnicalLocation.bsa",archive);
-  return std::string("generated TES5 world and BSA105 with 3 synthetic NIF meshes and CC0 diffuse DDS");
+  return std::string(oblivion?"generated TES4 world and BSA103 with legacy synthetic NIF meshes and CC0 diffuse DDS":"generated TES5 world and BSA105 with 3 synthetic NIF meshes and CC0 diffuse DDS");
  });
  if(plugin_file.empty())return out;
- check(out,"M3 CELL/LAND/REFR/STAT -> BSA/NIF/DDS scene",[&]{
+ check(out,oblivion?"M4 TES4 CELL/LAND/REFR/STAT -> BSA103/NIF/DDS scene":"M3 CELL/LAND/REFR/STAT -> BSA/NIF/DDS scene",[&]{
   auto lib=library::DataLibrary::open(dir);ensure(lib.issues().empty(),"fixture data catalog issue");
   index=std::make_shared<world::Index>(world::Index::build(data::Plugin::open(plugin_file)));
-  auto stream=index->stream_window(world::location_probe_world,{0,0},1);
+  auto stream=index->stream_window(active_world,{0,0},1);
   ensure(stream.cells.size()==9,"expected 9 technical exterior cells");
   auto dds=lib.read("textures/technical/leafy_grass.dds");
   auto info=assets::parse_dds(dds);
@@ -252,27 +254,28 @@ Report run_location_probe(const fs::path& writable_directory){
    auto imported=importer::import_indexed_cell(lib,*index,req);
    ensure(imported.terrain_vertices==1089,"missing cell LAND");
    const auto& src=imported.frame;
-   ensure(src.textures.empty(),"unexpected textured test mesh");
+   for(const auto& t:src.textures)ensure(t.rgba8==out.frame.textures.front().rgba8,"unexpected technical texture");
    ensure(out.frame.vertices.size()+src.vertices.size()<=render::kMaxVertices&&out.frame.indices.size()+src.indices.size()<=render::kMaxIndices,"location geometry exceeds budget");
    const auto base_vertex=static_cast<std::uint32_t>(out.frame.vertices.size());
    const auto base_index=static_cast<std::uint32_t>(out.frame.indices.size());
    out.frame.vertices.insert(out.frame.vertices.end(),src.vertices.begin(),src.vertices.end());
    for(auto i:src.indices)out.frame.indices.push_back(base_vertex+i);
    for(const auto& b:src.batches){
-    const std::int32_t texture=b.first_index==0&&b.index_count==6144?0:-1;
+    const std::int32_t texture=(b.texture_index>=0||(b.first_index==0&&b.index_count==6144))?0:-1;
     out.frame.batches.push_back({base_index+b.first_index,b.index_count,texture});
    }
    refs+=imported.refs_total;loaded+=imported.refs_loaded;land+=imported.terrain_vertices;meshes+=imported.static_meshes;
   }
   ensure(land==9801&&refs>0&&loaded==refs&&meshes>=refs,"location did not import all technical references");
-  out.terrain_height=[index](Vec3 pos){return index->sample_height(world::location_probe_world,pos);};
+  out.terrain_height=[index,active_world](Vec3 pos){return index->sample_height(active_world,pos);};
+  if(oblivion)ensure(!out.frame.textures.empty(),"legacy LAND texture not decoded");
   return "9 connected LAND cells, "+std::to_string(loaded)+"/"+std::to_string(refs)+" placed references; "+std::to_string(out.frame.vertices.size())+" vertices, "+std::to_string(out.frame.indices.size()/3)+" triangles";
  });
- check(out,"M3 terrain sample / spawn and Vulkan frame",[&]{
+ check(out,oblivion?"M4 TES4 terrain sample / spawn and Vulkan frame":"M3 terrain sample / spawn and Vulkan frame",[&]{
   ensure(static_cast<bool>(out.terrain_height),"location terrain unavailable");
-  Vec3 spawn=world::to_engine_position(world::location_probe_spawn_game_units);
+  Vec3 spawn=world::to_engine_position(oblivion?world::oblivion_probe_spawn_game_units:world::location_probe_spawn_game_units);
   auto y=out.terrain_height(spawn);ensure(y.has_value(),"missing spawn ground");spawn.y=*y;
-  out.spawn_feet=spawn;out.spawn_yaw=world::location_probe_spawn_yaw;
+  out.spawn_feet=spawn;out.spawn_yaw=oblivion?world::oblivion_probe_spawn_yaw:world::location_probe_spawn_yaw;
   out.frame.camera.position={spawn.x,spawn.y+3.f,spawn.z+5.5f};
   out.frame.camera.pitch=-.22f;out.frame.camera.yaw=0.f;out.frame.camera.fov_degrees=65;
   out.frame.terrain_lighting=true;out.frame.clear={.48f,.65f,.82f,1.f};
@@ -281,6 +284,8 @@ Report run_location_probe(const fs::path& writable_directory){
  });
  return out;
 }
+Report run_location_probe(const fs::path& p){return run_location(p,false);}
+Report run_oblivion_location_probe(const fs::path& p){return run_location(p,true);}
 Report run_imported_cell_probe(const fs::path& folder){
  Report out;
  std::optional<library::DataLibrary> lib;
@@ -293,13 +298,13 @@ Report run_imported_cell_probe(const fs::path& folder){
   if(out.checks.size()>=17)break;
   out.checks.push_back({issue.filename,false,issue.detail});
  }
- check(out,"Actual Skyrim.esm exterior preview",[&]{
-  auto selected=importer::preview_skyrim_master(*lib);
+ check(out,"Actual game master exterior preview",[&]{
+  auto selected=importer::preview_game_master(*lib);
   ensure(!selected.imported.frame.vertices.empty(),"no supported geometry");
   std::string why;if(!render::validate_scene(selected.imported.frame,&why))throw std::runtime_error(why);
   auto& r=selected.imported;
   auto count=r.frame.vertices.size();out.frame=std::move(r.frame);
-  std::ostringstream s;s<<"CELL 0x"<<std::hex<<selected.cell<<std::dec<<" ("<<selected.world_name<<"): "<<count<<" vertices, "<<r.terrain_vertices<<" LAND vertices, "<<r.refs_loaded<<"/"<<r.refs_total<<" references, "<<r.static_meshes<<" supported NIF meshes; "<<r.diagnostics.size()<<" resource diagnostics. Skyrim.esm only; no full game launch.";
+  std::ostringstream s;s<<selected.master_name<<" CELL 0x"<<std::hex<<selected.cell<<std::dec<<" ("<<selected.world_name<<"): "<<count<<" vertices, "<<r.terrain_vertices<<" LAND vertices, "<<r.refs_loaded<<"/"<<r.refs_total<<" references, "<<r.static_meshes<<" supported NIF meshes; "<<r.diagnostics.size()<<" resource diagnostics. Base master only; no full game launch.";
   for(std::size_t n=0;n<std::min<std::size_t>(r.diagnostics.size(),6);++n)s<<"\nUnsupported: "<<r.diagnostics[n];
   return s.str();
  });

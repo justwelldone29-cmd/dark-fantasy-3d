@@ -106,8 +106,9 @@ std::size_t CellKeyHash::operator()(const CellKey& k) const noexcept {
 }
 
 std::array<float, land_vertices> decode_vhgt(BytesView bytes) {
-    // TES5 LAND/VHGT: f32 base, 33*33 signed deltas, then 3 extra bytes.
-    if (bytes.size() != 4 + land_vertices + 3) malformed("VHGT is not the 1096-byte Skyrim layout");
+    // Classic TES4 and TES5 LAND/VHGT share f32 base, 33*33 signed deltas,
+    // then 3 extra bytes. The sample geometry does not require conversion.
+    if (bytes.size() != 4 + land_vertices + 3) malformed("VHGT is not the 1096-byte TES4/TES5 layout");
     const double base = finite_field(bytes);
     std::array<float, land_vertices> result{};
     // Each row starts relative to column 0 of the preceding row; later columns
@@ -307,6 +308,7 @@ Index Index::build(std::vector<data::Plugin> plugins, const Limits& limits) {
         malformed("load order must contain 1..254 full plugins");
     if (!limits.max_records || !limits.max_cells || !limits.max_children_per_cell
         || !limits.max_stream_cells || !limits.max_stream_references || !limits.max_path_bytes
+        || !limits.max_land_layers || !limits.max_land_alpha_samples || !limits.max_land_texture_ids
         || limits.max_radius > 256)
         malformed("invalid world import limits");
     Index index;
@@ -314,8 +316,10 @@ Index Index::build(std::vector<data::Plugin> plugins, const Limits& limits) {
     index.bindings_.reserve(plugins.size());
     std::unordered_map<std::string, std::uint8_t> slots;
     std::size_t record_total = 0;
+    const auto format=plugins.front().header().format;
     for (std::size_t p = 0; p < plugins.size(); ++p) {
         auto& plugin = plugins[p];
+        if(plugin.header().format!=format) malformed("mixed classic Oblivion and Skyrim-family plugin load order");
         const auto name = canonical_plugin_name(plugin.path().filename().string());
         if (plugin.header().light() || name.ends_with(".esl"))
             malformed("ESL/light plugins not supported by this milestone");
@@ -391,7 +395,23 @@ Index Index::build(std::vector<data::Plugin> plugins, const Limits& limits) {
             if (f->size != 4) malformed("WRLD WNAM size");
             world.parent = index.required_form_id(loc.plugin, read_u32(payload.view(*f)));
         }
-        if (const auto* f = payload.find(fourcc("DNAM"))) {
+        const auto classic=index.bindings_[loc.plugin].plugin.header().format==data::PluginFormat::Oblivion;
+        if(classic) {
+            // In classic WRLD, CNAM/NAM2 are FormIDs and DATA is one byte.
+            // Do not infer nonexistent TES5 DNAM defaults from those fields.
+            if(const auto* f=payload.find(fourcc("CNAM"))) {
+                if(f->size!=4)malformed("classic WRLD CNAM size");
+                world.climate=index.required_form_id(loc.plugin,read_u32(payload.view(*f)));
+            }
+            if(const auto* f=payload.find(fourcc("NAM2"))) {
+                if(f->size!=4)malformed("classic WRLD NAM2 size");
+                world.water_type=index.required_form_id(loc.plugin,read_u32(payload.view(*f)));
+            }
+            if(const auto* f=payload.find(fourcc("DATA"))) {
+                if(f->size!=1)malformed("classic WRLD DATA size");
+                world.world_flags=payload.view(*f)[0];
+            }
+        } else if (const auto* f = payload.find(fourcc("DNAM"))) {
             if (f->size != 8) malformed("WRLD DNAM size");
             const auto bytes = payload.view(*f);
             world.default_land_height_game_units = finite_field(bytes);
@@ -409,23 +429,34 @@ Index Index::build(std::vector<data::Plugin> plugins, const Limits& limits) {
         cell.id = id;
         cell.worldspace = index.ancestor_form_id(loc, 1);
         cell.editor_id = copy_zstring(field_view(payload, fourcc("EDID")), limits.max_path_bytes);
+        const auto classic=index.bindings_[loc.plugin].plugin.header().format==data::PluginFormat::Oblivion;
         bool has_flags = false;
         if (const auto* f = payload.find(fourcc("DATA"))) {
             const auto bytes = payload.view(*f);
             if (bytes.size() == 1) cell.cell_flags = bytes[0];
-            else if (bytes.size() == 2) cell.cell_flags = read_u16(bytes);
+            else if (!classic&&bytes.size() == 2) cell.cell_flags = read_u16(bytes);
             else malformed("CELL DATA size");
             has_flags = true;
         }
         if (const auto* f = payload.find(fourcc("XCLC"))) {
             const auto bytes = payload.view(*f);
-            if (bytes.size() != 8 && bytes.size() != 12) malformed("CELL XCLC size");
+            if (bytes.size() != 8 && (classic||bytes.size()!=12)) malformed("CELL XCLC size");
             cell.grid = CellGrid{read_i32(bytes), read_i32(bytes,4)};
             if (bytes.size() == 12) cell.grid_flags = read_u32(bytes,8);
         }
         if (const auto* f = payload.find(fourcc("XCLW"))) {
             if (f->size != 4) malformed("CELL XCLW size");
             cell.water_height_game_units = finite_field(payload.view(*f));
+        }
+        if(classic) {
+            if(const auto* f=payload.find(fourcc("XCCM"))) {
+                if(f->size!=4)malformed("classic CELL XCCM size");
+                cell.climate=index.required_form_id(loc.plugin,read_u32(payload.view(*f)));
+            }
+            if(const auto* f=payload.find(fourcc("XCWT"))) {
+                if(f->size!=4)malformed("classic CELL XCWT size");
+                cell.water_type=index.required_form_id(loc.plugin,read_u32(payload.view(*f)));
+            }
         }
 
         const bool interior = has_flags ? (cell.cell_flags & 1u) != 0 : cell.worldspace == 0 && !cell.grid;
@@ -456,7 +487,8 @@ Index Index::build(std::vector<data::Plugin> plugins, const Limits& limits) {
     // Pass 3: link LAND and placed references through FormID-labeled GRUP ancestry.
     visit_active([&](FormId, const RecordLoc& loc, const data::Record& rec) {
         const bool land = rec.type == fourcc("LAND");
-        const bool ref = rec.type == fourcc("REFR") || rec.type == fourcc("ACHR");
+        const bool ref = rec.type == fourcc("REFR") || rec.type == fourcc("ACHR")
+            || (rec.type==fourcc("ACRE") && index.bindings_[loc.plugin].plugin.header().format==data::PluginFormat::Oblivion);
         if (!land && !ref) return;
         auto cell = index.ancestor_form_id(loc, 6);
         if (!cell) { // tolerate files with an immediate cell-named subgroup.
@@ -522,6 +554,34 @@ std::optional<std::string> Index::resolve_model_path(FormId base) const {
     if (model.size() > limits_.max_path_bytes) malformed("normalized model path exceeds cap");
     if (!model.ends_with(".nif")) return std::nullopt;
     return model;
+}
+
+std::optional<std::string> Index::resolve_oblivion_land_texture_path(FormId base) const {
+    const auto it=winners_.find(base);
+    if(!base||it==winners_.end())return std::nullopt;
+    const auto& loc=it->second;
+    const auto& plugin=bindings_.at(loc.plugin).plugin;
+    const auto& record=plugin.records().at(loc.record);
+    if(record.deleted()||record.type!=fourcc("LTEX")||plugin.header().format!=data::PluginFormat::Oblivion)
+        return std::nullopt;
+    const auto payload=plugin.read_record(loc.record);
+    const auto bytes=field_view(payload,fourcc("ICON"));
+    if(bytes.empty())return std::nullopt;
+    // Missing or unsafe texture paths must not be used as asset keys. Preserve
+    // the normalized LTEX FormID in the layer even if its path is unavailable.
+    try {
+        auto path=copy_zstring(bytes,limits_.max_path_bytes);
+        if(path.empty())return std::nullopt;
+        path=data::normalize_asset_path(path);
+        // Classic LTEX ICON is relative to the landscape texture directory.
+        // Retain already-rooted mod paths and avoid redundant landscape prefix.
+        if(path.starts_with("landscape/"))path="textures/"+path;
+        else if(!path.starts_with("textures/"))path="textures/landscape/"+path;
+        if(path.size()>limits_.max_path_bytes||!path.ends_with(".dds"))return std::nullopt;
+        return path;
+    } catch(const std::exception&) {
+        return std::nullopt;
+    }
 }
 
 Reference Index::read_reference(const RecordLoc& loc, FormId cell,
@@ -592,6 +652,60 @@ std::optional<Terrain> Index::read_terrain(const RecordLoc& loc) const {
         terrain.normals_xyz.emplace();
         std::transform(bytes.begin(),bytes.end(),terrain.normals_xyz->begin(),
                        [](auto b) { return static_cast<std::int8_t>(signed_byte(b)); });
+    }
+    if(plugin.header().format==data::PluginFormat::Oblivion) {
+        std::optional<std::size_t> current_overlay;
+        std::size_t layers=0,alpha_total=0;
+        std::unordered_map<FormId,std::optional<std::string>> textures;
+        // Classic LAND stores BTXT/ATXT as 8 bytes: LTEX id, quad, unknown,
+        // int16 layer index. VTXT entries are 8 bytes (u16 index, 2 unknown,
+        // f32 opacity) and follow ATXT. This is metadata, not GPU blending.
+        for(const auto& f:payload.fields) {
+            if(f.type==fourcc("BTXT")||f.type==fourcc("ATXT")) {
+                if(f.size!=8)malformed("classic LAND BTXT/ATXT size");
+                if(++layers>limits_.max_land_layers)malformed("classic LAND texture layer budget");
+                const auto bytes=payload.view(f);
+                LandTextureLayer layer;
+                layer.texture=required_form_id(loc.plugin,read_u32(bytes));
+                layer.quadrant=bytes[4];layer.unknown=bytes[5];
+                if(layer.quadrant>=4)malformed("classic LAND texture quadrant index");
+                const auto li=read_u16(bytes,6);
+                layer.layer_index=static_cast<std::int16_t>(li<32768?static_cast<int>(li):static_cast<int>(li)-65536);
+                if(const auto found=textures.find(layer.texture);found!=textures.end())layer.diffuse_path=found->second;
+                else {
+                    layer.diffuse_path=resolve_oblivion_land_texture_path(layer.texture);
+                    textures.emplace(layer.texture,layer.diffuse_path);
+                }
+                if(f.type==fourcc("BTXT")) {
+                    terrain.base_textures[layer.quadrant]=std::move(layer);
+                    current_overlay.reset();
+                } else {
+                    current_overlay=terrain.overlay_textures.size();
+                    terrain.overlay_textures.push_back(std::move(layer));
+                }
+            } else if(f.type==fourcc("VTXT")) {
+                if(!current_overlay||f.size%8!=0)malformed("classic LAND VTXT without valid ATXT or size");
+                const auto count=static_cast<std::size_t>(f.size/8);
+                if(count>limits_.max_land_alpha_samples-alpha_total)malformed("classic LAND alpha sample budget");
+                alpha_total+=count;
+                auto& alpha=terrain.overlay_textures[*current_overlay].alpha;
+                const auto bytes=payload.view(f);
+                alpha.reserve(alpha.size()+count);
+                for(std::size_t p=0;p<bytes.size();p+=8) {
+                    const auto vertex=read_u16(bytes,p);
+                    if(vertex>=17*17)malformed("classic LAND alpha vertex index");
+                    alpha.push_back({vertex,read_u16(bytes,p+2),finite_field(bytes,p+4)});
+                }
+            } else if(f.type==fourcc("VTEX")) {
+                if(f.size%4!=0)malformed("classic LAND VTEX size");
+                const auto count=static_cast<std::size_t>(f.size/4);
+                if(count>limits_.max_land_texture_ids-terrain.texture_ids.size())malformed("classic LAND VTEX budget");
+                const auto bytes=payload.view(f);
+                for(std::size_t p=0;p<bytes.size();p+=4)
+                    terrain.texture_ids.push_back(required_form_id(loc.plugin,read_u32(bytes,p)));
+                current_overlay.reset();
+            }
+        }
     }
     return terrain;
 }

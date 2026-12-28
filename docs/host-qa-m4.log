@@ -1,0 +1,205 @@
+g++ -Iinclude -Ibuild/libarchive-host/include -std=c++20 -O2 -g -Wall -Wextra -Wpedantic tests/test_archive_import.cpp build/host/libskycore.a build/libarchive-host/lib/libarchive.a -lz -pthread -o build/host/test_archive_import
+g++ -Iinclude -Ibuild/libarchive-host/include -std=c++20 -O2 -g -Wall -Wextra -Wpedantic tests/test_assets.cpp build/host/libskycore.a build/libarchive-host/lib/libarchive.a -lz -pthread -o build/host/test_assets
+g++ -Iinclude -Ibuild/libarchive-host/include -std=c++20 -O2 -g -Wall -Wextra -Wpedantic tests/test_data.cpp build/host/libskycore.a build/libarchive-host/lib/libarchive.a -lz -pthread -o build/host/test_data
+g++ -Iinclude -Ibuild/libarchive-host/include -std=c++20 -O2 -g -Wall -Wextra -Wpedantic tests/test_library.cpp build/host/libskycore.a build/libarchive-host/lib/libarchive.a -lz -pthread -o build/host/test_library
+g++ -Iinclude -Ibuild/libarchive-host/include -std=c++20 -O2 -g -Wall -Wextra -Wpedantic tests/test_oblivion_plugin.cpp build/host/libskycore.a build/libarchive-host/lib/libarchive.a -lz -pthread -o build/host/test_oblivion_plugin
+g++ -Iinclude -Ibuild/libarchive-host/include -std=c++20 -O2 -g -Wall -Wextra -Wpedantic tests/test_oblivion_runtime.cpp build/host/libskycore.a build/libarchive-host/lib/libarchive.a -lz -pthread -o build/host/test_oblivion_runtime
+g++ -Iinclude -Ibuild/libarchive-host/include -std=c++20 -O2 -g -Wall -Wextra -Wpedantic tests/test_render.cpp build/host/libskycore.a build/libarchive-host/lib/libarchive.a -lz -pthread -o build/host/test_render
+g++ -Iinclude -Ibuild/libarchive-host/include -std=c++20 -O2 -g -Wall -Wextra -Wpedantic tests/test_runtime.cpp build/host/libskycore.a build/libarchive-host/lib/libarchive.a -lz -pthread -o build/host/test_runtime
+g++ -Iinclude -Ibuild/libarchive-host/include -std=c++20 -O2 -g -Wall -Wextra -Wpedantic tests/test_world.cpp build/host/libskycore.a build/libarchive-host/lib/libarchive.a -lz -pthread -o build/host/test_world
+g++ -Iinclude -Ibuild/libarchive-host/include -std=c++20 -O2 -g -Wall -Wextra -Wpedantic tests/test_zip_import.cpp build/host/libskycore.a build/libarchive-host/lib/libarchive.a -lz -pthread -o build/host/test_zip_import
+=== build/host/test_archive_import ===
+PASS RAR4: classic nested Data, exact bytes and selected only
+PASS RAR4: Skyrim family master at archive root
+PASS RAR4: traversal rejected globally and no partial commit
+PASS RAR4: normalized duplicate, file parent and mixed masters rejected
+PASS RAR4: symlink/special member rejected
+PASS RAR4: volumes, split members, bad header/member CRC, truncation rejected
+PASS RAR4: bounded unpacked count/metadata and master framing
+PASS RAR4: cancel during extraction cleans only current attempt
+PASS RAR5: classic nested Data, exact bytes and selected only
+PASS RAR5: Skyrim family master at archive root
+PASS RAR5: traversal rejected globally and no partial commit
+PASS RAR5: normalized duplicate, file parent and mixed masters rejected
+PASS RAR5: symlink/special member rejected
+PASS RAR5: volumes, split members, bad header/member CRC, truncation rejected
+PASS RAR5: bounded unpacked count/metadata and master framing
+PASS RAR5: cancel during extraction cleans only current attempt
+16 original RAR import checks passed
+=== build/host/test_assets ===
+PASS TES IV authentic sequential 20.0.0.5/11 triangle and strip formats
+PASS TES IV sequential parser fails closed for every truncated prefix and unknown block
+PASS TES IV inherited base material and conservative UV/texture resolution
+PASS TES IV normal/position hierarchy, malformed strip and graph indices, bounded limits
+PASS TES IV documented ignored property/extras and static collision block sizes
+PASS TES IV 2000 deterministic bounded sequential mutation probes
+PASS Skyrim LE header/block offsets and decoded static NiTriShape
+PASS Skyrim SSE inline BSTriShape descriptor and frame conversion
+PASS NIF hierarchy composition translation/scale and explicit metre conversion
+PASS NIF unknown root exposes raw mesh but forbids unresolved append
+PASS NIF all truncated prefixes rejected (LE and SSE)
+PASS NIF magic, binary version, endian, and stream mismatches
+PASS NIF invalid type index, oversized block/string tables, and trailing data
+PASS NIF bad graph reference, cycles and bad root rejected
+PASS NIF triangle index and finite-coordinate validation
+PASS NIF unknown vertex attributes are explicitly diagnosed, not misread
+PASS NIF skinned geometry not advertised as static rendering
+PASS NIF configurable allocation and graph limits
+PASS NIF relative texture lookup path sanitization
+PASS M2 NIF UV, normalized world-space normals, and RGB from both streams
+PASS M2 normal matrix rotates hierarchy and ignores translation/unit magnitudes
+PASS M2 mirrored transform changes winding and normal consistently
+PASS M2 missing normal fallback uses geometry and does not invent UVs
+PASS M2 diffuse slot metadata is explicit and never guessed
+PASS M2 batch linkage from NIF diffuse metadata and decoded DDS pixels
+PASS M2 256x256 diagnostic DDS and explicit caller-owned RGBA8 round trip
+PASS M3 placed-object NIF fixtures deterministic and grounded, bounded actual meshes
+PASS M3 articulated technical avatar part geometry in exact pivot-local order
+PASS DDS legacy BC1 and exact known red/green block colors
+PASS DDS BC1 three-color transparent index and clipped 1x1 block
+PASS DDS BC2/DXT3 explicit 4-bit alpha, always four-color palette
+PASS DDS BC3/DXT5 alpha interpolation palette and cropped edge blocks
+PASS DDS ATI1/ATI2 BC4/5 unsigned numeric channel decode
+PASS DDS mip ranges and DX10 BC7 sRGB cube-array metadata
+PASS DDS DXGI BC6H/signed BC5 metadata and unsupported decode
+PASS DDS DX10 RGBA8 sRGB byte preservation
+PASS DDS uncompressed RGB24 BGR byte order and DWORD padding
+PASS DDS malformed layout and resource limits
+PASS Deterministic 3000 bounded one-to-four-byte mutation probes
+Asset tests: 39 passed
+=== build/host/test_data ===
+PASS byte utilities
+PASS native probe fixture: TES4 / group / STAT
+PASS TES4 master order / localized and light flags
+PASS preorder nested groups and raw form IDs
+PASS zlib compressed record and XXXX 70000-byte field
+PASS truncated plugin header and record
+PASS invalid group sizes / nested overrun
+PASS record and group caps / metadata budget
+PASS dangling / nested / oversized subrecord controls
+PASS zlib oversized output / trailing data rejected
+PASS master path traversal and stale plugin index
+PASS BSA v103/v104/v105 probe fixtures and case insensitive lookup
+PASS multi-folder BSA103/104/105 fixture, roundtrip, metadata and stable ordering
+PASS multi-folder fixture bounds and invalid input
+PASS multi-folder fixture rejects shortened metadata and data overlap
+PASS seekable plugin FD: unchanged cursor, shared ownership and no pathname reopen
+PASS seekable BSA FD: original closed, retained copies and stale length
+PASS FD bounds and non-readable/non-regular refusal
+PASS BSA 104 zlib / embedded name / compression toggle XOR
+PASS Oblivion BSA103 zlib, compression toggle and obsolete embedded-name flag
+PASS BSA 105 real reference LZ4 frames, compressed/raw/empty
+PASS BSA 105 linked multi-block LZ4 reference frame
+PASS BSA 105 LZ4 checksum and declared-size errors
+PASS BSA counts / invalid names / overlapping data
+PASS BSA path normalization and embedded traversal
+PASS BSA no names metadata and indexed read / zero length member
+PASS BSA hash-only relative lookup and collision refusal
+PASS BSA metadata and per-entry budgets / stale file
+PASS bounded synthetic prefix and mutation robustness
+29 data tests passed (all generated/synthetic)
+=== build/host/test_library ===
+PASS DataLibrary: catalog, BSA, collision rejection, loose override, traversal and symlink rejection
+=== build/host/test_oblivion_plugin ===
+Oblivion plugin: 65 checks passed (20-byte classic and regression 24-byte, synthetic only)
+=== build/host/test_oblivion_runtime ===
+Oblivion runtime: 136 checks passed (SCPT + ESS metadata; no script execution/save restore)
+=== build/host/test_render ===
+render core: 82 checks passed (mesh validation, camera; not Android GPU execution)
+=== build/host/test_runtime ===
+runtime: 427 checks passed; Skyrim big-endian PEX 3.2 parsed; 8-op loop returned 45, malformed file rejected; skeleton, ray/AABB and ground-follow checks passed (synthetic only)
+=== build/host/test_world ===
+world: 171 checks passed (synthetic TES4/TES5 fixtures only)
+=== build/host/test_zip_import ===
+PASS wrapped whole game: stored/deflate/descriptor selective import
+PASS ZIP64 true greater-than-4GiB sparse offsets, descriptors and root files
+PASS missing/ambiguous Skyrim root and duplicate normalized paths
+PASS traversal, special files, file parent conflicts even for skipped members
+PASS local mismatch, CRC failure after partial output, invalid master
+PASS unsupported selected method, encryption, truncated ZIP
+PASS explicit RAR/7z format, split and incomplete ZIP diagnostics
+PASS classic Oblivion ZIP root, format report and BSA103 resources
+PASS archive/count/path/entry/total/metadata limits
+PASS cancellation and nonseekable descriptors
+10 ZIP import tests passed (synthetic only)
+build/host/skyprobe --self-test build/host/synthetic
+PASS Fixture setup: original minimal TES4/BSA test bytes created
+PASS TES4 ESM/ESP framing: 2 records, 1 GRUP, verified EDID
+PASS BSA 104: indexed one entry, exact payload extracted
+PASS BSA 105: indexed one entry, exact payload extracted
+PASS BSA -> NIF SSE -> render mesh: 3 imported vertices, 3 indices; technical view scale
+PASS NIF LE header/mesh: Skyrim LE BS83 technical mesh decoded
+PASS DDS BC1 decode: 4x4 compressed image -> 64 RGBA bytes
+PASS WRLD/CELL/LAND/REFR streaming: indexed 1 cells; decoded LAND 33x33 and placed BSA NIF + decoded diffuse DDS from actual REFR/STAT path
+PASS Papyrus/animation/physics subset: Skyrim big-endian PEX 3.2 parsed; 8-op loop returned 45, malformed file rejected; skeleton, ray/AABB and ground-follow checks passed (synthetic only)
+9/9 checks passed. Technical interoperability only; Skyrim/Oblivion gameplay not tested.
+build/host/skyprobe --terrain-test build/host/synthetic-terrain
+PASS M2 technical fixture: synthetic 3x3 TES5 WRLD/CELL/LAND plugin and CC0 photo texture packed into BSA105
+PASS M2 streamed CELL/LAND: 9 streamed cells, 9801 decoded terrain vertices / 18432 triangles; terrain sampling live
+PASS M2 BSA105 -> DDS BC1 -> RGBA8: 512x512 BC1 CC0 Leafy Grass photoscan extracted and decoded, UV tile ~2m
+PASS M2 render geometry and camera: validated texture batch, UVs, normals, terrain lighting and camera
+4/4 checks passed. Technical interoperability only; Skyrim/Oblivion gameplay not tested.
+build/host/skyprobe --location-test build/host/synthetic-location
+PASS M3 original-format location fixture: generated TES5 world and BSA105 with 3 synthetic NIF meshes and CC0 diffuse DDS
+PASS M3 CELL/LAND/REFR/STAT -> BSA/NIF/DDS scene: 9 connected LAND cells, 184/184 placed references; 62241 vertices, 120392 triangles
+PASS M3 terrain sample / spawn and Vulkan frame: live LAND height callback, valid third-person starting point, indexed render batches
+3/3 checks passed. Technical interoperability only; Skyrim/Oblivion gameplay not tested.
+build/host/skyprobe --oblivion-location-test build/host/synthetic-oblivion-location
+PASS M4 TES4 original-format location fixture: generated TES4 world and BSA103 with legacy synthetic NIF meshes and CC0 diffuse DDS
+PASS M4 TES4 CELL/LAND/REFR/STAT -> BSA103/NIF/DDS scene: 9 connected LAND cells, 184/184 placed references; 62241 vertices, 120392 triangles
+PASS M4 TES4 terrain sample / spawn and Vulkan frame: live LAND height callback, valid third-person starting point, indexed render batches
+3/3 checks passed. Technical interoperability only; Skyrim/Oblivion gameplay not tested.
+python3 tools/test_full_game_zip.py
+PASS M3 original-format location fixture: generated TES5 world and BSA105 with 3 synthetic NIF meshes and CC0 diffuse DDS
+PASS M3 CELL/LAND/REFR/STAT -> BSA/NIF/DDS scene: 9 connected LAND cells, 184/184 placed references; 62241 vertices, 120392 triangles
+PASS M3 terrain sample / spawn and Vulkan frame: live LAND height callback, valid third-person starting point, indexed render batches
+3/3 checks passed. Technical interoperability only; Skyrim/Oblivion gameplay not tested.
+Imported 2 files / 383148 bytes, 3 skipped.
+Data: "/tmp/sky-m3-fullzip-syl48uwr/imports/import-snVCPv/Data"
+PASS Imported Data / read-only catalog: 1 plugins / 1 BSA archives indexed; 0 catalog issues
+PASS Actual game master exterior preview: skyrim.esm CELL 0x309 (ProtocolLocation3x3): 4505 vertices, 1089 LAND vertices, 12/12 references, 12 supported NIF meshes; 0 resource diagnostics. Base master only; no full game launch.
+2/2 checks passed. Technical interoperability only; Skyrim/Oblivion gameplay not tested.
+PASS: whole-game nested ZIP -> private Data -> native BSA/ESM/NIF CELL preview, no EXE/DLL
+python3 tools/test_full_oblivion_zip.py
+PASS M4 TES4 original-format location fixture: generated TES4 world and BSA103 with legacy synthetic NIF meshes and CC0 diffuse DDS
+PASS M4 TES4 CELL/LAND/REFR/STAT -> BSA103/NIF/DDS scene: 9 connected LAND cells, 184/184 placed references; 62241 vertices, 120392 triangles
+PASS M4 TES4 terrain sample / spawn and Vulkan frame: live LAND height callback, valid third-person starting point, indexed render batches
+3/3 checks passed. Technical interoperability only; Skyrim/Oblivion gameplay not tested.
+Imported 2 files / 382899 bytes, 2 skipped.
+Data: "/tmp/sky-m4-oblivion-qxeysv4l/imports/import-koCEja/Data"
+PASS Imported Data / read-only catalog: 1 plugins / 1 BSA archives indexed; 0 catalog issues
+PASS Actual game master exterior preview: oblivion.esm CELL 0x609 (ClassicProtocolLocation3x3): 4505 vertices, 1089 LAND vertices, 12/12 references, 12 supported NIF meshes; 1 resource diagnostics. Base master only; no full game launch.
+Unsupported: LAND: original overlay texture blending is not implemented
+2/2 checks passed. Technical interoperability only; Skyrim/Oblivion gameplay not tested.
+PASS synthetic classic full-game ZIP -> TES4 ESM/BSA103/NIF/LTEX/DDS cell preview; no EXE/DLL
+python3 tools/test_full_oblivion_rar.py
+PASS M4 TES4 original-format location fixture: generated TES4 world and BSA103 with legacy synthetic NIF meshes and CC0 diffuse DDS
+PASS M4 TES4 CELL/LAND/REFR/STAT -> BSA103/NIF/DDS scene: 9 connected LAND cells, 184/184 placed references; 62241 vertices, 120392 triangles
+PASS M4 TES4 terrain sample / spawn and Vulkan frame: live LAND height callback, valid third-person starting point, indexed render batches
+3/3 checks passed. Technical interoperability only; Skyrim/Oblivion gameplay not tested.
+Imported 2 files / 382899 bytes, 1 skipped.
+Data: "/tmp/sky-m4-rar-esr8ablw/import-4/import-vglqPh/Data"
+PASS Imported Data / read-only catalog: 1 plugins / 1 BSA archives indexed; 0 catalog issues
+PASS Actual game master exterior preview: oblivion.esm CELL 0x609 (ClassicProtocolLocation3x3): 4505 vertices, 1089 LAND vertices, 12/12 references, 12 supported NIF meshes; 1 resource diagnostics. Base master only; no full game launch.
+Unsupported: LAND: original overlay texture blending is not implemented
+2/2 checks passed. Technical interoperability only; Skyrim/Oblivion gameplay not tested.
+PASS RAR4: actual TES4/BSA103/NIF/LTEX/DDS imported preview; no EXE
+Imported 2 files / 382899 bytes, 1 skipped.
+Data: "/tmp/sky-m4-rar-esr8ablw/import-5/import-pz8MKB/Data"
+PASS Imported Data / read-only catalog: 1 plugins / 1 BSA archives indexed; 0 catalog issues
+PASS Actual game master exterior preview: oblivion.esm CELL 0x609 (ClassicProtocolLocation3x3): 4505 vertices, 1089 LAND vertices, 12/12 references, 12 supported NIF meshes; 1 resource diagnostics. Base master only; no full game launch.
+Unsupported: LAND: original overlay texture blending is not implemented
+2/2 checks passed. Technical interoperability only; Skyrim/Oblivion gameplay not tested.
+PASS RAR5: actual TES4/BSA103/NIF/LTEX/DDS imported preview; no EXE
+python3 tools/test_compressed_rar5.py
+PASS M4 TES4 original-format location fixture: generated TES4 world and BSA103 with legacy synthetic NIF meshes and CC0 diffuse DDS
+PASS M4 TES4 CELL/LAND/REFR/STAT -> BSA103/NIF/DDS scene: 9 connected LAND cells, 184/184 placed references; 62241 vertices, 120392 triangles
+PASS M4 TES4 terrain sample / spawn and Vulkan frame: live LAND height callback, valid third-person starting point, indexed render batches
+3/3 checks passed. Technical interoperability only; Skyrim/Oblivion gameplay not tested.
+Imported 3 files / 384099 bytes, 0 skipped.
+Data: "/tmp/m4-compressed-rar5-hm48vwo3/imports/import-B2o4Lj/Data"
+PASS Imported Data / read-only catalog: 1 plugins / 1 BSA archives indexed; 0 catalog issues
+PASS Actual game master exterior preview: oblivion.esm CELL 0x609 (ClassicProtocolLocation3x3): 4505 vertices, 1089 LAND vertices, 12/12 references, 12 supported NIF meshes; 1 resource diagnostics. Base master only; no full game launch.
+Unsupported: LAND: original overlay texture blending is not implemented
+2/2 checks passed. Technical interoperability only; Skyrim/Oblivion gameplay not tested.
+PASS upstream libarchive RAR5 compressed 361-byte data decoded to exact 1200-byte originally generated test payload, in synthetic full-game archive with actual TES4/BSA103/NIF/LAND preview

@@ -449,7 +449,19 @@ Plugin Plugin::open_source(const std::filesystem::path& path,const Limits& limit
     File file(path,limits,descriptor);
     Plugin plugin;
     plugin.path_=path; plugin.descriptor_=std::move(descriptor); plugin.limits_=limits; plugin.file_size_=file.size();
-    if(file.size()<24) fail(ErrorCode::truncated,0,"plugin lacks its first 24-byte record header");
+    if(file.size()<24) fail(ErrorCode::truncated,0,"plugin lacks its first TES4 header and subrecord signature");
+    const auto first=file.fixed<20>(0);
+    if(read_u32(first)!=fourcc("TES4")) fail(ErrorCode::unsupported,0,"plugin does not begin with TES4");
+    if(read_u32(first,8)&compressed_record) fail(ErrorCode::unsupported,0,"compressed TES4 file header is not supported");
+    const bool classic=read_u32(file.fixed<4>(20))==fourcc("HEDR");
+    const bool later=file.size()>=28 && read_u32(file.fixed<4>(24))==fourcc("HEDR");
+    if(classic && later) fail(ErrorCode::malformed,20,"ambiguous TES4 record framing");
+    if(!classic && !later){
+        if(file.size()<28) fail(ErrorCode::truncated,20,"incomplete TES4 framing signature");
+        fail(ErrorCode::malformed,20,"missing first TES4 HEDR signature at offset 20 or 24");
+    }
+    plugin.header_.format=classic?PluginFormat::Oblivion:PluginFormat::SkyrimFamily;
+    const auto header_size=plugin.header_.header_size();
     std::uint64_t cursor=0, budget=0;
     struct Scope {std::uint64_t end;std::uint32_t index;};
     std::vector<Scope> stack;
@@ -457,12 +469,13 @@ Plugin Plugin::open_source(const std::filesystem::path& path,const Limits& limit
         while(!stack.empty() && cursor==stack.back().end) stack.pop_back();
         const auto end=stack.empty()?file.size():stack.back().end;
         const auto parent=stack.empty()?no_group:stack.back().index;
-        check_range(end,cursor,24,"incomplete record or group header");
-        const auto h=file.fixed<24>(cursor);
+        check_range(end,cursor,header_size,"incomplete record or group header");
+        std::array<std::uint8_t,24> h{};
+        file.read_into(cursor,std::span(h).first(header_size));
         const auto type=read_u32(h),size=read_u32(h,4);
         if(cursor==0 && type!=fourcc("TES4")) fail(ErrorCode::unsupported,0,"plugin does not begin with TES4");
         if(type==fourcc("GRUP")){
-            if(size<24) fail(ErrorCode::malformed,cursor,"group size is smaller than its header");
+            if(size<header_size) fail(ErrorCode::malformed,cursor,"group size is smaller than its header");
             check_range(end,cursor,size,"group extends beyond its parent");
             if(stack.size()>=limits.max_depth) fail(ErrorCode::limit,cursor,"group nesting exceeds limit");
             if(plugin.groups_.size()>=limits.max_groups || plugin.groups_.size()>=no_group)
@@ -472,16 +485,16 @@ Plugin Plugin::open_source(const std::filesystem::path& path,const Limits& limit
             plugin.groups_.push_back({read_u32(h,8),size,parent,read_i32(h,12),
                                       read_u32(h,16),read_u32(h,20),cursor});
             stack.push_back({cursor+size,index});
-            cursor+=24;
+            cursor+=header_size;
         }else{
             if(type==fourcc("TES4") && cursor!=0) fail(ErrorCode::malformed,cursor,"additional TES4 header");
             if(size>limits.max_record_bytes) fail(ErrorCode::limit,cursor,"record exceeds payload limit");
-            check_range(end,cursor+24,size,"record payload extends beyond its parent");
+            check_range(end,cursor+header_size,size,"record payload extends beyond its parent");
             if(plugin.records_.size()>=limits.max_records) fail(ErrorCode::limit,cursor,"too many records");
             add_budget(budget,sizeof(Record),limits,cursor);
             plugin.records_.push_back({type,read_u32(h,8),read_u32(h,12),size,read_u32(h,16),
-                                      read_u16(h,20),read_u16(h,22),cursor,cursor+24,parent});
-            cursor+=24+static_cast<std::uint64_t>(size);
+                                      read_u16(h,20),read_u16(h,22),cursor,cursor+header_size,parent});
+            cursor+=header_size+static_cast<std::uint64_t>(size);
         }
     }
     while(!stack.empty() && cursor==stack.back().end) stack.pop_back();
@@ -511,6 +524,7 @@ Plugin Plugin::open_source(const std::filesystem::path& path,const Limits& limit
             plugin.header_.masters.push_back(std::move(name));
         }
     }
+    if(!plugin.header_.has_hedr) fail(ErrorCode::malformed,0,"missing TES4 HEDR subrecord");
     return plugin;
 }
 
@@ -519,7 +533,8 @@ RecordPayload Plugin::read_record(std::size_t index) const {
     File file(path_,limits_,descriptor_);
     if(file.size()!=file_size_) fail(ErrorCode::changed,0,"plugin size changed after indexing; reopen it");
     const auto& rec=records_[index];
-    const auto h=file.fixed<24>(rec.offset);
+    std::array<std::uint8_t,24> h{};
+    file.read_into(rec.offset,std::span(h).first(header_.header_size()));
     if(read_u32(h)!=rec.type || read_u32(h,4)!=rec.data_size || read_u32(h,8)!=rec.flags ||
        read_u32(h,12)!=rec.form_id || read_u32(h,16)!=rec.version_control ||
        read_u16(h,20)!=rec.form_version || read_u16(h,22)!=rec.unknown)
@@ -569,7 +584,8 @@ BsaArchive BsaArchive::open_source(const std::filesystem::path& path,const Limit
     if(read_u32(head)!=0x00415342u) fail(ErrorCode::unsupported,0,"not a BSA archive");
     auto& header=arc.header_;
     header.version=read_u32(head,4);
-    if(header.version!=104 && header.version!=105) fail(ErrorCode::unsupported,4,"only PC BSA 104/105 are supported");
+    if(header.version!=103 && header.version!=104 && header.version!=105)
+        fail(ErrorCode::unsupported,4,"only PC BSA 103/104/105 are supported");
     const auto folders_offset=read_u32(head,8);
     header.flags=read_u32(head,12);
     if((header.flags&0x40u)!=0) fail(ErrorCode::unsupported,12,"Xbox archive layout is unsupported");
@@ -759,8 +775,8 @@ Bytes BsaArchive::read(std::size_t index) const {
     if(!entry.compressed) return Bytes(payload.begin(),payload.end());
     if(payload.size()<4) fail(ErrorCode::truncated,offset,"missing uncompressed archive file length");
     const auto expected=read_u32(payload);
-    return header_.version==104 ? decode_zlib(payload.subspan(4),expected,limits_.max_entry_bytes,offset+4)
-                               : decode_lz4_frame(payload.subspan(4),expected,limits_.max_entry_bytes,offset+4);
+    return header_.version!=105 ? decode_zlib(payload.subspan(4),expected,limits_.max_entry_bytes,offset+4)
+                                : decode_lz4_frame(payload.subspan(4),expected,limits_.max_entry_bytes,offset+4);
 }
 
 Bytes BsaArchive::read(std::string_view path) const {
@@ -772,8 +788,8 @@ Bytes BsaArchive::read(std::string_view path) const {
 namespace fixtures {
 Bytes make_test_archive(const std::vector<ArchiveFile>& files, std::uint32_t version,
                         const Limits& limits) {
-    if(version!=104 && version!=105)
-        fail(ErrorCode::unsupported,0,"fixture requires BSA 104/105");
+    if(version!=103 && version!=104 && version!=105)
+        fail(ErrorCode::unsupported,0,"fixture requires BSA 103/104/105");
     constexpr std::uint64_t output_cap=256ull*1024*1024;
     constexpr std::uint64_t narrow_max=std::numeric_limits<std::uint32_t>::max();
     const auto byte_cap=std::min({output_cap,limits.max_file_size,narrow_max});

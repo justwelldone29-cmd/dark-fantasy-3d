@@ -35,6 +35,9 @@ struct Limits {
     std::size_t max_stream_references = 100'000;
     std::size_t max_mesh_vertices = 1'000'000;
     std::size_t max_path_bytes = 1024;
+    std::size_t max_land_layers = 64;
+    std::size_t max_land_alpha_samples = 64 * 289;
+    std::size_t max_land_texture_ids = 4096;
     std::uint32_t max_radius = 16;
     float game_units_per_meter = default_game_units_per_meter;
 };
@@ -62,6 +65,9 @@ struct Worldspace {
     FormId parent = 0; // WNAM, if present and nonzero.
     std::optional<float> default_land_height_game_units;
     std::optional<float> default_water_height_game_units;
+    // Classic Oblivion WRLD metadata, not yet rendered or simulated.
+    FormId climate = 0, water_type = 0;
+    std::optional<std::uint8_t> world_flags;
 };
 
 struct Cell {
@@ -73,15 +79,34 @@ struct Cell {
     std::uint32_t grid_flags = 0; // Optional third XCLC uint32.
     std::string editor_id;
     std::optional<float> water_height_game_units;
+    // Classic CELL overrides; absent/zero does not infer a default.
+    FormId climate = 0, water_type = 0;
+};
+
+struct LandAlphaSample {
+    std::uint16_t vertex=0, unknown=0; // 17×17 local quadrant index.
+    float opacity=0;
+};
+struct LandTextureLayer {
+    FormId texture=0; // normalized LTEX FormID, 0 if absent.
+    std::uint8_t quadrant=0, unknown=0;
+    std::int16_t layer_index=0;
+    std::optional<std::string> diffuse_path; // actual classic LTEX ICON path, if resolvable.
+    std::vector<LandAlphaSample> alpha;
 };
 
 struct Terrain {
     FormId id = 0;
-    // Absolute heights decoded from VHGT, in Skyrim units, row-major [y][x].
+    // Absolute heights decoded from TES4/TES5 VHGT, native units, row-major [y][x].
     std::array<float, land_vertices> heights_game_units{};
     // Only present when a valid VCLR exists. No invented material/color data.
     std::optional<std::array<std::uint8_t, land_vertices * 3>> colors_rgb;
     std::optional<std::array<std::int8_t, land_vertices * 3>> normals_xyz;
+    // Classic LAND metadata. Alpha layers are retained, but not blended by
+    // append_terrain_mesh; callers may resolve/render actual base texture paths.
+    std::array<std::optional<LandTextureLayer>,4> base_textures;
+    std::vector<LandTextureLayer> overlay_textures;
+    std::vector<FormId> texture_ids; // optional classic VTEX FormIDs.
 };
 
 struct Reference {
@@ -119,7 +144,7 @@ struct StreamWindow {
     bool cell_budget_exhausted = false, reference_budget_exhausted = false;
 };
 
-// Validate and decode *only* original 1096-byte Skyrim VHGT payloads.
+// Validate and decode *only* original 1096-byte TES4/TES5 VHGT payloads.
 // Reject malformed size/nonfinite heights. No game data is shipped.
 std::array<float, land_vertices> decode_vhgt(std::span<const std::uint8_t> bytes);
 
@@ -198,6 +223,7 @@ private:
         std::unordered_map<FormId, std::optional<std::string>>& model_paths) const;
     [[nodiscard]] std::optional<Terrain> read_terrain(const RecordLoc&) const;
     [[nodiscard]] std::optional<std::string> resolve_model_path(FormId base) const;
+    [[nodiscard]] std::optional<std::string> resolve_oblivion_land_texture_path(FormId base) const;
 };
 
 // Creates a tiny original technical ESP fixture in the explicit writable directory.
@@ -220,5 +246,14 @@ inline constexpr FormId location_probe_boulder = 0x320, location_probe_conifer =
 inline constexpr Vec3 location_probe_spawn_game_units{1408,-2048,0};
 inline constexpr float location_probe_spawn_yaw = 0.5f;
 std::filesystem::path write_location_probe_fixture(const std::filesystem::path& writable_directory);
+
+// M4 classic Oblivion 2006 fixture: genuine 20-byte TES4 records/GRUP and
+// HEDR1.0, single-byte CELL DATA, 8-byte XCLC; same numeric M3 probe geometry.
+inline constexpr FormId oblivion_probe_world=0x600;
+inline constexpr FormId oblivion_probe_boulder=0x620,oblivion_probe_conifer=0x621,
+                        oblivion_probe_shrub=0x622,oblivion_probe_land_texture=0x623;
+inline constexpr Vec3 oblivion_probe_spawn_game_units=location_probe_spawn_game_units;
+inline constexpr float oblivion_probe_spawn_yaw=location_probe_spawn_yaw;
+std::filesystem::path write_oblivion_probe_fixture(const std::filesystem::path& writable_directory);
 
 } // namespace sky::world

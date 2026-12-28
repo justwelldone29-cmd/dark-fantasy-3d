@@ -1,16 +1,17 @@
-# Android ARM64 build and native application boundary (M3.1)
+# Android ARM64 build and native application boundary (M4)
 
-**This is an interoperability test application, not a standalone RPG or a Skyrim launch.**
+**This is an interoperability test application, not a standalone RPG or an Oblivion/Skyrim launch.**
 The APK contains the original C++20 loaders/probe, native Vulkan renderer and a
 small Android Java `NativeActivity` wrapper for diagnostics and Storage Access
 Framework (SAF). It contains no Bethesda game executables or resources and no
-Winlator/Wine/Box64 compatibility layer. M3's main menu offers a technical
-location comprising nine synthetic TES5 CELL/LAND records and imported test
-NIF placements, with a third-person original test mannequin. M1 and M2 probe
-modes remain separate. Original game data can be imported from the user's
-whole-game ZIP for a limited **real** Skyrim.esm exterior CELL preview. It is
-not a complete game launch, and the test location is never substituted for
-failed original-data import. No original game resources are bundled.
+Winlator/Wine/Box64 compatibility layer. M4's main menu defaults to a technical
+Oblivion-format TES IV location comprising nine synthetic CELL/LAND records,
+imported test NIF placements and an original third-person test mannequin.
+The prior format/terrain probes remain separate. Data can be imported from the
+user's whole-game ZIP or supported local single-volume RAR for a limited
+**real** Oblivion.esm or Skyrim.esm exterior CELL preview. It is not complete
+game execution, and the test location is never substituted for failed
+original-data import. No original game resources are bundled.
 
 ## Build (Linux x86_64 host)
 
@@ -25,13 +26,18 @@ cd skyrim-native
 # Needs curl, unzip, sha1sum, a host Java JDK (or modular Java with jdk.compiler
 # and jdk.jartool), keytool, zip, python3, sha256sum. The installer writes only
 # under tools/android-sdk-local; verifies archived SHA-1 against Google's metadata.
+# Android-build also calls the pinned libarchive local build recipe (curl,
+# tar/xz, make, autotools configure from upstream release; no global install).
 ./tools/android-setup.sh
 ./tools/android-build.sh
 ```
 
 If using an already provisioned Android SDK, set `ANDROID_SDK_ROOT` (or
 `ANDROID_HOME`) and `ANDROID_NDK_HOME` to the corresponding SDK/NDK directories.
-The script also supports `SKY_ANDROID_BUILD_TOOLS`, `SKY_ANDROID_JOBS` (1–16,
+To reuse the M1–M3.1 SDK and signing key from the existing checkout, set the
+`ANDROID_SDK_ROOT` and `SKY_ANDROID_KEYSTORE` environment variables to those
+private local files. Never distribute the signing key. The script also
+supports `SKY_ANDROID_BUILD_TOOLS`, `SKY_ANDROID_JOBS` (1–16,
 default 4), `SKY_ANDROID_BUILD_DIR`, `SKY_VERSION_CODE`, and `SKY_VERSION_NAME`.
 The default output location is `android/.build/output/`; the SDK, compiler
 objects and debug signing key are excluded from source-control by local ignore
@@ -49,13 +55,13 @@ published. For a CI runner, use the same commands and a securely supplied
 `SKY_ANDROID_KEYPASS` if signing with a separate authorized key. A newly generated
 CI debug key does not update an installation signed by the local key.
 
-The version defaults are **0.1.3-m3.1**, version code **4**, package
-`org.skycompat.engine`, compatible with the M1/M2/M3 installations if the same local
+The version defaults are **0.1.4-m4**, version code **5**, package
+`org.skycompat.engine`, compatible with the M1/M2/M3/M3.1 installations if the same local
 signing key is reused. The native binary is compiled via Android NDK `aarch64-linux-android26-clang++`
-and links Android, log, Vulkan, zlib, and platform C libraries; C++ runtime is
-statically linked. It exports `ANativeActivity_onCreate` (official NDK
+and links Android, log, Vulkan, zlib, and platform C libraries; C++ runtime and
+libarchive are statically linked. It exports `ANativeActivity_onCreate` (official NDK
 `android_native_app_glue.c`) and JNI methods for reset, mode switching, read-only document metadata indexing,
-whole-game ZIP Data extraction, and actual imported CELL preparation/display. The SDK's
+whole-game ZIP/RAR Data extraction, and actual imported CELL preparation/display. The SDK's
 `aapt2`, `d8`, `zipalign` and `apksigner` build the real native APK. `extractNativeLibs=false`,
 linker `max-page-size`/`common-page-size=16384`, and `zipalign -P 16` address
 Android 15+ devices that use 16 KiB pages. Structural alignment is verified;
@@ -64,10 +70,10 @@ actual behavior on a 16 KiB physical Android device is still untested.
 ## Native lifecycle / input
 
 - At launch the Activity presents a Russian-friendly main menu: **Тестовая
-  локация**, **Импортировать ZIP игры**, **Открыть импортированные данные**,
+  локация TES IV**, **Импортировать ZIP или RAR игры**, **Открыть импортированные данные**,
   M2 terrain survey, M1 format tests, and separate Data folder diagnostics.
   The default technical mode imports the synthetic test-location fixture from
-  generated ESM/BSA/NIF/DDS records. The test mannequin consists of ten separate
+  generated TES IV ESM/BSA103/NIF/DDS records. The test mannequin consists of ten separate
   original NIF parts, posed by the native runtime; it is not a Skyrim actor.
 - `APP_CMD_INIT_WINDOW` initializes Vulkan using `ANativeWindow`; resize/config
   events notify renderer; `APP_CMD_TERM_WINDOW` and destruction release
@@ -98,7 +104,7 @@ actual behavior on a 16 KiB physical Android device is still untested.
 - Native status logs use tag `SkyCompat`. Physical phone test: install the APK,
   choose Test location, drag left to run and right to orbit, reset, choose M2/M1
   modes, rotate/background/return and verify successful Vulkan presentations.
-  Then choose the user's local legal ZIP, check progress/optional cancellation,
+  Then choose the user's local legal ZIP/RAR, check progress/optional cancellation,
   open imported data and inspect the actual index before optionally showing
   a real supported CELL. No complete gameplay or device FPS is claimed.
 
@@ -127,41 +133,61 @@ the phone 180° in landscape, background/return, and open the Report. Verify
 camera/input zones remain aligned with their on-screen halves. Host orientation
 math/headless tests are not a physical Android test.
 
-## Whole-game ZIP import (M3)
+## Whole-game archive import (M4)
 
-**Импортировать ZIP игры** launches `ACTION_OPEN_DOCUMENT`, with read access
-only to the explicitly selected document. A ZIP can contain the entire
-PC installation, including an enclosing game folder; the C++ importer searches
-for an unambiguous supported Skyrim Data root. It never launches or extracts
-Windows EXEs/DLLs, and copies only supported game-data files. ZIP32/ZIP64,
-stored/deflate entries, CRC, path, count, size and free-space checks are handled
-by the native importer. Nonregular/nonseekable provider descriptors are
-rejected; choose a truly local ZIP when a cloud provider supplies a pipe.
-There is no broad-storage/network permission and no download of game resources.
+**Импортировать ZIP или RAR игры** launches `ACTION_OPEN_DOCUMENT`, with
+read access only to the explicitly selected document. A ZIP or supported RAR
+can contain the entire PC installation, including an enclosing game folder.
+The native archive dispatcher checks format magic, not the filename extension;
+ZIP uses the existing bounded ZIP reader and RAR4/RAR5 use statically linked
+libarchive. The app searches for an unambiguous supported Data root and
+identifies the master family (`Oblivion.esm` classic TES IV or `Skyrim.esm` TES
+V). Mixed/ambiguous roots, unsupported, encrypted or split-volume archives
+are refused. This identifies file framing, not authenticity or guaranteed
+compatibility. It never launches or extracts Windows EXEs/DLLs, and copies
+only supported Data files into application-owned storage. Nonregular or
+nonseekable providers are refused; choose a truly local archive. No broad
+filesystem/network permission and no download of original game resources.
 
 Java opens a temporary read-only `ParcelFileDescriptor`, passes its borrowed
-FD through JNI, and closes it after native extraction returns. `import_fd`
-uses bounded streaming and its own duplicate; `onZipProgress` reports bytes
-and file count with throttled UI updates, while cancellation is polled during
-native staging. The root is app-specific external `files/skyrim_imports`
-(when mounted; otherwise internal app `files/skyrim_imports`). The importer
-commits a new unique private directory only after all checks; failures/cancel
-clean only the current staging data, preserving all prior imports. The saved
-preference contains the committed Data path, checked against app-private roots.
-Original ZIP and game files are never sent to any server. Removing the app's
-data or uninstalling can delete its extracted copy; retain the original ZIP.
+FD through JNI, and closes it after native extraction returns. `import_game_fd`
+uses bounded streaming and its own duplicate; `onArchiveProgress` reports
+bytes and file counts with throttled UI updates, while cancellation is polled
+during extraction. The existing private root remains `files/skyrim_imports`
+(app-specific external storage when mounted; otherwise internal files), so
+M1–M3.1 app upgrade retains earlier imports. Native import commits a new
+unique private Data directory only after all checks; failures/cancel clean only
+the current staging data, preserving all prior imports. The saved preference
+contains the committed Data path, checked against app-private roots. Original
+archive and extracted game files are never sent to any server. Removing the
+app's data or uninstalling can delete its extracted copy; retain the original
+archive.
 
 **Открыть импортированные данные** takes that previously committed directory
 through `run_imported_cell_probe` on the I/O executor. It uses actual file
-indexes and attempts one supported Skyrim.esm exterior CELL with deterministic
-master-only policy; no guessed mod load order. Report lists real checks and
-limitations. Only if the returned frame passes native geometry validation is a
-**Показать ячейку** action offered. The app then switches to the imported static
-preview with its own cached geometry revision. When geometry cannot be decoded,
-the actual report remains available and no synthetic fixture is substituted.
-No imported actor, quests, Papyrus game runtime or full terrain/shader behavior
-is claimed. Synthetic whole-game ZIP host tests verify the pipeline; user game
-files and Android document-provider behavior are not yet tested on device.
+indexes and attempts one supported exterior CELL from the recognized base
+master; no guessed mod load order. Report lists real checks and limitations.
+Only if the returned frame passes native geometry validation is a **Показать
+ячейку** action offered. The app then switches to the imported static preview
+with its own cached geometry revision. When geometry cannot be decoded, the
+actual report remains available and no synthetic fixture is substituted.
+No imported actor, quests, Oblivion script runtime, Papyrus game runtime or
+complete terrain/shader behavior is claimed. Original user game files and
+Android document-provider behavior are not tested on device here.
+
+### Native archive dependency
+
+M4 builds official [libarchive 3.8.12](https://www.libarchive.org/) locally
+using `tools/build-libarchive.sh android "$ANDROID_NDK_HOME"`. The pinned
+`libarchive-3.8.12.tar.xz` SHA-256 is
+`eee4c0cd98fd69ca77fa1d8aaca8fc5ecbb93551f3f577ab4fa81cee86faa950`.
+The build verifies this checksum, compiles position-independent AArch64 API26
+static objects using the NDK, links `libarchive.a` into `libskycompat.so`, and
+packages the upstream notices (see `docs/LIBARCHIVE_NOTICES.txt`). CLI tools,
+SDKs, generated dependency objects, source download cache, signing key and
+Windows/game binaries are not packaged. `libarchive-build-fingerprints.sha256`
+records the exact local static archive and downloaded upstream tarball hashes;
+`source-fingerprints.sha256` includes the dependency recipe and notice.
 
 ## User-owned files (SAF)
 
@@ -169,7 +195,7 @@ The separate menu action **Папка Data** launches the OS `ACTION_OPEN_DOCUME
 read grant and persists it when the provider permits it. Only the selected
 folder's immediate child metadata are queried, with a 4096-entry cap. UI
 reports counts for `.esm/.esp/.esl`, `.bsa`, `.nif`, `.dds`, `.pex` and whether
-`Skyrim.esm` is present by name. This is not content verification or full Data
+`Oblivion.esm` or `Skyrim.esm` are present by name. This is not content verification or full Data
 loading. The app does not request broad filesystem access or network
 permissions. A previous retained grant is released when replaced by a newly
 selected folder; no external game content is copied, uploaded or bundled by this separate folder metadata action.
@@ -177,7 +203,7 @@ selected folder; no external game content is copied, uploaded or bundled by this
 M2 wires `SkyActivity.openSelectedTopLevelFile(name)` and its common opener
 through JNI to the native format parsers. On explicit folder selection, or the
 Diagnostics **Индекс Data** action, the I/O worker opens an exact, uniquely
-listed `Skyrim.esm` (case-insensitive basename) and one deterministic BSA
+listed `Oblivion.esm` or `Skyrim.esm` (case-insensitive basename, only one recognized master) and one deterministic BSA
 (first exact unambiguous listed archive name). `ContentResolver` opens these
 read-only, and Java closes the detached FD after JNI returns. Native
 `Plugin::open_fd` / `BsaArchive::open_fd` take a private CLOEXEC duplicate,
@@ -229,8 +255,9 @@ ARM64-only ABI, DEX and absence of bundled `.esm/.esp/.esl/.bsa/.nif/.dds/.pex/.
 game files. Android SDK manifest, signature and alignment reports are provided
 in build output. M1 installation/triangle rendering was confirmed by the user's physical
 phone screenshot. M3 launched on the user’s actual phone but exhibited a 90-degree Vulkan
-orientation/aspect fault. M3.1 is separately cross-compiled and structurally
-verified; the local ADB environment has no connected device. The orientation
-hotfix, whole-game ZIP import, real CELL preview, SAF provider indexing and
-all touch behavior still require confirmation on that phone; no Android FPS
-or full original-game compatibility is asserted.
+orientation/aspect fault. M3.1 orientation logic passed host transform and headless Vulkan pixel tests.
+M4 is separately cross-compiled and structurally verified; the local ADB
+environment has no connected device. M4 ZIP/RAR import, real Oblivion/Skyrim
+CELL preview, orientation and all touch behavior still require confirmation
+on the affected phone. No Android FPS or full original-game compatibility is
+asserted.

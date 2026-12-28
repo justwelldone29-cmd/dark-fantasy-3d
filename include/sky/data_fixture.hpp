@@ -11,7 +11,7 @@ struct ArchiveFile {
     Bytes bytes;
 };
 
-// Deterministic, named, uncompressed BSA104/105 from invented test resources.
+// Deterministic, named, uncompressed BSA103/104/105 from invented test resources.
 // Supports root files, multiple folders, nested folder names and empty files.
 // Input order has no effect; duplicate normalized paths and hash collisions fail.
 // A 256 MiB in-memory output cap applies in addition to the supplied Limits.
@@ -66,7 +66,7 @@ inline Bytes make_test_plugin() {
     return b;
 }
 inline Bytes make_test_bsa(std::uint32_t version=104) {
-    if(version!=104 && version!=105) throw std::invalid_argument("fixture requires BSA 104/105");
+    if(version!=103 && version!=104 && version!=105) throw std::invalid_argument("fixture requires BSA 103/104/105");
     constexpr std::string_view folder="test";
     constexpr std::string_view name="probe.txt";
     constexpr std::string_view payload="Native archive probe\n";

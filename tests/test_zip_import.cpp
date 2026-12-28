@@ -80,6 +80,16 @@ zi::Result import(Temp& t,const Built& b,const zi::Limits& l={},zi::ProgressCall
     t.write(b);Fd f(::open(t.archive.c_str(),O_RDONLY));check(::lseek(f.fd,7,SEEK_SET)==7,"seek original");auto result=zi::import_fd(f.fd,t.imports,l,std::move(cb),std::move(cancel));check(::lseek(f.fd,0,SEEK_CUR)==7,"borrowed position changed");return result;
 }
 Member master(std::string path="Skyrim.esm"){return Member(std::move(path),make_test_plugin());}
+Member oblivion_master(std::string path="Oblivion.esm"){
+    Bytes b,header,hedr,body,name;
+    put_u32(hedr,std::bit_cast<std::uint32_t>(1.0f));put_u32(hedr,2);put_u32(hedr,0x801u);
+    put_subrecord(header,fourcc("HEDR"),hedr);
+    auto rec=[&](std::uint32_t type,const Bytes& payload,std::uint32_t id,std::uint32_t flags){
+        put_u32(b,type);put_u32(b,static_cast<std::uint32_t>(payload.size()));put_u32(b,flags);put_u32(b,id);put_u32(b,0);put_bytes(b,payload);
+    };
+    rec(fourcc("TES4"),header,0,1);put_text(name,"InventedOblivionStatic",true);put_subrecord(body,fourcc("EDID"),name);rec(fourcc("STAT"),body,0x800,0);
+    return Member(std::move(path),std::move(b),true);
+}
 }
 int main(){try{
     Temp t;
@@ -96,6 +106,7 @@ int main(){try{
         zi::Progress last;std::size_t calls=0;
         const auto before=t.count();auto r=import(t,zip(members),{},[&](const zi::Progress& x){check(x.bytes_done>=last.bytes_done,"progress monotonic");last=x;++calls;});
         check(r.archive_data_root=="outer/skyrim special edition/data"&&r.extracted_files==5&&r.skipped_files==3,"import counts/root");
+        check(r.game==zi::Game::skyrim&&r.master_filename=="skyrim.esm","Skyrim family report");
         check(fs::is_directory(r.data_directory)&&t.count()==before+1,"unique committed import");
         check(read_file(r.data_directory/"skyrim.esm")==p.payload,"master bytes");
         check(read_file(r.data_directory/"meshes/a.nif")==members[3].payload,"streamed deflate exact bytes");
@@ -134,7 +145,7 @@ int main(){try{
         rejects([&]{import(t,zip({master(),m}));},ErrorCode::malformed);
         m.local_name.clear();m.wrong_crc=true;m.deflate=true;
         rejects([&]{import(t,zip({master(),m}));},ErrorCode::malformed);
-        rejects([&]{import(t,zip({{"skyrim.esm",str("not a plugin")}}));},ErrorCode::malformed);
+        rejects([&]{import(t,zip({{"skyrim.esm",str("not a plugin")}}));},ErrorCode::truncated);
         check(t.count()==n,"failed partial output cleaned");
     });
     test("unsupported selected method, encryption, truncated ZIP",[&]{
@@ -160,11 +171,24 @@ int main(){try{
         rejects_text([&]{import(t,{Bytes(32,0x55),0});},ErrorCode::unsupported,"unrecognized archive format");
         check(t.count()==n,"unsupported formats leave no import");
     });
-    test("valid Oblivion archive has explicit unsupported-game diagnosis",[&]{
+    test("classic Oblivion ZIP root, format report and BSA103 resources",[&]{
         const auto n=t.count();
-        rejects_text([&]{import(t,zip({{"Wrapper/Oblivion/Data/Oblivion.esm",make_test_plugin()},{"Wrapper/Oblivion/Data/Oblivion - Meshes.bsa",make_test_bsa()}}));},ErrorCode::unsupported,"The Elder Scrolls IV: Oblivion is not supported");
-        rejects_text([&]{import(t,zip({{"Data/Other.esm",make_test_plugin()}}));},ErrorCode::missing,"Skyrim.esm not found");
-        check(t.count()==n,"unsupported-game archives leave no import");
+        const auto m=oblivion_master("Wrapper/Oblivion/Data/Oblivion.esm");
+        auto r=import(t,zip({m,{"Wrapper/Oblivion/Data/Oblivion - Meshes.bsa",make_test_bsa(103)},
+             {"Wrapper/Oblivion/Data/Meshes/Animation.kf",str("KF placeholder")},{"Wrapper/Oblivion/Data/Music/track.mp3",str("opaque test data")},
+             {"Wrapper/Oblivion/Data/Menus/menu.xml",str("<technical/>")},{"Wrapper/Oblivion/Oblivion.exe",{1,2}},
+             {"Wrapper/Oblivion/Data/OBSE/Plugins/x.dll",{3,4}}},true));
+        check(r.game==zi::Game::oblivion&&r.master_filename=="oblivion.esm"&&r.archive_data_root=="wrapper/oblivion/data","Oblivion root/report");
+        check(r.extracted_files==5&&r.skipped_files==2&&t.count()==n+1,"Oblivion selective import");
+        const auto p=Plugin::open(r.data_directory/r.master_filename);check(p.header().format==PluginFormat::Oblivion&&p.records().size()==2,"classic plugin reparse");
+        const auto a=BsaArchive::open(r.data_directory/"oblivion - meshes.bsa");check(a.header().version==103&&a.read("test/probe.txt")==str("Native archive probe\n"),"Oblivion BSA103 archive reparse");
+        check(read_file(r.data_directory/"meshes/animation.kf")==str("KF placeholder")&&read_file(r.data_directory/"menus/menu.xml")==str("<technical/>"),"Oblivion loose resources retained");
+        check(!fs::exists(r.data_directory/"obse"),"native executable plugins skipped");
+        rejects_text([&]{import(t,zip({{"Data/Other.esm",make_test_plugin()}}));},ErrorCode::missing,"Skyrim.esm or Oblivion.esm not found");
+        rejects_text([&]{import(t,zip({master(),oblivion_master()}));},ErrorCode::malformed,"multiple supported masters");
+        rejects_text([&]{import(t,zip({master("Oblivion.esm")}));},ErrorCode::malformed,"master filename and TES4 record framing disagree");
+        rejects_text([&]{import(t,zip({oblivion_master("Skyrim.esm")}));},ErrorCode::malformed,"master filename and TES4 record framing disagree");
+        check(t.count()==n+1,"ambiguous/mislabeled game archives leave no import");
     });
     test("archive/count/path/entry/total/metadata limits",[&]{
         auto n=t.count();auto b=zip({master(),{"textures/a.dds",Bytes(256,0)}});zi::Limits l;l.max_zip_bytes=1;

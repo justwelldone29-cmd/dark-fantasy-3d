@@ -35,6 +35,23 @@ void setf(B& b,std::size_t p,float x){set32(b,p,std::bit_cast<std::uint32_t>(x))
 void append32(B& b,std::uint32_t x) {
     for(unsigned i=0;i<4;++i)b.push_back(std::uint8_t(x>>(8*i)));
 }
+void append16(B& b,std::uint16_t x){b.push_back(std::uint8_t(x));b.push_back(std::uint8_t(x>>8));}
+void append_string(B& b,std::string_view s){append32(b,std::uint32_t(s.size()));b.insert(b.end(),s.begin(),s.end());}
+std::vector<std::pair<std::string,B>> obl_blocks(const B& bytes) {
+    auto h=parse_nif_header(bytes);std::vector<std::pair<std::string,B>> out;
+    for(auto& block:h.blocks)out.emplace_back(h.block_types[block.type_index],B(bytes.begin()+static_cast<std::ptrdiff_t>(block.offset),bytes.begin()+static_cast<std::ptrdiff_t>(block.offset+block.size)));
+    return out;
+}
+B obl_container(const std::vector<std::pair<std::string,B>>& blocks) {
+    constexpr std::string_view line="Gamebryo File Format, Version 20.0.0.5\n";
+    B b(line.begin(),line.end());append32(b,0x14000005);b.push_back(1);append32(b,11);
+    append32(b,std::uint32_t(blocks.size()));append32(b,11);for(int i=0;i<3;++i){b.push_back(1);b.push_back(0);}
+    append16(b,std::uint16_t(blocks.size()));for(auto& block:blocks)append_string(b,block.first);
+    for(std::size_t i=0;i<blocks.size();++i)append16(b,std::uint16_t(i));
+    append32(b,0);
+    for(auto& block:blocks)b.insert(b.end(),block.second.begin(),block.second.end());
+    append32(b,1);append32(b,0);return b;
+}
 std::uint32_t fcc(const char* s) {
     return std::uint32_t(std::uint8_t(s[0])) |
         (std::uint32_t(std::uint8_t(s[1]))<<8) |
@@ -83,6 +100,85 @@ std::pair<sky::Vec3,sky::Vec3> technical_bounds(const sky::SceneFrame& f) {
 }
 int main(){
  try{
+    test("TES IV authentic sequential 20.0.0.5/11 triangle and strip formats",[]{
+        for(bool strips:{false,true}){
+            auto b=make_oblivion_test_nif(strips);auto d=parse_nif(b);const auto& h=d.header;
+            check(h.version==0x14000005&&h.user_version==11&&h.bs_version==11&&h.endian==1&&!h.has_serialized_block_sizes&&h.strings.empty(),"Oblivion header version/table");
+            check(h.blocks.size()==5&&h.roots==std::vector<std::int32_t>{0}&&h.blocks.front().offset==h.payload_offset&&h.blocks.back().offset+h.blocks.back().size==h.footer_offset,"computed sequential block offsets");
+            for(std::size_t i=1;i<h.blocks.size();++i)check(h.blocks[i-1].offset+h.blocks[i-1].size==h.blocks[i].offset,"contiguous blocks");
+            check(parse_nif_header(b).footer_offset==h.footer_offset&&d.meshes.size()==1&&d.diagnostics.empty(),"strict header/full parser agreement");
+            const auto& m=d.meshes.front();check(m.data_block==2&&m.world_transform_valid&&m.has_normals&&m.has_uv&&m.has_colors&&!m.has_skin,"static legacy mesh attributes");
+            check(m.vertices.size()==(strips?4u:3u)&&m.indices==(strips?std::vector<std::uint32_t>{0,1,2,2,1,3}:std::vector<std::uint32_t>{0,1,2}),"alternating strip winding or triangle list");
+            check(m.legacy_base_uv_set==0&&!m.legacy_base_transform&&normalised_diffuse_texture_path(m)=="textures/technical_fixture.dds","NiTexturingProperty base -> external NiSourceTexture");
+            auto tex=make_test_dds();auto td=parse_dds(tex);sky::SceneFrame f;f.textures.push_back({td.width,td.height,decode_dds_rgba8(tex,td),true});
+            append_nif_mesh(m,f,1,0);check(f.batches[0].texture_index==0&&near(f.vertices[2].position.y,2)&&near(f.vertices[2].normal.z,1)&&f.vertices[2].uv[1]==1,"TES IV decoded geometry/normal/UV/DDS batch");
+            set32(b,header_line_end(b)+5,10);check(parse_nif(b).header.user_version==10,"alternate TES IV user version 10");
+        }
+    });
+    test("TES IV sequential parser fails closed for every truncated prefix and unknown block",[]{
+        for(bool strips:{false,true}){auto b=make_oblivion_test_nif(strips);
+            for(std::size_t i=0;i<b.size();++i)rejects([&]{(void)parse_nif(Bytes(b.data(),i));});
+            const auto p=header_line_end(b);auto x=b;set32(x,p,0x14000004);rejects([&]{(void)parse_nif(x);});
+            x=b;set32(x,p+5,12);rejects([&]{(void)parse_nif(x);});x=b;set32(x,p+13,83);rejects([&]{(void)parse_nif(x);});
+            x=b;x.push_back(0);rejects([&]{(void)parse_nif(x);});
+            auto blocks=obl_blocks(b);blocks[0].first="MysteryBlock";auto unknown=obl_container(blocks);
+            try{(void)parse_nif(unknown);throw std::logic_error("unexpected acceptance");}catch(const std::runtime_error& e){check(std::string(e.what()).find("MysteryBlock")!=std::string::npos,"exact unknown unsized block diagnostic");}
+        }
+    });
+    test("TES IV inherited base material and conservative UV/texture resolution",[]{
+        auto b=make_oblivion_test_nif();auto blocks=obl_blocks(b);
+        const auto shape_name=std::string_view("Oblivion Technical Shape").size(),root_name=std::string_view("Oblivion Technical Root").size();
+        // Move shape-local NiTexturingProperty reference to the parent NiNode.
+        const auto shape_count=shape_name+4+8+2+12+36+4;
+        const auto root_count=root_name+4+8+2+12+36+4;
+        set32(blocks[1].second,shape_count,0);blocks[1].second.erase(blocks[1].second.begin()+std::ptrdiff_t(shape_count+4),blocks[1].second.begin()+std::ptrdiff_t(shape_count+8));
+        set32(blocks[0].second,root_count,1);blocks[0].second.insert(blocks[0].second.begin()+std::ptrdiff_t(root_count+4),{3,0,0,0});
+        auto d=parse_nif(obl_container(blocks));check(normalised_diffuse_texture_path(d.meshes.front())=="textures/technical_fixture.dds","inherited base texture property");
+        auto original=blocks;const auto uv_offset=4+std::string_view("Legacy Base Texture").size()+8+4+4+1+4+4+4;
+        set32(blocks[3].second,uv_offset,1);d=parse_nif(obl_container(blocks));check(d.meshes.front().legacy_base_uv_set==1&&!normalised_diffuse_texture_path(d.meshes.front())&&!d.diagnostics.empty(),"secondary UV set not silently misbound");
+        blocks=original;blocks[3].second[uv_offset+4]=1;
+        // UV transform has 5 floats + transform method uint + 2 floats.
+        blocks[3].second.insert(blocks[3].second.begin()+std::ptrdiff_t(uv_offset+5),32,0);
+        d=parse_nif(obl_container(blocks));check(d.meshes.front().legacy_base_transform&&!normalised_diffuse_texture_path(d.meshes.front()),"unapplied texture transform not silently ignored");
+        blocks=original;const auto source_kind=4+std::string_view("Legacy External DDS").size()+8;blocks[4].second[source_kind]=0;
+        d=parse_nif(obl_container(blocks));check(d.meshes.front().texture_paths.empty()&&!normalised_diffuse_texture_path(d.meshes.front()),"embedded texture not used as external fallback");
+    });
+    test("TES IV normal/position hierarchy, malformed strip and graph indices, bounded limits",[]{
+        auto b=make_oblivion_test_nif(true);auto h=parse_nif_header(b);const auto root=h.blocks[0];
+        const auto translation=root.offset+4+std::string_view("Oblivion Technical Root").size()+8+2;
+        setf(b,translation,7.f);setf(b,translation+4,8.f);setf(b,translation+8,9.f);
+        auto d=parse_nif(b);sky::SceneFrame f;append_nif_mesh(d.meshes.front(),f);const auto p=f.vertices.front().position;
+        check(near(p.x,6)&&near(p.y,9)&&near(p.z,-8)&&near(f.vertices.front().normal.z,1),"Oblivion root transform");
+        auto x=b;const auto data=h.blocks[2];set16(x,data.offset+data.size-2,99);rejects([&]{(void)parse_nif(x);});
+        x=b;set32(x,root.offset+root.size-8,0);rejects([&]{(void)parse_nif(x);});
+        x=b;set32(x,h.footer_offset+4,0xffffffff);rejects([&]{(void)parse_nif(x);});
+        Limits l;l.max_vertices=3;rejects([&]{(void)parse_nif(b,l);});l=Limits{};l.max_indices=5;rejects([&]{(void)parse_nif(b,l);});
+        l=Limits{};l.max_blocks=4;rejects([&]{(void)parse_nif(b,l);});l=Limits{};l.max_graph_depth=1;rejects([&]{(void)parse_nif(b,l);});
+    });
+    test("TES IV documented ignored property/extras and static collision block sizes",[]{
+        auto blocks=obl_blocks(make_oblivion_test_nif());B material;
+        append_string(material,"technical material");append32(material,0);append32(material,0xffffffff);
+        for(int i=0;i<14;++i)append32(material,std::bit_cast<std::uint32_t>(1.f));
+        blocks.emplace_back("NiMaterialProperty",material);
+        B binary;append_string(binary,"technical tangent payload");append32(binary,5);binary.insert(binary.end(),{1,2,3,4,5});blocks.emplace_back("NiBinaryExtraData",binary);
+        B flags;append_string(flags,"BSX");append32(flags,0);blocks.emplace_back("BSXFlags",flags);
+        B collision;append32(collision,0);append16(collision,1);append32(collision,9);blocks.emplace_back("bhkCollisionObject",collision);
+        B rigid;append32(rigid,10);rigid.resize(228,0);append32(rigid,0);append32(rigid,0);blocks.emplace_back("bhkRigidBody",rigid);
+        B box(32,0);blocks.emplace_back("bhkBoxShape",box);
+        auto b=obl_container(blocks);auto d=parse_nif(b);
+        check(d.meshes.size()==1&&d.meshes.front().world_transform_valid&&d.header.blocks.size()==11&&d.diagnostics.size()==3,"ignored collision blocks preserved real geometry");
+        for(std::size_t i=0;i<blocks.size();++i)check(d.header.blocks[i].size==blocks[i].second.size(),"sequential layout exact byte count");
+        blocks.back().second.pop_back();rejects([&]{(void)parse_nif(obl_container(blocks));});
+    });
+    test("TES IV 2000 deterministic bounded sequential mutation probes",[]{
+        std::mt19937 rng(0x0b11);auto a=make_oblivion_test_nif(),b=make_oblivion_test_nif(true);
+        Limits lim;lim.max_file_bytes=1<<20;lim.max_blocks=128;lim.max_strings=128;lim.max_string_bytes=4096;
+        lim.max_total_string_bytes=65536;lim.max_graph_edges=256;lim.max_vertices=256;lim.max_indices=768;lim.max_texture_slots=64;
+        for(unsigned i=0;i<2000;++i){B x=i%2?a:b;for(unsigned j=0,count=1+unsigned(rng()%4);j<count;++j)x[rng()%x.size()]^=std::uint8_t(1u<<(rng()%8));
+            try{auto d=parse_nif(x,lim);for(auto& mesh:d.meshes)if(mesh.world_transform_valid&&!mesh.has_skin){sky::SceneFrame frame;append_nif_mesh(mesh,frame);}}
+            catch(const std::runtime_error&){}
+        }
+    });
     test("Skyrim LE header/block offsets and decoded static NiTriShape",[]{
         const auto b=make_test_nif(false);const auto h=parse_nif_header(b);const auto d=parse_nif(b);
         check(h.version==0x14020007 && h.bs_version==83 && h.user_version==12 && h.endian==1,"LE version");
@@ -299,7 +395,7 @@ int main(){
             const auto bytes=make_technical_mesh_nif(kinds[i]);
             check(bytes==make_technical_mesh_nif(kinds[i]),"non-deterministic NIF generation");
             auto d=parse_nif(bytes);
-            check(d.header.bs_version==100&&d.header.blocks.size()==2&&d.meshes.size()==1&&d.diagnostics.empty(),"technical NIF metadata");
+            check(d.header.bs_version==11&&d.header.version==0x14000005&&d.header.blocks.size()==3&&d.meshes.size()==1&&d.diagnostics.empty(),"technical TES IV NIF metadata");
             auto& m=d.meshes.front();
             check(m.world_transform_valid&&!m.has_skin&&m.has_normals&&m.has_colors&&!m.has_uv&&!normalised_diffuse_texture_path(m),"technical vertex layout/source metadata");
             sky::SceneFrame f;append_nif_mesh(m,f,technical_mesh_units_per_meter);

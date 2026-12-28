@@ -1,0 +1,20 @@
+M4 RAR/RAR5 import verification
+Source: official libarchive 3.8.12 tar.xz, SHA256 verified against GitHub release
+asset digest eee4c0cd98fd69ca77fa1d8aaca8fc5ecbb93551f3f577ab4fa81cee86faa950.
+Unmodified static host and ARM64/API26 builds completed. Host static archive
+and native Android static build use system zlib, no optional external tools.
+Strict C++ host/NDK compile passed. RAR4/5 16/16 grouped original tests passed.
+Separate independent RAR4/5 synthetic stored smoke: each extracted exactly
+2 files, 61 bytes, 1 skipped executable, original descriptor position 3.
+Volumes, traversal, normalized duplicates and mixed masters all rejected.
+Full selected payload CRC independently checked where raw header provides one;
+header CRC, split/volume flags, raw ranges, explicit end records audited.
+Actual compressed RAR4 upstream normal-compression block: 7091 packed bytes,
+20111 decoded bytes, expected result length/tail and independent member CRC
+matched, mixed archive containing synthetic ESM/BSA103 totaling 403010 bytes.
+Actual compressed RAR5 upstream generated test block: 361 packed bytes,
+1200 decoded bytes exactly equal to generated mathematical reference;
+mixed archive containing synthetic ESM/BSA103 totaling 384099 bytes.
+Only official library test data and invented game-format fixtures involved.
+Real phone RAR extraction/storage performance or original game compatibility:
+not verified.

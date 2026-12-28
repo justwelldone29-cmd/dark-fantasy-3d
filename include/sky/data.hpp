@@ -92,17 +92,23 @@ struct RecordPayload {
     [[nodiscard]] const Subrecord* find(std::uint32_t type) const noexcept;
 };
 
+// Classification is record/GRUP framing, not proof of game/version compatibility.
+enum class PluginFormat { Oblivion, SkyrimFamily };
+
 struct PluginHeader {
+    PluginFormat format = PluginFormat::SkyrimFamily;
     float version = 0;
     std::uint32_t declared_record_count = 0, next_object_id = 0, flags = 0;
     bool has_hedr = false;
     std::vector<std::string> masters; // raw ordered names, never resolved as filesystem paths
-    [[nodiscard]] bool localized() const noexcept { return (flags & 0x80u) != 0; }
-    [[nodiscard]] bool light() const noexcept { return (flags & 0x200u) != 0; }
+    [[nodiscard]] std::uint32_t header_size() const noexcept { return format==PluginFormat::Oblivion?20u:24u; }
+    [[nodiscard]] bool localized() const noexcept { return format==PluginFormat::SkyrimFamily && (flags & 0x80u) != 0; }
+    [[nodiscard]] bool light() const noexcept { return format==PluginFormat::SkyrimFamily && (flags & 0x200u) != 0; }
     [[nodiscard]] bool master() const noexcept { return (flags & 1u) != 0; }
 };
 
-// Skyrim-family 24-byte record/GRUP framing, lazy subrecords, raw FormIDs.
+// Oblivion 20-byte or Skyrim-family 24-byte record/GRUP framing, auto-detected
+// from the first TES4 HEDR subrecord. Lazy subrecords, raw FormIDs.
 // No implicit load-order or ESL FormID resolution is performed here.
 class Plugin {
 public:
@@ -137,7 +143,9 @@ struct BsaHeader {
     std::uint32_t folder_names_length = 0, file_names_length = 0;
     bool noncanonical_folder_offsets = false; // indexed sequentially, not by these advisory offsets
     [[nodiscard]] bool compressed_by_default() const noexcept { return (flags & 4u) != 0; }
-    [[nodiscard]] bool embedded_names() const noexcept { return (flags & 0x100u) != 0; }
+    // Per-file embedded names were introduced after Oblivion (v103). Some
+    // third-party v103 packers set this flag despite not writing prefixes.
+    [[nodiscard]] bool embedded_names() const noexcept { return version >= 104 && (flags & 0x100u) != 0; }
 };
 
 struct ArchiveEntry {
@@ -152,7 +160,7 @@ struct ArchiveEntry {
 // Absolute, traversal, control, empty, drive and ambiguous path components are refused.
 std::string normalize_asset_path(std::string_view);
 
-// PC BSA v104/105. Metadata is indexed once; reads reopen and bound each entry.
+// PC BSA v103/104/105. Metadata is indexed once; reads reopen and bound each entry.
 // No file extraction/write API and no hidden download or game-data bundling.
 class BsaArchive {
 public:

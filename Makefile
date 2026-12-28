@@ -1,8 +1,9 @@
 CXX ?= g++
 AR ?= ar
-CPPFLAGS += -Iinclude
+LIBARCHIVE := build/libarchive-host/lib/libarchive.a
+CPPFLAGS += -Iinclude -Ibuild/libarchive-host/include
 CXXFLAGS ?= -std=c++20 -O2 -g -Wall -Wextra -Wpedantic
-LDLIBS += -lz -pthread
+LDLIBS += $(LIBARCHIVE) -lz -pthread
 BUILD := build/host
 CORE := $(wildcard src/data/*.cpp src/assets/*.cpp src/world/*.cpp src/runtime/*.cpp) $(wildcard src/render/render_core.cpp) src/library.cpp src/import.cpp src/probe.cpp
 OBJECTS := $(patsubst %.cpp,$(BUILD)/%.o,$(CORE))
@@ -13,6 +14,9 @@ all: $(BUILD)/skyprobe $(TEST_BINS)
 $(BUILD)/%.o: %.cpp
 	@mkdir -p $(@D)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -MMD -MP -c $< -o $@
+$(LIBARCHIVE): tools/build-libarchive.sh
+	tools/build-libarchive.sh host
+$(BUILD)/src/data/archive_import.o: $(LIBARCHIVE)
 $(BUILD)/libskycore.a: $(OBJECTS)
 	$(AR) rcs $@ $^
 $(BUILD)/skyprobe: tools/skyprobe.cpp $(BUILD)/libskycore.a
@@ -24,6 +28,11 @@ test: all
 	$(BUILD)/skyprobe --self-test $(BUILD)/synthetic
 	$(BUILD)/skyprobe --terrain-test $(BUILD)/synthetic-terrain
 	$(BUILD)/skyprobe --location-test $(BUILD)/synthetic-location
+	$(BUILD)/skyprobe --oblivion-location-test $(BUILD)/synthetic-oblivion-location
+	python3 tools/test_full_game_zip.py
+	python3 tools/test_full_oblivion_zip.py
+	python3 tools/test_full_oblivion_rar.py
+	python3 tools/test_compressed_rar5.py
 clean:
 	rm -rf $(BUILD)
 -include $(OBJECTS:.o=.d)

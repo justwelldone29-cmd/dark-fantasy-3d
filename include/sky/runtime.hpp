@@ -15,6 +15,8 @@
 
 #include "sky/types.hpp"
 
+namespace sky::data { class Plugin; struct RecordPayload; }
+
 namespace sky::runtime {
 
 // All structures contain only data. parse_pex never executes bytecode or performs I/O.
@@ -156,6 +158,56 @@ struct EssHeader {
     // Header only: no payload decompression, changeform, plugin, or Papyrus heap loading.
 };
 EssHeader inspect_ess(std::span<const std::uint8_t> bytes, const Limits& limits = {});
+
+// Classic TES IV script record inspection. Oblivion's SCPT bytecode is not Papyrus.
+// No script source/compiled instructions are returned or executed by this API.
+struct OblivionScriptLimits {
+    std::size_t max_payload_bytes=16*1024*1024;
+    std::size_t max_fields=262144, max_locals=65536, max_references=65536;
+    std::size_t max_name_bytes=1024, max_source_bytes=8*1024*1024, max_compiled_bytes=8*1024*1024;
+};
+struct OblivionScriptHeader {
+    std::uint32_t unused=0, reference_count=0, compiled_size=0;
+    // Sources disagree on whether this field is the variable count or last index.
+    std::uint32_t variable_field=0, script_type=0; // 0 object, 1 quest, 0x100 effect
+};
+struct OblivionScriptLocal {
+    std::uint32_t index=0, raw_flags=0;
+    std::string name;
+};
+enum class OblivionReferenceKind { FormId, LocalVariable };
+struct OblivionScriptReference {
+    OblivionReferenceKind kind=OblivionReferenceKind::FormId;
+    std::uint32_t value=0; // raw SCRO FormID or SCRV local variable index, not resolved
+};
+struct OblivionScriptInfo {
+    std::uint32_t raw_form_id=0;
+    std::string editor_id;
+    std::optional<OblivionScriptHeader> header;
+    std::vector<OblivionScriptLocal> locals;
+    std::vector<OblivionScriptReference> references;
+    bool deleted=false, has_source=false, has_compiled=false, has_legacy_header=false;
+    std::size_t source_bytes=0, compiled_bytes=0, legacy_header_bytes=0, unknown_fields=0;
+    // Stale compiler counts are surfaced rather than guessed or used for allocation.
+    bool compiled_and_reference_counts_match=false;
+    bool variable_field_equals_local_count=false, variable_field_equals_max_index=false;
+};
+OblivionScriptInfo inspect_oblivion_script_payload(const data::RecordPayload&, std::uint32_t raw_form_id,
+                                                   const OblivionScriptLimits& = {});
+OblivionScriptInfo inspect_oblivion_script(const data::Plugin&, std::size_t record_index,
+                                           const OblivionScriptLimits& = {});
+
+// TES4SAVEGAME PC classic header recognition only (separate from TESV ESS).
+// The header byte count includes the RGB screenshot; player/location strings and
+// timestamp bytes are skipped, not retained. The master list/body is not parsed.
+struct OblivionEssHeader {
+    std::uint8_t major=0, minor=0;
+    std::uint32_t header_version=0, header_bytes=0, save_number=0;
+    std::uint16_t level=0;
+    std::uint32_t declared_screenshot_size=0, screenshot_width=0, screenshot_height=0;
+    std::size_t screenshot_offset=0, screenshot_bytes=0, masters_offset=0;
+};
+OblivionEssHeader inspect_oblivion_ess(std::span<const std::uint8_t>, const Limits& = {});
 
 // Numeric, model-independent compatibility primitives; not a Havok/HKX loader.
 struct Quat { float x=0, y=0, z=0, w=1; };

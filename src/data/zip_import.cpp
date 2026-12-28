@@ -285,29 +285,30 @@ bool allowed(std::string_view relative){
     const auto s=relative.find('/');const auto ext=extension(relative);
     if(s==std::string_view::npos)return ext==".esm"||ext==".esp"||ext==".esl"||ext==".bsa";
     const auto folder=relative.substr(0,s);
-    if(folder=="meshes")return ext==".nif"||ext==".hkx";
+    if(folder=="meshes")return ext==".nif"||ext==".hkx"||ext==".kf"||ext==".egm"||ext==".tri";
     if(folder=="textures")return ext==".dds";
     if(folder=="scripts")return ext==".pex";
     if(folder=="strings")return ext==".strings"||ext==".dlstrings"||ext==".ilstrings";
-    if(folder=="sound")return ext==".wav"||ext==".xwm"||ext==".fuz"||ext==".lip";
-    if(folder=="music")return ext==".wav"||ext==".xwm";
+    if(folder=="sound")return ext==".wav"||ext==".xwm"||ext==".fuz"||ext==".lip"||ext==".mp3"||ext==".ogg";
+    if(folder=="music")return ext==".wav"||ext==".xwm"||ext==".mp3"||ext==".ogg";
     if(folder=="seq")return ext==".seq";
     if(folder=="interface")return ext==".swf"||ext==".gfx"||ext==".txt";
+    if(folder=="menus")return ext==".xml";
     return false;
 }
-struct Selection{std::string root,prefix;std::size_t count=0,skipped=0;std::uint64_t bytes=0;};
+struct Selection{std::string root,prefix,master;std::size_t count=0,skipped=0;std::uint64_t bytes=0;Game game=Game::skyrim;};
 Selection select(std::vector<Entry>& entries,const Limits& limits){
-    Selection selected;std::size_t candidates=0;bool oblivion=false;
+    Selection selected;std::size_t candidates=0;
     for(const auto& e:entries)if(!e.dir){
-        if(basename(e.path)=="oblivion.esm")oblivion=true;
-        if(basename(e.path)=="skyrim.esm"){
-            if(++candidates!=1)fail(ErrorCode::malformed,e.local,"multiple Skyrim.esm roots are ambiguous");
+        const auto name=basename(e.path);
+        if(name=="skyrim.esm"||name=="oblivion.esm"){
+            if(++candidates!=1)fail(ErrorCode::malformed,e.local,"multiple supported masters (Skyrim.esm/Oblivion.esm) make the Data root/game ambiguous");
             const auto slash=e.path.find_last_of('/');selected.root=slash==std::string::npos?std::string{}:e.path.substr(0,slash);
+            selected.master=name;selected.game=name=="oblivion.esm"?Game::oblivion:Game::skyrim;
         }
     }
     if(candidates!=1){
-        if(oblivion)fail(ErrorCode::unsupported,0,"Oblivion.esm found but Skyrim.esm is absent: The Elder Scrolls IV: Oblivion is not supported by this Skyrim engine");
-        fail(ErrorCode::missing,0,"Skyrim.esm not found in selected ZIP; select an archive of The Elder Scrolls V: Skyrim Data or complete game installation");
+        fail(ErrorCode::missing,0,"Skyrim.esm or Oblivion.esm not found in selected ZIP; select a complete legally owned Data or game installation archive");
     }
     selected.prefix=selected.root.empty()?std::string{}:selected.root+"/";
     for(auto& e:entries){
@@ -404,14 +405,21 @@ Result import_fd(int borrowed_fd,const fs::path& private_imports_root,const Limi
         const auto relative=e.path.substr(selected.prefix.size());reporter.p.current_path=relative;reporter.tick();
         extract(f,e,data_path/fs::path(relative),reporter);
     }
-    // Name selection is not proof of game authenticity. Check the expected basic
-    // plugin framing before committing; full world/index validation is separate.
-    Fd master(::open((data_path/"skyrim.esm").c_str(),O_RDONLY|O_NOFOLLOW|O_CLOEXEC));
-    std::array<std::uint8_t,24> head{};ssize_t n=-1;
-    if(master.n>=0){do{n=::pread(master.n,head.data(),head.size(),0);}while(n<0&&errno==EINTR);}
-    if(n!=static_cast<ssize_t>(head.size())||read_u32(head)!=data::fourcc("TES4"))fail(ErrorCode::malformed,0,"Skyrim.esm does not contain TES4 plugin framing");
+    // Filename selection is not proof of authenticity. Require the bounded
+    // TES4 structural parser to index this master and identify matching framing
+    // before committing the new Data tree. No game code is executed.
+    reporter.p.current_path="Verifying "+selected.master;reporter.tick(true);
+    {
+        Fd master(::open((data_path/selected.master).c_str(),O_RDONLY|O_NOFOLLOW|O_CLOEXEC));
+        if(master.n<0)fail(ErrorCode::io,0,"selected master is missing after extraction");
+        data::Limits master_limits;master_limits.max_file_size=std::min(master_limits.max_file_size,limits.max_entry_bytes);
+        const auto plugin=data::Plugin::open_fd(master.n,selected.master,master_limits);
+        const auto expected=selected.game==Game::oblivion?data::PluginFormat::Oblivion:data::PluginFormat::SkyrimFamily;
+        if(plugin.header().format!=expected||!plugin.header().has_hedr)
+            fail(ErrorCode::malformed,0,"master filename and TES4 record framing disagree; select the correct game archive");
+    }
     reporter.p.current_path.clear();reporter.tick(true);f.check_unchanged();
-    TemporaryDirectory final(root,"import-");Result result{final.path/"Data",selected.bytes,selected.count,selected.skipped,selected.root};
+    TemporaryDirectory final(root,"import-");Result result{final.path/"Data",selected.bytes,selected.count,selected.skipped,selected.root,selected.game,selected.master};
     fs::rename(data_path,result.data_directory);final.keep=true;
     return result;
 #else

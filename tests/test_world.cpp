@@ -51,18 +51,18 @@ Bytes str(std::string_view s) { Bytes a(s.begin(),s.end());a.push_back(0);return
 void sub(Bytes& b,std::uint32_t t,const Bytes& x) {
     u32(b,t);u16(b,static_cast<std::uint16_t>(x.size()));cat(b,x);
 }
-Bytes rec(std::uint32_t tag,std::uint32_t id,const Bytes& body,std::uint32_t flags=0) {
+Bytes rec(std::uint32_t tag,std::uint32_t id,const Bytes& body,std::uint32_t flags=0,bool classic=false) {
     Bytes b;u32(b,tag);u32(b,static_cast<std::uint32_t>(body.size()));u32(b,flags);
-    u32(b,id);u32(b,0);u16(b,44);u16(b,0);cat(b,body);return b;
+    u32(b,id);u32(b,0);if(!classic){u16(b,44);u16(b,0);}cat(b,body);return b;
 }
-Bytes group(std::uint32_t tag,std::int32_t type,const Bytes& body) {
-    Bytes b;u32(b,fourcc("GRUP"));u32(b,static_cast<std::uint32_t>(body.size()+24));
-    u32(b,tag);u32(b,std::bit_cast<std::uint32_t>(type));u32(b,0);u32(b,0);cat(b,body);return b;
+Bytes group(std::uint32_t tag,std::int32_t type,const Bytes& body,bool classic=false) {
+    Bytes b;u32(b,fourcc("GRUP"));u32(b,static_cast<std::uint32_t>(body.size()+(classic?20:24)));
+    u32(b,tag);u32(b,std::bit_cast<std::uint32_t>(type));u32(b,0);if(!classic)u32(b,0);cat(b,body);return b;
 }
-Bytes header(std::string_view master={},std::uint32_t flags=0) {
-    Bytes body,hed;f32(hed,1.7f);u32(hed,32);u32(hed,0x500);sub(body,fourcc("HEDR"),hed);
+Bytes header(std::string_view master={},std::uint32_t flags=0,bool classic=false) {
+    Bytes body,hed;f32(hed,classic?1.f:1.7f);u32(hed,32);u32(hed,0x500);sub(body,fourcc("HEDR"),hed);
     if (!master.empty()) { sub(body,fourcc("MAST"),str(master));sub(body,fourcc("DATA"),Bytes(8,0)); }
-    return rec(fourcc("TES4"),0,body,flags);
+    return rec(fourcc("TES4"),0,body,flags,classic);
 }
 Bytes cell(std::uint32_t id,std::optional<CellGrid> grid,bool interior=false) {
     Bytes p;sub(p,fourcc("DATA"),Bytes{static_cast<std::uint8_t>(interior),0});
@@ -373,6 +373,107 @@ void test_location_probe(const fs::path& dir) {
     check(subset.cells.size()==1&&subset.total_references==12&&subset.reference_budget_exhausted,"M3 stream reference budget enforced before reading extra cells");
 }
 
+void test_oblivion_probe(const fs::path& dir) {
+    const auto path=write_oblivion_probe_fixture(dir);
+    check(path.filename()=="sky_oblivion_probe.esm"&&write_oblivion_probe_fixture(dir)==path,"classic ESM deterministic repeat");
+    auto plugin=data::Plugin::open(path);
+    check(plugin.header().format==data::PluginFormat::Oblivion&&plugin.header().header_size()==20&&plugin.header().master()&&plugin.header().version==1.f,"classic HEDR1.0 and 20-byte framing");
+    check(plugin.records().size()==208&&plugin.groups().size()==30&&plugin.header().declared_record_count==237&&plugin.header().next_object_id==0x844,"classic record/group count including LTEX");
+    bool headers=true,layouts=true;
+    for(std::size_t n=0;n<plugin.records().size();++n) {
+        const auto& r=plugin.records()[n];headers=headers&&r.form_version==0&&r.unknown==0&&r.payload_offset-r.offset==20;
+        if(r.type==fourcc("CELL")) {
+            const auto payload=plugin.read_record(n);
+            layouts=layouts&&payload.find(fourcc("DATA"))->size==1&&payload.find(fourcc("XCLC"))->size==8;
+        }
+    }
+    check(headers&&layouts,"classic record offsets and one-byte CELL DATA / 8-byte XCLC");
+    auto index=Index::build(plugin);
+    check(index.stats().worlds==1&&index.stats().cells==9&&index.stats().land_records==9&&index.stats().reference_records==184,"classic world counts");
+    const auto& w=index.worldspaces().at(oblivion_probe_world);
+    check(w.world_flags==0&&!w.default_land_height_game_units&&!w.default_water_height_game_units&&w.climate==0&&w.water_type==0,"classic WRLD flags/IDs without fabricated TES5 defaults");
+    auto old=Index::build(data::Plugin::open(write_location_probe_fixture(dir)));
+    auto window=index.stream_window(oblivion_probe_world,{0,0},1);
+    check(window.cells.size()==9&&window.total_references==184&&!window.reference_budget_exhausted,"classic nine streamed adjacent cells");
+    bool same_land=true,same_refs=true,base_paths=true,vt=true;
+    SceneFrame frame;
+    std::array<unsigned,3> counts{};
+    for(const auto& c:window.cells) {
+        const auto g=*c->cell.grid;
+        const auto prior=old.find_exterior(location_probe_world,g);
+        const auto m3=old.load_cell(prior->id);
+        const auto& land=*c->terrain;
+        same_land=same_land&&c->cell.id==m3->cell.id+0x300&&land.id==m3->terrain->id+0x300
+            &&land.heights_game_units==m3->terrain->heights_game_units&&land.normals_xyz==m3->terrain->normals_xyz&&land.colors_rgb==m3->terrain->colors_rgb;
+        for(std::size_t q=0;q<4;++q) {
+            const auto& b=land.base_textures[q];
+            base_paths=base_paths&&b&&b->texture==oblivion_probe_land_texture&&b->quadrant==q&&b->layer_index==-1
+                &&b->diffuse_path=="textures/landscape/technical/leafy_grass.dds";
+        }
+        vt=vt&&land.texture_ids==std::vector<FormId>{oblivion_probe_land_texture};
+        same_refs=same_refs&&c->references.size()==m3->references.size();
+        for(std::size_t r=0;r<c->references.size();++r) {
+            const auto& ref=c->references[r];const auto& prev=m3->references.at(r);
+            same_refs=same_refs&&ref.id==prev.id+0x300&&ref.base==prev.base+0x300&&ref.cell==prev.cell+0x300
+                &&ref.model_path==prev.model_path&&same(ref.position_game_units,prev.position_game_units)
+                &&same(ref.rotation_radians,prev.rotation_radians)&&ref.scale==prev.scale;
+            ++counts.at(ref.base-oblivion_probe_boulder);
+        }
+        append_terrain_mesh(land,g,frame);
+    }
+    check(same_land&&same_refs&&counts==std::array<unsigned,3>{33,93,58},"classic geometry and REFR layout retains numeric M3 test data, different format/IDs");
+    check(base_paths&&vt,"all 36 classic BTXT quadrant/LTEX ICON paths and VTEX IDs");
+    check(frame.vertices.size()==9801&&frame.indices.size()==55296,"decoded classic LAND geometry counts");
+    const auto central=index.load_cell(0x609);
+    const auto& overlays=central->terrain->overlay_textures;
+    check(overlays.size()==1&&overlays[0].texture==oblivion_probe_land_texture&&overlays[0].quadrant==0&&overlays[0].layer_index==0&&overlays[0].diffuse_path=="textures/landscape/technical/leafy_grass.dds","classic ATXT normalized metadata");
+    check(overlays[0].alpha.size()==2&&overlays[0].alpha[0].vertex==0&&overlays[0].alpha[0].opacity==.25f&&overlays[0].alpha[1].vertex==288&&overlays[0].alpha[1].opacity==.75f,"classic VTXT alpha sample metadata");
+    const auto ground=index.sample_height(oblivion_probe_world,to_engine_position(oblivion_probe_spawn_game_units));
+    check(ground&&near(*ground,472.f/70),"classic decoded terrain spawn parity");
+    Limits small;small.max_land_layers=3;
+    auto capped=Index::build(plugin,small);
+    rejects([&]{(void)capped.load_cell(0x609);},"classic LAND layer cap");
+    small.max_land_layers=64;small.max_land_alpha_samples=1;
+    auto alpha_cap=Index::build(plugin,small);
+    rejects([&]{(void)alpha_cap.load_cell(0x609);},"classic LAND alpha cap");
+    rejects([&]{(void)Index::build(load(write_location_probe_fixture(dir),path));},"mixed TES4/TES5 load order refused");
+
+    // Classic dependent plugin with actual MAST indexing and LTEX override.
+    auto patch=header("sky_oblivion_probe.esm",0,true);
+    Bytes lt;sub(lt,fourcc("ICON"),str("AlternateTest.DDS"));
+    cat(patch,group(fourcc("LTEX"),0,rec(fourcc("LTEX"),oblivion_probe_land_texture,lt,0,true),true));
+    Bytes creature;sub(creature,fourcc("MODL"),str("test/creature.nif"));
+    constexpr FormId actor_base=0x01000800,actor_ref=0x01000801;
+    cat(patch,group(fourcc("CREA"),0,rec(fourcc("CREA"),actor_base,creature,0,true),true));
+    Bytes ac,name,transform;u32(name,actor_base);sub(ac,fourcc("NAME"),name);
+    for(int i=0;i<6;++i)f32(transform,0);
+    sub(ac,fourcc("DATA"),transform);
+    auto child=group(0x609,6,group(0x609,9,rec(fourcc("ACRE"),actor_ref,ac,0,true),true),true);
+    Bytes wrld,climate,water;u32(climate,0x880);u32(water,0x881);
+    sub(wrld,fourcc("CNAM"),climate);sub(wrld,fourcc("NAM2"),water);sub(wrld,fourcc("DATA"),Bytes{2});
+    Bytes world_body=rec(fourcc("WRLD"),oblivion_probe_world,wrld,0,true);
+    cat(world_body,group(oblivion_probe_world,1,child,true));cat(patch,group(fourcc("WRLD"),0,world_body,true));
+    auto overridden=Index::build(load(path,write(dir/"classicpatch.esp",patch)));
+    const auto new_cell=overridden.load_cell(0x609);
+    check(new_cell->terrain->base_textures[0]->diffuse_path=="textures/landscape/alternatetest.dds","classic winning LTEX override path normalized through MAST");
+    const auto actor=std::find_if(new_cell->references.begin(),new_cell->references.end(),[](const auto& r){return r.id==actor_ref;});
+    check(actor!=new_cell->references.end()&&actor->type==fourcc("ACRE")&&actor->base==actor_base&&actor->base_type==fourcc("CREA")&&!actor->model_path,"classic ACRE indexed but not fabricated as static actor");
+    const auto& ow=overridden.worldspaces().at(oblivion_probe_world);
+    check(ow.climate==0x880&&ow.water_type==0x881&&ow.world_flags==2,"classic WRLD climate/water IDs and flags");
+    Bytes bad=header("sky_oblivion_probe.esm",0,true),unsafe;
+    sub(unsafe,fourcc("ICON"),str("..\\escape.dds"));
+    cat(bad,group(fourcc("LTEX"),0,rec(fourcc("LTEX"),oblivion_probe_land_texture,unsafe,0,true),true));
+    auto unsafe_index=Index::build(load(path,write(dir/"classicunsafe.esp",bad)));
+    check(unsafe_index.load_cell(0x609)->terrain->base_textures[0]->texture==oblivion_probe_land_texture
+          &&!unsafe_index.load_cell(0x609)->terrain->base_textures[0]->diffuse_path,"unsafe LTEX path refused without replacing height data");
+
+    // A genuine classic CELL override cannot silently be treated as TES5.
+    Bytes invalid=header("sky_oblivion_probe.esm",0,true),cell_payload,xy;
+    sub(cell_payload,fourcc("DATA"),Bytes{0,0});u32(xy,0);u32(xy,0);u32(xy,0);sub(cell_payload,fourcc("XCLC"),xy);
+    cat(invalid,group(fourcc("WRLD"),0,group(oblivion_probe_world,1,rec(fourcc("CELL"),0x609,cell_payload,0,true),true),true));
+    rejects([&]{(void)Index::build(load(path,write(dir/"classicbadcell.esp",invalid)));},"classic CELL rejects nonclassic DATA layout");
+}
+
 void test_load_order(const fs::path& dir,const fs::path& base) {
     Bytes p=header("SKY_WORLD_PROBE.ESP");
     Bytes mb=model(0x103,"Meshes\\Test\\OverRide.NIF");
@@ -448,8 +549,9 @@ int main() {
         test_fixture(dir.path,base);
         test_terrain_probe(dir.path);
         test_location_probe(dir.path);
+        test_oblivion_probe(dir.path);
         test_load_order(dir.path,base);
-        std::cout << "world: " << checks << " checks passed (synthetic TES5 fixtures only)\n";
+        std::cout << "world: " << checks << " checks passed (synthetic TES4/TES5 fixtures only)\n";
         return 0;
     } catch (const std::exception& e) {
         std::cerr << "world after " << checks << " checks: " << e.what() << '\n';

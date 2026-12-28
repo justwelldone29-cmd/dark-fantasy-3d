@@ -61,23 +61,42 @@ Result import_indexed_cell(const library::DataLibrary& library,world::Index& ind
  Result out;out.refs_total=cell->references.size();
  std::unordered_map<std::string,std::int32_t> texture_cache;
  std::size_t texture_bytes=0;
- auto diffuse=[&](const assets::NifMesh& mesh)->std::int32_t {
-  if(!mesh.has_uv)return -1;
-  auto path=assets::normalised_diffuse_texture_path(mesh);if(!path)return -1;
-  if(auto found=texture_cache.find(*path);found!=texture_cache.end())return found->second;
+ auto load_diffuse=[&](const std::string& path)->std::int32_t {
+  if(auto found=texture_cache.find(path);found!=texture_cache.end())return found->second;
   try {
    if(out.frame.textures.size()>=64)throw std::runtime_error("texture count budget");
-   auto bytes=library.read(*path);assets::Limits limits;limits.max_texture_dimension=4096;limits.max_decoded_bytes=64u*1024u*1024u;
+   auto bytes=library.read(path);assets::Limits limits;limits.max_texture_dimension=4096;limits.max_decoded_bytes=64u*1024u*1024u;
    auto info=assets::parse_dds(bytes,limits);auto rgba=assets::decode_dds_rgba8(bytes,info,0,limits);
    if(rgba.size()>64u*1024u*1024u-texture_bytes)throw std::runtime_error("texture byte budget");
    auto index=static_cast<std::int32_t>(out.frame.textures.size());texture_bytes+=rgba.size();
    // Legacy diffuse DDS has no sRGB flag; the Skyrim diffuse slot is handled as color, not data.
    out.frame.textures.push_back({info.width,info.height,std::move(rgba),true});
-   texture_cache.emplace(*path,index);return index;
-  }catch(const std::exception& e){if(out.diagnostics.size()<512)out.diagnostics.push_back(*path+": "+e.what());texture_cache.emplace(*path,-1);return -1;}
+   texture_cache.emplace(path,index);return index;
+  }catch(const std::exception& e){if(out.diagnostics.size()<512)out.diagnostics.push_back(path+": "+e.what());texture_cache.emplace(path,-1);return -1;}
  };
+ auto diffuse=[&](const assets::NifMesh& mesh)->std::int32_t {if(!mesh.has_uv)return -1;auto path=assets::normalised_diffuse_texture_path(mesh);return path?load_diffuse(*path):-1;};
  if(req.include_land&&cell->terrain&&cell->cell.grid){
-  try{SceneFrame land;world::append_terrain_mesh(*cell->terrain,*cell->cell.grid,land,index.limits().game_units_per_meter,req.max_vertices);merge(out.frame,land,req);out.terrain_vertices=land.vertices.size();}
+  try{
+   SceneFrame land;world::append_terrain_mesh(*cell->terrain,*cell->cell.grid,land,index.limits().game_units_per_meter,req.max_vertices);
+   // TES4 BTXT quadrants: bottom-left, bottom-right, top-left, top-right.
+   // LAND geometry is emitted row-major as six indices per quad. Use actual
+   // resolved LTEX ICON DDS per quadrant; overlays/texture scale are still partial.
+   std::array<std::int32_t,4> bases{-1,-1,-1,-1};bool any_base=false;
+   for(std::size_t q=0;q<4;++q){const auto& layer=cell->terrain->base_textures[q];if(layer&&layer->diffuse_path){any_base=true;bases[q]=load_diffuse(*layer->diffuse_path);}}
+   // Classic Oblivion diagnostic estimate: 12 texture repeats per cell, as documented by OpenMW ESM4 LAND reader.
+   if(any_base)for(auto& v:land.vertices)for(auto& uv:v.uv)uv*=world::terrain_probe_texture_repeat_game_units/(world::cell_game_units/12.f);
+   if(!cell->terrain->overlay_textures.empty())out.diagnostics.push_back("LAND: original overlay texture blending is not implemented");
+   merge(out.frame,land,req,bases[0]);out.terrain_vertices=land.vertices.size();
+   if(any_base&&!std::all_of(bases.begin(),bases.end(),[&](auto b){return b==bases[0];})){
+    const auto first=out.frame.batches.back().first_index;out.frame.batches.pop_back();
+    for(std::uint32_t row=0;row<32;++row)for(std::uint32_t half=0;half<2;++half){
+     const auto q=(row>=16?2u:0u)+half;
+     const MeshBatch b{first+(row*32u+half*16u)*6u,96u,bases[q]};
+     if(!out.frame.batches.empty()&&out.frame.batches.back().texture_index==b.texture_index&&out.frame.batches.back().first_index+out.frame.batches.back().index_count==b.first_index)out.frame.batches.back().index_count+=b.index_count;
+     else out.frame.batches.push_back(b);
+    }
+   }
+  }
   catch(const std::exception& e){out.diagnostics.push_back(std::string("LAND: ")+e.what());}
  }
  for(std::size_t r=0;r<cell->references.size();r++){
@@ -105,13 +124,13 @@ Result import_indexed_cell(const library::DataLibrary& library,world::Index& ind
  out.frame.terrain_lighting=true;frame_bounds(out.frame);
  return out;
 }
-PreviewResult preview_skyrim_master(const library::DataLibrary& lib){
+static PreviewResult preview_master(const library::DataLibrary& lib, std::string expected){
  const data::Plugin* master=nullptr;
- for(const auto& p:lib.plugins())if(fold(p.path().filename().string())=="skyrim.esm"){
-  if(master)throw std::runtime_error("ambiguous Skyrim.esm");
+ for(const auto& p:lib.plugins())if(fold(p.path().filename().string())==expected){
+  if(master)throw std::runtime_error("ambiguous "+expected);
   master=&p;
  }
- if(!master)throw std::runtime_error("Skyrim.esm not indexed");
+ if(!master)throw std::runtime_error(expected+" not indexed");
  auto index=world::Index::build(*master);
  // Prefer Tamriel when present, then cells near each world origin, stable by IDs.
  std::vector<const world::Cell*> candidates;
@@ -132,9 +151,20 @@ PreviewResult preview_skyrim_master(const library::DataLibrary& lib){
    auto imported=import_indexed_cell(lib,index,req);
    if(!imported.terrain_vertices)continue;
    auto w=index.worldspaces().find(c->worldspace);
-   return {std::move(imported),c->id,w==index.worldspaces().end()?std::string{}:w->second.editor_id};
+   return {std::move(imported),c->id,w==index.worldspaces().end()?std::string{}:w->second.editor_id,master->path().filename().string()};
   }catch(const std::exception& e){last_error=e.what();}
  }
  throw std::runtime_error("no readable exterior LAND in first 64 master cells: "+last_error);
+}
+PreviewResult preview_skyrim_master(const library::DataLibrary& lib){return preview_master(lib,"skyrim.esm");}
+PreviewResult preview_game_master(const library::DataLibrary& lib){
+ bool skyrim=false,oblivion=false;
+ for(const auto& p:lib.plugins()){
+  const auto name=fold(p.path().filename().string());
+  skyrim|=name=="skyrim.esm";oblivion|=name=="oblivion.esm";
+ }
+ if(skyrim&&oblivion)throw std::runtime_error("Both Skyrim.esm and Oblivion.esm present; choose a separate licensed game installation");
+ if(!skyrim&&!oblivion)throw std::runtime_error("No supported Skyrim.esm or Oblivion.esm master indexed");
+ return preview_master(lib,oblivion?"oblivion.esm":"skyrim.esm");
 }
 } // namespace sky::importer

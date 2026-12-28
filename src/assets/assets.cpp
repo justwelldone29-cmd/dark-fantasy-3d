@@ -490,9 +490,287 @@ std::uint8_t channel(std::uint32_t pixel, std::uint32_t mask, std::uint8_t absen
     return std::uint8_t((std::uint64_t(val) * 255 + max / 2u) / max);
 }
 
+constexpr std::string_view obl_line="Gamebryo File Format, Version 20.0.0.5\n";
+bool oblivion_header(Bytes bytes) {
+    return bytes.size()>=obl_line.size()&&std::equal(obl_line.begin(),obl_line.end(),bytes.begin());
+}
+// TES IV files predate the block-size and indexed-string tables. Parse the
+// documented sequential layouts in order; an unknown type has no safely
+// recoverable boundary. This deliberately does not scan for guessed offsets.
+struct OblBlock {
+    std::optional<Object> object;
+    std::string name;
+    std::optional<NifMesh> data;
+    std::int32_t data_ref=-1,texture_property=-1,base_source=-1;
+    bool shape=false,strip=false,skin=false,usable=true;
+    std::uint32_t base_uv=0;
+    bool base_transform=false;
+    std::optional<std::string> external_path;
+};
+void obl_refs(Reader& r,const NifHeader& h,const Limits& limits) {
+    auto n=r.u32();bounded_count(n,limits.max_graph_edges,"Oblivion reference list");r.need(mul(n,4));
+    for(std::uint32_t i=0;i<n;++i)(void)ref(r,h);
+}
+std::string obl_net(Reader& r,const NifHeader& h,MeshBudget& budget) {
+    auto name=size_string(r,budget.limits,budget.string_bytes);
+    obl_refs(r,h,budget.limits);(void)ref(r,h);
+    return name;
+}
+Object obl_av(Reader& r,const NifHeader& h,MeshBudget& budget,OblBlock& info) {
+    Object o;info.name=obl_net(r,h,budget);(void)r.u16(); // pre-stream-27 flags
+    o.local.translation=r.vec3();for(float& v:o.local.rotation)v=r.f32();o.local.scale=r.f32();
+    const auto n=r.u32();bounded_count(n,budget.limits.max_blocks,"Oblivion AV property references");r.need(mul(n,4));
+    for(std::uint32_t i=0;i<n;++i) {
+        const auto prop=ref(r,h);
+        if(prop>=0&&type_name(h,std::size_t(prop))=="NiTexturingProperty") {
+            if(info.texture_property>=0&&info.texture_property!=prop)fail("multiple legacy texturing properties on one object");
+            info.texture_property=prop;
+        }
+    }
+    (void)ref(r,h);return o; // collision reference
+}
+Object obl_node(Reader& r,const NifHeader& h,MeshBudget& budget,OblBlock& info,std::size_t& edges) {
+    auto o=obl_av(r,h,budget,info);const auto n=r.u32();
+    bounded_count(n,budget.limits.max_blocks,"Oblivion node child count");
+    edges=add(edges,n);bounded_count(edges,budget.limits.max_graph_edges,"Oblivion scene graph edges");
+    r.need(mul(n,4));o.children.reserve(n);
+    for(std::uint32_t i=0;i<n;++i)o.children.push_back(ref(r,h));
+    obl_refs(r,h,budget.limits);return o; // effects
+}
+NifMesh obl_geometry(Reader& r,const NifHeader& h,MeshBudget& budget,OblBlock& info,bool strips) {
+    NifMesh m;(void)r.i32();const auto n=r.u16();r.skip(2); // group ID, keep/compress flags
+    const bool present=r.u8()!=0;
+    info.usable=present&&n!=0;
+    budget.take_vertices(n);m.vertices.resize(n);
+    if(present){r.need(mul(n,12));for(auto& v:m.vertices)v.position=r.vec3();}
+    const auto flags=r.u16(); // TES IV NiGeometryDataFlags; no material CRC
+    m.has_normals=r.u8()!=0;
+    if(m.has_normals) {
+        r.need(mul(n,12));for(auto& v:m.vertices)v.normal=r.vec3();
+        if(flags&0x1000u){for(std::size_t k=0;k<mul(n,2);++k)(void)r.vec3();}
+    }
+    (void)r.vec3();(void)r.f32();m.has_colors=r.u8()!=0;
+    if(m.has_colors){r.need(mul(n,16));for(auto& v:m.vertices)for(auto& c:v.color)c=r.f32();}
+    const auto sets=std::uint32_t(flags&63u);m.has_uv=sets!=0;
+    r.need(mul(mul(n,sets),8));
+    for(std::uint32_t set=0;set<sets;++set)for(auto& v:m.vertices) {
+        const std::array<float,2> uv{r.f32(),r.f32()};if(set==0)v.uv=uv;
+    }
+    (void)r.u16(); // consistency
+    if(ref(r,h)>=0)info.usable=false; // additional geometry is not evaluated
+    const auto triangles=r.u16();
+    if(!strips) {
+        const auto points=r.u32();if(points!=mul(triangles,3))fail("Oblivion triangle point count mismatch");
+        const bool has_triangles=r.u8()!=0;
+        if(has_triangles&&triangles)read_triangle_indices(r,m,triangles,budget);else info.usable=false;
+        const auto groups=r.u16();
+        for(std::uint16_t i=0;i<groups;++i){const auto count=r.u16();r.need(mul(count,2));
+            for(std::uint16_t j=0;j<count;++j)if(r.u16()>=n)fail("Oblivion match-group vertex index out of range");}
+    }else{
+        const auto count=r.u16();r.need(mul(count,2));std::vector<std::uint16_t> lengths;lengths.reserve(count);
+        std::size_t total=0,candidate_triangles=0;
+        for(std::uint16_t i=0;i<count;++i){auto len=r.u16();lengths.push_back(len);total=add(total,len);if(len>2)candidate_triangles=add(candidate_triangles,len-2);}
+        const bool has_points=r.u8()!=0;
+        if(has_points){
+            bounded_count(total,budget.limits.max_indices,"Oblivion strip points");
+            bounded_count(mul(candidate_triangles,3),budget.limits.max_indices,"Oblivion strip triangle budget");r.need(mul(total,2));
+            for(auto len:lengths){std::uint16_t a=0,b=0;
+                for(std::uint32_t j=0;j<len;++j){const auto c=r.u16();if(c>=n)fail("Oblivion strip vertex index out of range");
+                    if(j>=2&&a!=b&&b!=c&&a!=c){budget.take_indices(3);
+                        if(j&1u)m.indices.insert(m.indices.end(),{b,a,c});else m.indices.insert(m.indices.end(),{a,b,c});}
+                    a=b;b=c;}}
+            if(triangles!=candidate_triangles&&triangles!=m.indices.size()/3)fail("Oblivion strip triangle count mismatch");
+        }else info.usable=false;
+        if(m.indices.empty())info.usable=false;
+    }
+    return m;
+}
+struct OblTexDesc {std::int32_t source=-1;std::uint32_t uv_set=0;bool transform=false;};
+OblTexDesc obl_texdesc(Reader& r,const NifHeader& h) {
+    OblTexDesc d;d.source=ref(r,h);(void)r.u32();(void)r.u32(); // clamp/filter
+    d.uv_set=r.u32();d.transform=r.u8()!=0;
+    if(d.transform){for(int i=0;i<5;++i)(void)r.f32();(void)r.u32();(void)r.f32();(void)r.f32();}
+    return d;
+}
+void obl_texturing(Reader& r,const NifHeader& h,MeshBudget& budget,OblBlock& info) {
+    (void)obl_net(r,h,budget);(void)r.u32(); // apply mode
+    const auto count=r.u32();bounded_count(count,10,"Oblivion regular texture map count");
+    // Base/dark/detail/gloss/glow bools always present; bump/decal slots
+    // depend on count. Only the documented base slot is a diffuse candidate.
+    for(unsigned i=0;i<5;++i)if(r.u8()!=0){budget.take_slots(1);auto d=obl_texdesc(r,h);
+        if(i==0){info.base_source=d.source;info.base_uv=d.uv_set;info.base_transform=d.transform;}}
+    if(count>5&&r.u8()!=0){budget.take_slots(1);(void)obl_texdesc(r,h);for(int i=0;i<6;++i)(void)r.f32();}
+    for(unsigned i=6;i<count;++i)if(r.u8()!=0){budget.take_slots(1);(void)obl_texdesc(r,h);}
+    auto shader_maps=r.u32();bounded_count(shader_maps,256,"Oblivion shader texture map count");
+    for(std::uint32_t i=0;i<shader_maps;++i)if(r.u8()!=0){budget.take_slots(1);(void)obl_texdesc(r,h);(void)r.u32();}
+}
+void obl_source(Reader& r,const NifHeader& h,MeshBudget& budget,OblBlock& info) {
+    (void)obl_net(r,h,budget);const auto external=r.u8();if(external>1)fail("invalid Oblivion texture source kind");
+    auto src=size_string(r,budget.limits,budget.string_bytes);(void)ref(r,h); // NiPixelData reference
+    r.skip(12); // FormatPrefs
+    (void)r.u8();(void)r.u8(); // static, Direct Render
+    if(external)info.external_path=std::move(src);
+}
+bool obl_property(Reader& r,const NifHeader& h,MeshBudget& budget,std::string_view type) {
+    std::size_t floats=0,bytes=0;
+    if(type=="NiMaterialProperty")floats=14; // ambient/diffuse/specular/emissive + gloss/alpha
+    else if(type=="NiAlphaProperty")bytes=3;
+    else if(type=="NiSpecularProperty"||type=="NiShadeProperty"||type=="NiWireframeProperty"||type=="NiDitherProperty")bytes=2;
+    else if(type=="NiVertexColorProperty")bytes=10;
+    else if(type=="NiZBufferProperty")bytes=6;
+    else if(type=="NiStencilProperty")bytes=29;
+    else if(type=="NiFogProperty"){bytes=2;floats=4;}
+    else return false;
+    (void)obl_net(r,h,budget);r.skip(bytes);for(std::size_t i=0;i<floats;++i)(void)r.f32();return true;
+}
+bool obl_extra(Reader& r,MeshBudget& budget,std::string_view type) {
+    if(type!="NiStringExtraData"&&type!="NiBinaryExtraData"&&type!="NiIntegerExtraData"&&type!="BSXFlags"&&
+       type!="NiFloatExtraData"&&type!="NiBooleanExtraData"&&type!="NiFloatsExtraData"&&type!="NiStringsExtraData"&&
+       type!="NiVectorExtraData"&&type!="NiIntegersExtraData"&&type!="BSFurnitureMarker")return false;
+    (void)size_string(r,budget.limits,budget.string_bytes);
+    if(type=="NiStringExtraData")(void)size_string(r,budget.limits,budget.string_bytes);
+    else if(type=="NiBinaryExtraData")r.skip(r.u32());
+    else if(type=="NiBooleanExtraData")r.skip(1);
+    else if(type=="NiFloatsExtraData"||type=="NiIntegersExtraData")r.skip(mul(r.u32(),4));
+    else if(type=="NiStringsExtraData"){auto n=r.u32();bounded_count(n,budget.limits.max_strings,"Oblivion extra strings");for(std::uint32_t i=0;i<n;++i)(void)size_string(r,budget.limits,budget.string_bytes);}
+    else if(type=="NiVectorExtraData")r.skip(16);
+    else if(type=="BSFurnitureMarker")r.skip(mul(r.u32(),16));
+    else r.skip(4);
+    return true;
+}
+bool obl_collision(Reader& r,const NifHeader& h,const Limits& limits,std::string_view type) {
+    // Consume only documented structural collision fields. No Havok code or
+    // collision simulation is executed; MOPP data remains opaque.
+    if(type=="bhkCollisionObject"||type=="bhkPCollisionObject"||type=="bhkSPCollisionObject"||type=="bhkBlendCollisionObject") {
+        (void)ref(r,h);r.skip(2);(void)ref(r,h);if(type=="bhkBlendCollisionObject")r.skip(8);
+    }else if(type=="bhkRigidBody"||type=="bhkRigidBodyT") {
+        (void)ref(r,h);r.skip(4+20+4); // filter, world info, entity info
+        r.skip(20+128+32+4+12); // documented BS11 bhkRigidBodyCInfo550_660 groups
+        obl_refs(r,h,limits);r.skip(4);
+    }else if(type=="bhkMoppBvTreeShape") {
+        (void)ref(r,h);r.skip(16);const auto data=r.u32();r.skip(16);r.skip(data);
+    }else if(type=="bhkPackedNiTriStripsShape") {
+        const auto n=r.u16();r.skip(mul(n,12));r.skip(52);(void)ref(r,h);
+    }else if(type=="hkPackedNiTriStripsData") {
+        const auto n=r.u32();bounded_count(mul(n,3),limits.max_indices,"packed collision indices");
+        r.need(mul(n,20));std::uint16_t largest=0;
+        for(std::uint32_t i=0;i<n;++i){for(int j=0;j<3;++j)largest=std::max(largest,r.u16());r.skip(14);}
+        const auto v=r.u32();bounded_count(v,limits.max_vertices,"packed collision vertices");if(n&&largest>=v)fail("packed collision index out of range");r.skip(mul(v,12));
+    }else if(type=="bhkNiTriStripsShape") {
+        r.skip(48);obl_refs(r,h,limits);r.skip(mul(r.u32(),4));
+    }else if(type=="bhkListShape") {
+        obl_refs(r,h,limits);r.skip(28);r.skip(mul(r.u32(),4));
+    }else if(type=="bhkSphereShape")r.skip(8);
+    else if(type=="bhkBoxShape")r.skip(32);
+    else if(type=="bhkCapsuleShape")r.skip(48);
+    else if(type=="bhkCylinderShape")r.skip(64);
+    else if(type=="bhkConvexVerticesShape") {
+        r.skip(32);auto n=r.u32();bounded_count(n,limits.max_vertices,"collision convex vertices");r.skip(mul(n,16));
+        n=r.u32();bounded_count(n,limits.max_vertices,"collision convex planes");r.skip(mul(n,16));
+    }else if(type=="bhkTransformShape"||type=="bhkConvexTransformShape") {
+        (void)ref(r,h);r.skip(80);
+    }else if(type=="bhkAabbPhantom"||type=="bhkSimpleShapePhantom") {
+        (void)ref(r,h);r.skip(24+8+(type=="bhkAabbPhantom"?32:64));
+    }else return false;
+    return true;
+}
+
+NifDocument parse_oblivion(Bytes bytes,const Limits& limits) {
+    bound_file(bytes,limits);Reader r(bytes);r.skip(obl_line.size());
+    NifDocument doc;auto& h=doc.header;h.has_serialized_block_sizes=false;
+    h.version=r.u32();if(h.version!=0x14000005u)fail("Oblivion NIF binary version mismatch");
+    h.endian=r.u8();if(h.endian!=1)fail("big-endian Oblivion NIF not supported");
+    h.user_version=r.u32();if(h.user_version!=10&&h.user_version!=11)fail("Oblivion NIF user version must be 10 or 11");
+    const auto n=r.u32();bounded_count(n,limits.max_blocks,"Oblivion block count");
+    h.bs_version=r.u32();if(h.bs_version!=11)fail("Oblivion NIF requires Bethesda stream 11");
+    h.author=export_string(r);h.process_script=export_string(r);h.export_script=export_string(r);
+    const auto types=r.u16();bounded_count(types,limits.max_strings,"Oblivion block types");
+    if((!types&&n)||types>32767)fail("invalid Oblivion type count");
+    MeshBudget budget{0,0,0,0,limits};h.block_types.reserve(types);
+    for(std::uint16_t i=0;i<types;++i){auto t=size_string(r,limits,budget.string_bytes);if(t.empty()||t.size()>256||t.find('\0')!=std::string::npos)fail("invalid Oblivion block type");h.block_types.push_back(std::move(t));}
+    r.need(mul(n,2));h.blocks.resize(n);
+    for(auto& b:h.blocks){b.type_index=r.u16();if(b.type_index>=types)fail("Oblivion block type index outside table");}
+    const auto groups=r.u32();bounded_count(groups,limits.max_blocks,"Oblivion group count");r.skip(mul(groups,4));h.payload_offset=r.pos();
+    std::vector<OblBlock> blocks(n);std::size_t edges=0;
+    auto diagnostic=[&](std::size_t i,std::string reason){if(doc.diagnostics.size()<limits.max_blocks)doc.diagnostics.push_back({i,std::move(reason)});};
+    for(std::size_t i=0;i<n;++i){
+        auto& b=h.blocks[i];auto& info=blocks[i];const auto type=type_name(h,i);b.offset=r.pos();
+        if(type=="NiNode"||type=="NiBone"||type=="NiBillboardNode"||type=="NiSwitchNode"||type=="NiLODNode") {
+            auto object=obl_node(r,h,budget,info,edges);
+            if(type=="NiBillboardNode"){(void)r.u16();diagnostic(i,"billboard orientation not evaluated");}
+            else if(type=="NiSwitchNode"||type=="NiLODNode"){
+                (void)r.u16();const auto active=r.u32();
+                if(type=="NiLODNode"){(void)ref(r,h);diagnostic(i,"camera-dependent LOD selection not evaluated");}
+                else if(active<object.children.size()){auto selected=object.children[active];object.children={selected};info.object=std::move(object);}
+                else diagnostic(i,"switch node has no valid active child");
+            }else info.object=std::move(object);
+        }else if(type=="NiTriShape"||type=="NiTriStrips") {
+            info.object=obl_av(r,h,budget,info);info.shape=true;info.strip=type=="NiTriStrips";
+            info.data_ref=ref(r,h);info.skin=ref(r,h)>=0;
+            if(r.u8()!=0){(void)size_string(r,limits,budget.string_bytes);(void)r.i32();} // legacy MaterialData shader name/extra
+        }else if(type=="NiTriShapeData"||type=="NiTriStripsData")info.data=obl_geometry(r,h,budget,info,type=="NiTriStripsData");
+        else if(type=="NiTexturingProperty")obl_texturing(r,h,budget,info);
+        else if(type=="NiSourceTexture")obl_source(r,h,budget,info);
+        else if(type=="NiRangeLODData"){r.skip(12);r.skip(mul(r.u32(),8));}
+        else if(type=="NiScreenLODData"){r.skip(32);r.skip(mul(r.u32(),4));}
+        else if(obl_property(r,h,budget,type)||obl_extra(r,budget,type)){}
+        else if(obl_collision(r,h,limits,type))diagnostic(i,"collision block structurally read; physics not imported");
+        else fail("unsupported unsized Oblivion NIF block "+std::to_string(i)+" ("+std::string(type)+"); cannot determine next boundary");
+        b.size=r.pos()-b.offset;if(!b.size)fail("zero-size Oblivion block");
+    }
+    h.footer_offset=r.pos();const auto nr=r.u32();bounded_count(nr,limits.max_blocks,"Oblivion root count");r.need(mul(nr,4));
+    for(std::uint32_t i=0;i<nr;++i){auto root=ref(r,h);if(root<0)fail("null Oblivion root reference");h.roots.push_back(root);}r.end("Oblivion footer");
+    // Resolve geometry references only after all sequential objects are read.
+    // Shared data is copied under an independent decoded output budget.
+    MeshBudget output{0,0,0,0,limits};
+    for(std::size_t i=0;i<n;++i){auto& info=blocks[i];if(!info.shape)continue;
+        if(info.data_ref<0){diagnostic(i,"shape has no geometry reference");continue;}
+        auto& data=blocks[std::size_t(info.data_ref)];const auto expected=info.strip?"NiTriStripsData":"NiTriShapeData";
+        if(type_name(h,std::size_t(info.data_ref))!=expected||!data.data)fail("Oblivion shape geometry type mismatch");
+        if(!data.usable){diagnostic(i,"geometry lacks supported inline vertices/triangles or has additional data");continue;}
+        output.take_vertices(data.data->vertices.size());output.take_indices(data.data->indices.size());output.take_strings(info.name.size());
+        bounded_count(add(doc.meshes.size(),1),limits.max_meshes,"Oblivion meshes");
+        auto m=*data.data;m.source_block=i;m.data_block=std::size_t(info.data_ref);m.name=info.name;m.has_skin=info.skin;m.local_transform=info.object->local;
+        if(m.has_skin)diagnostic(i,"skin reference present; rigid append disallowed");
+        info.object->mesh=doc.meshes.size();doc.meshes.push_back(std::move(m));
+    }
+    // Static hierarchy and inherited NiTexturingProperty. Unknown/dynamic
+    // node classes do not become fabricated transform roots.
+    struct Visit{std::size_t index,depth;NifTransform parent;std::int32_t inherited;bool exit;};
+    std::vector<std::uint8_t> state(n);std::vector<Visit> stack;bool ambiguous=false;
+    for(auto raw:h.roots){const auto root=std::size_t(raw);if(state[root]==2)continue;
+        if(!blocks[root].object){diagnostic(root,"unsupported or non-AV root");continue;}
+        stack.push_back({root,1,{},-1,false});
+        while(!stack.empty()){
+            auto next=std::move(stack.back());stack.pop_back();if(next.exit){state[next.index]=2;continue;}
+            auto& block=blocks[next.index];if(!block.object)continue;
+            bounded_count(next.depth,limits.max_graph_depth,"Oblivion graph depth");
+            if(state[next.index]==1)fail("cycle in Oblivion NIF graph");
+            if(state[next.index]==2){ambiguous=true;diagnostic(next.index,"multiple parent graph not resolved");continue;}
+            auto& o=*block.object;const auto world=compose(next.parent,o.local);state[next.index]=1;
+            const auto prop=block.texture_property>=0?block.texture_property:next.inherited;
+            if(o.mesh){auto& m=doc.meshes[*o.mesh];m.world_transform=world;m.world_transform_valid=true;
+                if(prop>=0){auto& p=blocks[std::size_t(prop)];m.shader_property=prop;
+                    if(p.base_source>=0){const auto source=std::size_t(p.base_source);if(type_name(h,source)!="NiSourceTexture")fail("Oblivion base texture source type mismatch");
+                        m.legacy_base_uv_set=p.base_uv;m.legacy_base_transform=p.base_transform;
+                        if(blocks[source].external_path){output.take_slots(1);output.take_strings(blocks[source].external_path->size());m.texture_paths.push_back(*blocks[source].external_path);}
+                        else diagnostic(next.index,"embedded NiSourceTexture not decoded");
+                        if(p.base_uv!=0||p.base_transform)diagnostic(next.index,"nonzero UV-set/texture transform not applied");
+                    }
+                }
+            }
+            stack.push_back({next.index,next.depth,{},-1,true});
+            for(auto it=o.children.rbegin();it!=o.children.rend();++it)if(*it>=0){if(stack.size()>=limits.max_blocks)fail("Oblivion graph queue limit");stack.push_back({std::size_t(*it),next.depth+1,world,prop,false});}
+        }
+    }
+    for(auto& m:doc.meshes){if(ambiguous)m.world_transform_valid=false;if(!m.world_transform_valid)diagnostic(m.source_block,"complete static root transform unavailable");}
+    return doc;
+}
+
 } // namespace
 
 NifHeader parse_nif_header(Bytes bytes, const Limits& limits) {
+    if(oblivion_header(bytes))return parse_oblivion(bytes,limits).header;
     bound_file(bytes, limits);
     Reader r(bytes);
     std::string line;
@@ -570,6 +848,7 @@ NifHeader parse_nif_header(Bytes bytes, const Limits& limits) {
 }
 
 NifDocument parse_nif(Bytes bytes, const Limits& limits) {
+    if(oblivion_header(bytes))return parse_oblivion(bytes,limits);
     NifDocument doc;
     doc.header = parse_nif_header(bytes, limits);
     const auto& h = doc.header;
@@ -811,7 +1090,8 @@ std::optional<std::string> normalise_texture_path(std::string_view raw) {
 }
 
 std::optional<std::string> normalised_diffuse_texture_path(const NifMesh& mesh) {
-    if (!mesh.lighting_shader_type || mesh.texture_paths.empty()) return std::nullopt;
+    const bool legacy=mesh.legacy_base_uv_set&&*mesh.legacy_base_uv_set==0&&!mesh.legacy_base_transform;
+    if ((!mesh.lighting_shader_type&&!legacy) || mesh.texture_paths.empty()) return std::nullopt;
     return normalise_texture_path(mesh.texture_paths.front());
 }
 
@@ -1023,6 +1303,23 @@ void av_fixture(Writer& w, std::uint32_t name, float x=0, float y=0, float z=0) 
     for(int i=0;i!=9;++i)w.f((i%4)==0?1.0f:0.0f);
     w.f(1);w.i32(-1);
 }
+void obl_net_fixture(Writer& w,std::string_view name){w.s(name);w.u32(0);w.i32(-1);}
+void obl_av_fixture(Writer& w,std::string_view name,std::int32_t property=-1) {
+    obl_net_fixture(w,name);w.u16(0x000e);w.vec(0,0,0);
+    for(int i=0;i<9;++i)w.f(i%4==0?1.f:0.f);
+    w.f(1);w.u32(property>=0?1:0);if(property>=0)w.i32(property);w.i32(-1);
+}
+std::vector<std::uint8_t> obl_file_fixture(const std::vector<std::pair<std::string_view,const Writer*>>& blocks) {
+    // TES IV uses a type table followed directly by sequential blocks; no
+    // serialized block size or indexed strings. Fixture type names are unique.
+    Writer out;out.str(obl_line);out.u32(0x14000005);out.u8(1);out.u32(11);
+    out.u32(std::uint32_t(blocks.size()));out.u32(11);out.export_empty();out.export_empty();out.export_empty();
+    out.u16(std::uint16_t(blocks.size()));for(auto& block:blocks)out.s(block.first);
+    for(std::size_t i=0;i<blocks.size();++i)out.u16(std::uint16_t(i));
+    out.u32(0);
+    for(auto& block:blocks)out.buf(*block.second);
+    out.u32(1);out.i32(0);return std::move(out.bytes);
+}
 } // namespace
 
 std::vector<std::uint8_t> make_test_nif(bool special_edition) {
@@ -1085,6 +1382,31 @@ std::vector<std::uint8_t> make_test_nif(bool special_edition) {
     for(const auto& block:blocks)out.buf(*block.second);
     out.u32(1);out.i32(0);
     return std::move(out.bytes);
+}
+
+std::vector<std::uint8_t> make_oblivion_test_nif(bool strips) {
+    Writer root,shape,data,texture,source;
+    obl_av_fixture(root,"Oblivion Technical Root");root.u32(1);root.i32(1);root.u32(0);
+    obl_av_fixture(shape,"Oblivion Technical Shape",3);shape.i32(2);shape.i32(-1);shape.u8(0);
+    const auto n=std::uint16_t(strips?4:3);
+    data.i32(0);data.u16(n);data.u8(0);data.u8(0);data.u8(1);
+    if(strips){data.vec(-1,0,0);data.vec(1,0,0);data.vec(-1,0,2);data.vec(1,0,2);}
+    else {data.vec(-1,0,0);data.vec(1,0,0);data.vec(0,0,2);}
+    data.u16(1);data.u8(1);for(std::uint16_t i=0;i<n;++i)data.vec(0,-1,0);
+    data.vec(0,0,1);data.f(2);data.u8(1);
+    for(std::uint16_t i=0;i<n;++i){data.f(i==0?1.f:.25f);data.f(i==1?1.f:.25f);data.f(i>=2?1.f:.25f);data.f(1);}
+    data.f(0);data.f(0);data.f(1);data.f(0);data.f(0);data.f(1);if(strips){data.f(1);data.f(1);}
+    data.u16(0x4000);data.i32(-1);data.u16(strips?2:1);
+    if(strips){data.u16(1);data.u16(4);data.u8(1);for(std::uint16_t i=0;i<4;++i)data.u16(i);}
+    else {data.u32(3);data.u8(1);data.u16(0);data.u16(1);data.u16(2);data.u16(0);}
+    obl_net_fixture(texture,"Legacy Base Texture");texture.u32(2);texture.u32(7);
+    texture.u8(1);texture.i32(4);texture.u32(3);texture.u32(2);texture.u32(0);texture.u8(0);
+    for(int i=0;i<6;++i)texture.u8(0);
+    texture.u32(0); // dark/detail/gloss/glow/bump/decal, shader map count
+    obl_net_fixture(source,"Legacy External DDS");source.u8(1);source.s("textures/technical_fixture.dds");source.i32(-1);
+    source.u32(0);source.u32(1);source.u32(0);source.u8(1);source.u8(1);
+    return obl_file_fixture({{"NiNode",&root},{strips?"NiTriStrips":"NiTriShape",&shape},
+        {strips?"NiTriStripsData":"NiTriShapeData",&data},{"NiTexturingProperty",&texture},{"NiSourceTexture",&source}});
 }
 
 std::vector<std::uint8_t> make_test_dds() {
@@ -1334,8 +1656,8 @@ TechnicalGeometry avatar_shin() {
     return g;
 }
 
-// Encode the generated metres/Y-up proxy into actual Skyrim stream-100
-// BSTriShape bytes. The subsequent loader independently decodes these bytes;
+// Encode the generated metres/Y-up proxy into actual TES IV stream-11
+// NiTriShape/NiTriShapeData bytes. The loader independently decodes them;
 // no direct geometry shortcut is used by the integration path.
 std::vector<std::uint8_t> encode_technical_nif(TechnicalGeometry g,std::string_view name) {
     if(g.vertices.empty()||g.vertices.size()>65535||g.indices.empty()||g.indices.size()%3||g.indices.size()/3>65535)
@@ -1350,27 +1672,17 @@ std::vector<std::uint8_t> encode_technical_nif(TechnicalGeometry g,std::string_v
     const sky::Vec3 center{(lo.x+hi.x)*.5f,(lo.y+hi.y)*.5f,(lo.z+hi.z)*.5f};
     float radius=0;
     for(const auto& v:g.vertices)radius=std::max(radius,std::hypot(v.position.x-center.x,v.position.y-center.y,v.position.z-center.z));
-    auto pack=[](float v){return std::uint8_t(std::lround(std::clamp(v,0.f,1.f)*255.f));};
-    Writer node,shape;av_fixture(node,0);node.u32(1);node.i32(1);node.u32(0);
-    av_fixture(shape,1);shape.vec(center.x*u,-center.z*u,center.y*u);shape.f(radius*u);
-    shape.i32(-1);shape.i32(-1);shape.i32(-1); // skin, shader, alpha
-    constexpr std::uint64_t desc=6ull|(4ull<<16)|(5ull<<24)|(0x429ull<<44);
-    shape.u64(desc);shape.u16(std::uint16_t(g.indices.size()/3));shape.u16(std::uint16_t(g.vertices.size()));
-    shape.u32(std::uint32_t(g.vertices.size()*24+g.indices.size()*2));
-    for(const auto& v:g.vertices) {
-        shape.vec(v.position.x*u,-v.position.z*u,v.position.y*u);shape.u32(0);
-        shape.u8(pack(v.normal.x*.5f+.5f));shape.u8(pack(-v.normal.z*.5f+.5f));shape.u8(pack(v.normal.y*.5f+.5f));shape.u8(128);
-        shape.u8(pack(v.color.x));shape.u8(pack(v.color.y));shape.u8(pack(v.color.z));shape.u8(255);
-    }
-    for(auto i:g.indices) {if(i>=g.vertices.size())fail("technical fixture index range");shape.u16(std::uint16_t(i));}
-    shape.u32(0);
-    Writer out;out.str("Gamebryo File Format, Version 20.2.0.7\n");
-    out.u32(0x14020007);out.u8(1);out.u32(12);out.u32(2);out.u32(100);
-    out.export_empty();out.export_empty();out.export_empty();out.u16(2);out.s("NiNode");out.s("BSTriShape");
-    out.u16(0);out.u16(1);out.u32(std::uint32_t(node.bytes.size()));out.u32(std::uint32_t(shape.bytes.size()));
-    constexpr std::string_view root_name="Technical Root";
-    out.u32(2);out.u32(std::uint32_t(std::max(root_name.size(),name.size())));out.s(root_name);out.s(name);out.u32(0);
-    out.buf(node);out.buf(shape);out.u32(1);out.i32(0);return std::move(out.bytes);
+    Writer node,shape,data;obl_av_fixture(node,"Technical Root");node.u32(1);node.i32(1);node.u32(0);
+    obl_av_fixture(shape,name);shape.i32(2);shape.i32(-1);shape.u8(0); // data, skin, no shader
+    data.i32(0);data.u16(std::uint16_t(g.vertices.size()));data.u8(0);data.u8(0);data.u8(1);
+    for(const auto& v:g.vertices)data.vec(v.position.x*u,-v.position.z*u,v.position.y*u);
+    data.u16(0);data.u8(1); // no UV, source normals
+    for(const auto& v:g.vertices)data.vec(v.normal.x,-v.normal.z,v.normal.y);
+    data.vec(center.x*u,-center.z*u,center.y*u);data.f(radius*u);data.u8(1);
+    for(const auto& v:g.vertices){data.f(v.color.x);data.f(v.color.y);data.f(v.color.z);data.f(1);}
+    data.u16(0x4000);data.i32(-1);data.u16(std::uint16_t(g.indices.size()/3));data.u32(std::uint32_t(g.indices.size()));data.u8(1);
+    for(auto i:g.indices){if(i>=g.vertices.size())fail("technical fixture index range");data.u16(std::uint16_t(i));}
+    data.u16(0);return obl_file_fixture({{"NiNode",&node},{"NiTriShape",&shape},{"NiTriShapeData",&data}});
 }
 } // namespace
 

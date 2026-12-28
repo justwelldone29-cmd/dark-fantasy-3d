@@ -27,3 +27,8 @@
 - Android system ZIP document picker -> read-only descriptor -> streaming C++ ZIP import -> unique app-private Data tree. Windows code is not loaded. Extraction and parsing are separate; report failure and preserve prior imports.
 - Imported-data mode -> DataLibrary -> unique Skyrim.esm index -> candidate exterior LAND -> actual static NIF references / supported diffuse DDS -> Vulkan preview; no guessed mod load order or replacement demo content. Missing assets or unsupported records are not fabricated.
 - Technical test location -> generated ESM/BSA/NIF/DDS -> same CELL importer -> one cached static Vulkan scene; third-person movement samples actual decoded LAND, and independently updates a ten-part technical avatar. This is numeric gait and heightfield testing, not Havok or Skyrim character animation.
+
+## M4 legacy branch
+- Classic TES4 20-byte ESM/GRUP framing distinguished from 24-byte Skyrim-family framing; load order cannot mix these generations. BSA103 read and zlib extraction, sequential NIF 20.0.0.5 stream 11 with known block layouts (unknown block types fail safely). Actual LTEX ICON path resolution and per-quadrant BTXT base textures on LAND; overlays, full texture material fidelity and real game data still unverified.
+- RAR4/5 decode uses native pinned libarchive, not a Windows tool. Private bounded two-pass extraction selects one recognized master and allowlisted Data paths, never EXE/DLL. ZIP/ZIP64 remains native selective streaming. Archive recognition does not verify game authenticity/licensing.
+- Classic SCPT inspection and TES4SAVEGAME headers are diagnostics only, no quest/script VM or save restoration. No gameplay compatibility claim.

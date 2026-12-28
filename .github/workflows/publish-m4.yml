@@ -1,0 +1,24 @@
+name: Publish SkyCompat Oblivion M4
+on:
+  push:
+    branches: [oblivion-native-engine]
+    paths:
+      - '.github/workflows/publish-m4.yml'
+      - 'releases/SkyCompat-0.1.4-m4-arm64-debug.apk'
+      - 'releases/SkyCompat-0.1.4-m4-source.zip'
+      - 'releases/SkyCompat-M4-host-vulkan.png'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo "7360075f26c095631f43f2fdc8564336ab4cd15acd81e7ccfacb081917cbe064  releases/SkyCompat-0.1.4-m4-arm64-debug.apk" | sha256sum --check
+          echo "abbc1e12fd0d366d2546fcba5c315309872cecbf522503be600cc5648bccb781  releases/SkyCompat-0.1.4-m4-source.zip" | sha256sum --check
+          echo "15a8f7d48e59a7c9dfba7af176a856016197b690be9ee7a39423d07005dfcfa1  releases/SkyCompat-M4-host-vulkan.png" | sha256sum --check
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create oblivion-native-v0.1.4-m4 releases/SkyCompat-0.1.4-m4-arm64-debug.apk releases/SkyCompat-0.1.4-m4-source.zip releases/SkyCompat-M4-host-vulkan.png --target "$GITHUB_SHA" --title "SkyCompat M4 — Classic Oblivion and RAR" --notes "Native ARM64 C++ Vulkan data preview, TES4 classic framing, BSA103, BS11 NIF, LAND base textures, selective ZIP/RAR4/5 import using pinned libarchive with CRC checks, orientation hotfix. Synthetic fixtures only, no proprietary assets. Physical M4 phone and original legal game data unverified. Not full gameplay." --prerelease --latest=false

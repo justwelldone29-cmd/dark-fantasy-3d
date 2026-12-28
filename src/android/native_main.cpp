@@ -2,6 +2,7 @@
 #include <sky/render.hpp>
 #include <sky/types.hpp>
 #include <sky/data.hpp>
+#include <sky/archive_import.hpp>
 #include <sky/zip_import.hpp>
 #include <sky/runtime.hpp>
 #include <sky/assets.hpp>
@@ -223,10 +224,10 @@ struct State {
             try {
                 const char* base=app->activity->internalDataPath;
                 if (!base||!*base) throw std::runtime_error("Internal app data directory missing");
-                const auto directory=std::filesystem::path(base)/(mode==Mode::Location?"synthetic_location_m3":mode==Mode::Terrain?"synthetic_terrain_m2":"synthetic_probe");
+                const auto directory=std::filesystem::path(base)/(mode==Mode::Location?"synthetic_oblivion_location_m4":mode==Mode::Terrain?"synthetic_terrain_m2":"synthetic_probe");
                 std::filesystem::create_directories(directory);
-                auto report=mode==Mode::Location?sky::probe::run_location_probe(directory):mode==Mode::Terrain?sky::probe::run_terrain_probe(directory):sky::probe::run_technical_probe(directory);
-                populate_slot(selected,std::move(report),mode==Mode::Location?"Technical location":mode==Mode::Terrain?"Terrain":"Formats",mode!=Mode::Formats);
+                auto report=mode==Mode::Location?sky::probe::run_oblivion_location_probe(directory):mode==Mode::Terrain?sky::probe::run_terrain_probe(directory):sky::probe::run_technical_probe(directory);
+                populate_slot(selected,std::move(report),mode==Mode::Location?"TES IV technical location":mode==Mode::Terrain?"Terrain":"Formats",mode!=Mode::Formats);
             } catch (const std::exception& e) {
                 selected.summary=std::string("Technical probe failed: ")+e.what(); selected.valid=false;
             } catch (...) { selected.summary="Technical probe failed (unknown error)"; selected.valid=false; }
@@ -238,7 +239,7 @@ struct State {
         { std::lock_guard lock(prepared_mutex); pending=std::move(prepared_import); prepared_import.reset(); }
         if (!pending) return; // No successful explicit preparation; never relabel a fixture.
         Slot fresh;
-        populate_slot(fresh,std::move(*pending),"Selected real Skyrim CELL (partial import)",false);
+        populate_slot(fresh,std::move(*pending),"Selected real game master CELL (partial import)",false);
         if (!fresh.valid) return;
         imported=std::move(fresh); mode=Mode::Imported; announce_mode();
     }
@@ -460,7 +461,7 @@ int32_t input(android_app* app, AInputEvent* event) {
                 if (relative<.25f) java_call(app,"showMainMenu");
                 else if (relative<.5f) java_call(app,"showReportDialog");
                 else if (relative<.75f) request_reset();
-                else java_call(app,"selectGameZip");
+                else java_call(app,"selectGameArchive");
             }
             s.menu.clear();
         }
@@ -486,8 +487,8 @@ std::string index_document(int fd,bool archive) {
             auto b=sky::data::BsaArchive::open_fd(fd,"Selected.bsa",limits);
             return "BSA v"+std::to_string(b.header().version)+": "+std::to_string(b.entries().size())+" indexed entries";
         }
-        auto p=sky::data::Plugin::open_fd(fd,"Skyrim.esm",limits);
-        return "TES4 plugin: "+std::to_string(p.records().size())+" indexed records / "+std::to_string(p.groups().size())+" groups";
+        auto p=sky::data::Plugin::open_fd(fd,"Selected.esm",limits);
+        return std::string(p.header().format==sky::data::PluginFormat::Oblivion?"Oblivion (20-byte records)":"Skyrim-family (24-byte records)")+": "+std::to_string(p.records().size())+" indexed records / "+std::to_string(p.groups().size())+" groups";
     } catch (const sky::data::DataError& error) {
         using E=sky::data::ErrorCode;
         const char* reason="index failed";
@@ -556,17 +557,17 @@ Java_org_skycompat_engine_SkyActivity_nativeIndexDocument(JNIEnv* env,jclass,jin
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_org_skycompat_engine_SkyActivity_nativeImportGameZip(JNIEnv* env,jobject activity,jint fd,jstring root) {
+Java_org_skycompat_engine_SkyActivity_nativeImportGameArchive(JNIEnv* env,jobject activity,jint fd,jstring root) {
     std::unique_lock lock(extraction_mutex,std::try_to_lock);
-    if (!lock.owns_lock()) return strings(env,{"error","","Another ZIP import is running."});
+    if (!lock.owns_lock()) return strings(env,{"error","","Another game archive import is running."});
     try {
         const auto path=utf8(env,root);
         jclass cls=env->GetObjectClass(activity);
-        const auto progress=env->GetMethodID(cls,"onZipProgress","(JJII)Z");
-        const auto cancelled=env->GetMethodID(cls,"isZipCancelled","()Z");
+        const auto progress=env->GetMethodID(cls,"onArchiveProgress","(JJII)Z");
+        const auto cancelled=env->GetMethodID(cls,"isArchiveCancelled","()Z");
         env->DeleteLocalRef(cls);
         if (!progress||!cancelled||env->ExceptionCheck()) {
-            env->ExceptionClear(); return strings(env,{"error","","ZIP import UI callback unavailable."});
+            env->ExceptionClear(); return strings(env,{"error","","Archive import UI callback unavailable."});
         }
         auto check_cancel=[&] {
             const auto v=env->CallBooleanMethod(activity,cancelled);
@@ -575,7 +576,7 @@ Java_org_skycompat_engine_SkyActivity_nativeImportGameZip(JNIEnv* env,jobject ac
         };
         auto last=std::chrono::steady_clock::time_point{};
         bool callback_cancel=false;
-        const auto report=sky::zipimport::import_fd(fd,path,{},[&](const sky::zipimport::Progress& p){
+        const auto report=sky::archiveimport::import_game_fd(fd,path,{},[&](const sky::zipimport::Progress& p){
             const auto now=std::chrono::steady_clock::now();
             if (p.bytes_done!=p.bytes_total && now-last<std::chrono::milliseconds(200)) return;
             last=now;
@@ -583,10 +584,11 @@ Java_org_skycompat_engine_SkyActivity_nativeImportGameZip(JNIEnv* env,jobject ac
             if (env->ExceptionCheck()) { env->ExceptionClear(); callback_cancel=true; }
             if (v!=JNI_TRUE) callback_cancel=true;
         },[&]{return callback_cancel||check_cancel();});
-        return strings(env,{"ok",report.data_directory.string(),"Committed "+std::to_string(report.extracted_files)+" Data files / "+std::to_string(report.extracted_bytes)+" bytes. Skipped "+std::to_string(report.skipped_files)+" non-imported files. No executable files launched."});
+        const auto game=report.game==sky::zipimport::Game::oblivion?"Oblivion (classic TES IV)":"Skyrim-family TES V";
+        return strings(env,{"ok",report.data_directory.string(),std::string("Detected master family: ")+game+"; master "+report.master_filename+". Committed "+std::to_string(report.extracted_files)+" Data files / "+std::to_string(report.extracted_bytes)+" bytes. Skipped "+std::to_string(report.skipped_files)+" non-imported files. No executable files launched. This is format recognition, not proof of game authenticity or full compatibility."});
     } catch (const std::exception& e) {
-        return strings(env,{"error","",std::string("ZIP import refused: ")+e.what()});
-    } catch (...) { return strings(env,{"error","","ZIP import failed."}); }
+        return strings(env,{"error","",std::string("Game archive import refused: ")+e.what()});
+    } catch (...) { return strings(env,{"error","","Game archive import failed."}); }
 }
 extern "C" JNIEXPORT jobjectArray JNICALL
 Java_org_skycompat_engine_SkyActivity_nativePrepareImportedData(JNIEnv* env,jclass,jstring path) {

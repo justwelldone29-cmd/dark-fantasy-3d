@@ -6,6 +6,7 @@
 #include <string>
 
 namespace sky::zipimport {
+enum class Game { skyrim, oblivion }; // identifies framed master family, not authenticity/version
 // Conservative limits for a whole-game ZIP; extraction streams in bounded chunks.
 struct Limits {
     std::uint64_t max_zip_bytes = 128ull << 30;
@@ -26,6 +27,8 @@ struct Result {
     std::uint64_t extracted_bytes=0;
     std::size_t extracted_files=0,skipped_files=0;
     std::string archive_data_root;
+    Game game=Game::skyrim;
+    std::string master_filename;
 };
 using ProgressCallback=std::function<void(const Progress&)>;
 using CancelCallback=std::function<bool()>;

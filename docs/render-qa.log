@@ -70,23 +70,3 @@ initial buffer allocations; no further static uploads/reallocations.
 Alternate 240-tick run: 20.4301m, 5.39999m/s, grounded/unblocked; thirteen
 presented poses, one static geometry upload, two dynamic allocations.
 No physical Android device or original Skyrim Data involved.
-
-M3.1 device-reported orientation hotfix:
-User's first physical phone screenshot showed sideways/stretched 3D terrain
-with an upright Java overlay. Implemented official Android Vulkan pre-rotation:
-logical currentExtent distinct from natural image extent; 90/270 rotations
-(including mirrored quarter turns) exchange image axes; camera aspect uses
-logical resolution; clip-space positive clockwise rotation/reflection preserves
-depth and perspective. preTransform=currentTransform for compatible natural
-extent, identity/compositor fallback when required and supported. Added surface
-extent/transform diagnostics. Tests: 82 plain core, 78 core + 62 actual host
-Vulkan pixel/lifecycle assertions, including all 8 transform layouts and
-non-square framebuffer readback compared to mathematical rotation/reflection
-of all pixels (<=4 edge-pixel tolerance). No static mesh/texture uploads on
-orientation recreation; no Vulkan validation/VUID diagnostics observed. Actual
-headless WSI reports identity; transform simulation uses same app renderer code
-but does not pretend that host WSI supports Android orientation. Official guide:
-https://developer.android.com/games/optimize/vulkan-prerotation
-ARM64 NDK r27d API26 strict compile/link, --no-undefined, system Vulkan and all
-LOAD alignment 0x4000 passed independently. Hotfix APK still needs test on the
-reporting physical device; not claiming the original phone bug cleared yet.

@@ -43,7 +43,7 @@ public final class SkyActivity extends NativeActivity {
     // System.loadLibrary also registers it for JVM JNI method resolution.
     static { System.loadLibrary("skycompat"); }
     private static final int PICK_DATA_DIRECTORY = 4201;
-    private static final int PICK_GAME_ZIP = 4202;
+    private static final int PICK_GAME_ARCHIVE = 4202;
     private static final int MODE_LOCATION = 0, MODE_TERRAIN = 1, MODE_FORMATS = 2;
     private static final String IMPORT_PREF = "imported_data_directory";
     private static final int MAX_DIRECTORY_ENTRIES = 4096;
@@ -57,7 +57,7 @@ public final class SkyActivity extends NativeActivity {
     private volatile String probeMode = "location";
     private volatile String renderStatus = "Waiting for Android native surface…";
     private volatile String surfaceStatus = "Waiting for surface orientation diagnostics…";
-    private volatile String dataStatus = "Select your own legal Skyrim Data folder to inventory it. No game files bundled.";
+    private volatile String dataStatus = "Select your own legal Oblivion or Skyrim Data folder to inventory it. No game files bundled.";
     private TextView status;
     private AlertDialog reportDialog;
     private PopupWindow header;
@@ -81,7 +81,7 @@ public final class SkyActivity extends NativeActivity {
                 View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
                 View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-        setTitle("Sky Compatibility M3.1 — нативный движок");
+        setTitle("Sky Compatibility M4 — Oblivion / Skyrim");
         final View decor=getWindow().getDecorView();
         decor.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override public void onLayoutChange(View view,int l,int t,int r,int b,int oldL,int oldT,int oldR,int oldB) { publishUiViewport(); }
@@ -124,9 +124,9 @@ public final class SkyActivity extends NativeActivity {
         Button reset = new Button(this); reset.setText("СБРОС");
         reset.setTextSize(12);
         reset.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { nativeResetCamera(); } });
-        Button pick = new Button(this); pick.setText("ИМПОРТ ZIP");
+        Button pick = new Button(this); pick.setText("ИМПОРТ ZIP/RAR");
         pick.setTextSize(12);
-        pick.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { selectGameZip(); } });
+        pick.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { selectGameArchive(); } });
         row.addView(menu, new LinearLayout.LayoutParams(0, dp, 1));
         row.addView(report, new LinearLayout.LayoutParams(0, dp, 1));
         row.addView(reset, new LinearLayout.LayoutParams(0, dp, 1));
@@ -204,10 +204,10 @@ public final class SkyActivity extends NativeActivity {
     private boolean isThirdPerson() { return "location".equals(probeMode) || "imported_walk".equals(probeMode); }
     private String modeLabel() {
         switch (probeMode) {
-            case "location": return "Тестовая локация (не Skyrim)";
-            case "terrain": return "Тестовый рельеф";
+            case "location": return "Техническая локация TES IV (не оригинальная игра)";
+            case "terrain": return "Тестовый рельеф TES V";
             case "formats": return "Тест форматов";
-            case "imported": case "imported_walk": return "Импортированная ячейка Skyrim (частичная совместимость)";
+            case "imported": case "imported_walk": return "Импортированная ячейка (частичная совместимость)";
             default: return "Диагностика движка";
         }
     }
@@ -243,8 +243,8 @@ public final class SkyActivity extends NativeActivity {
         runOnUiThread(new Runnable() { @Override public void run() {
             if (closing || isFinishing() || (reportDialog != null && reportDialog.isShowing())) return;
             String summary = "Режим: " + modeLabel() + "\n" + renderStatus + "\n" + surfaceStatus + "\n\n" + probeStatus + "\n\n" + importedReport + "\n\n" + dataStatus +
-                    "\n\nЭто движок частичной совместимости, не полноценный запуск Skyrim. Тестовая локация и импортированные данные отображаются раздельно.";
-            reportDialog = new AlertDialog.Builder(SkyActivity.this).setTitle("Диагностика движка M3.1")
+                    "\n\nЭто движок частичной совместимости, не полноценный запуск Oblivion/Skyrim. Тестовая локация и импортированные данные отображаются раздельно.";
+            reportDialog = new AlertDialog.Builder(SkyActivity.this).setTitle("Диагностика движка M4")
                     .setMessage(summary).setPositiveButton("Закрыть", null)
                     .setNeutralButton("Папка Data", new android.content.DialogInterface.OnClickListener() {
                         @Override public void onClick(android.content.DialogInterface dialog, int which) {
@@ -261,12 +261,12 @@ public final class SkyActivity extends NativeActivity {
         runOnUiThread(new Runnable() { @Override public void run() {
             if (closing || isFinishing() || importing || preparingImported || pickerPending ||
                     (mainMenu != null && mainMenu.isShowing())) return;
-            final String[] items = {"Тестовая локация — бег от третьего лица", "Импортировать ZIP игры", "Открыть импортированные данные", "Тест рельефа M2", "Диагностика форматов M1", "Выбрать отдельную папку Data", "Отчёт двигателя"};
-            mainMenu = new AlertDialog.Builder(SkyActivity.this).setTitle("Sky Compatibility M3.1")
+            final String[] items = {"Тестовая локация TES IV — бег от третьего лица", "Импортировать ZIP или RAR игры", "Открыть импортированные данные", "Тест рельефа TES V (M2)", "Диагностика форматов (M1)", "Выбрать отдельную папку Data", "Отчёт двигателя"};
+            mainMenu = new AlertDialog.Builder(SkyActivity.this).setTitle("Sky Compatibility M4: Oblivion / Skyrim")
                     .setItems(items, new android.content.DialogInterface.OnClickListener() { @Override public void onClick(android.content.DialogInterface dialog,int choice) {
                         switch (choice) {
                             case 0: nativeSelectMode(MODE_LOCATION); break;
-                            case 1: selectGameZip(); break;
+                            case 1: selectGameArchive(); break;
                             case 2: openImportedData(); break;
                             case 3: nativeSelectMode(MODE_TERRAIN); break;
                             case 4: nativeSelectMode(MODE_FORMATS); break;
@@ -277,19 +277,19 @@ public final class SkyActivity extends NativeActivity {
                     } }).setNegativeButton("Назад", null).show();
         } });
     }
-    /** Select a single user-owned full game ZIP. The app extracts only supported Data files. */
-    public void selectGameZip() {
+    /** Select a single user-owned full game ZIP or RAR. The app extracts only supported Data files. */
+    public void selectGameArchive() {
         runOnUiThread(new Runnable() { @Override public void run() {
             if (closing || isFinishing() || importing || preparingImported || pickerPending) return;
-            new AlertDialog.Builder(SkyActivity.this).setTitle("Импорт ZIP Skyrim")
-                    .setMessage("Выберите ZIP вашей легальной копии игры (можно целиком, с папками). Движок извлечёт только игровые данные в собственное хранилище приложения. EXE/DLL не запускаются и не импортируются. Для распаковки потребуется свободное место. Полный запуск игры пока не поддерживается.")
-                    .setNegativeButton("Отмена", null).setPositiveButton("Выбрать ZIP", new android.content.DialogInterface.OnClickListener() { @Override public void onClick(android.content.DialogInterface d,int w) {
+            new AlertDialog.Builder(SkyActivity.this).setTitle("Импорт ZIP/RAR игры")
+                    .setMessage("Выберите ZIP или RAR вашей легальной копии классического Oblivion либо Skyrim (можно целиком, с папками). Поддержка зависит от распознаваемого формата архива; архив должен быть локальным, без пароля и отдельных томов. Движок извлечёт только Data в хранилище приложения. EXE/DLL не запускаются и не импортируются. Для распаковки нужно свободное место. Полный запуск игр пока не поддерживается.")
+                    .setNegativeButton("Отмена", null).setPositiveButton("Выбрать архив", new android.content.DialogInterface.OnClickListener() { @Override public void onClick(android.content.DialogInterface d,int w) {
                         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                         intent.addCategory(Intent.CATEGORY_OPENABLE);
-                        intent.setType("*/*"); // Some providers label ZIPs application/octet-stream.
+                        intent.setType("*/*"); // Some providers label archives application/octet-stream.
                         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        try { pickerPending = true; startActivityForResult(intent, PICK_GAME_ZIP); }
-                        catch (RuntimeException unavailable) { pickerPending = false; showMessage("Импорт ZIP", "Системный выбор файла недоступен."); }
+                        try { pickerPending = true; startActivityForResult(intent, PICK_GAME_ARCHIVE); }
+                        catch (RuntimeException unavailable) { pickerPending = false; showMessage("Импорт архива", "Системный выбор файла недоступен."); }
                     } }).show();
         } });
     }
@@ -302,7 +302,7 @@ public final class SkyActivity extends NativeActivity {
         return root;
     }
     private String checkedImportedPath(String path) throws IOException {
-        if (path == null || path.isEmpty()) throw new IOException("Сначала импортируйте ZIP игры.");
+        if (path == null || path.isEmpty()) throw new IOException("Сначала импортируйте архив игры.");
         File chosen = new File(path).getCanonicalFile();
         File privateInternal = new File(getFilesDir(), "skyrim_imports").getCanonicalFile();
         File external = getExternalFilesDir(null);
@@ -339,7 +339,7 @@ public final class SkyActivity extends NativeActivity {
         progressDialog = null; importProgress = null; progressText = null;
     }
     /** JNI callback on the importer thread. Native extraction stops on false. */
-    public boolean onZipProgress(long bytesDone, long bytesTotal, int filesDone, int filesTotal) {
+    public boolean onArchiveProgress(long bytesDone, long bytesTotal, int filesDone, int filesTotal) {
         if (closing || importCancelled) return false;
         runOnUiThread(new Runnable() { @Override public void run() {
             if (closing || importCancelled || progressText == null || importProgress == null) return;
@@ -351,23 +351,23 @@ public final class SkyActivity extends NativeActivity {
         } });
         return !closing && !importCancelled;
     }
-    public boolean isZipCancelled() { return closing || importCancelled || Thread.currentThread().isInterrupted(); }
-    private void importGameZip(Uri uri) {
+    public boolean isArchiveCancelled() { return closing || importCancelled || Thread.currentThread().isInterrupted(); }
+    private void importGameArchive(Uri uri) {
         if (closing || importing || preparingImported) return;
         importing = true; importCancelled = false;
-        showGameProgress("Импорт ZIP игры", "Проверяем архив и свободное место…", true);
+        showGameProgress("Импорт архива игры", "Проверяем архив и свободное место…", true);
         gameIo.execute(new Runnable() { @Override public void run() {
             String[] result;
             try {
                 final File root = importRoot();
                 try (ParcelFileDescriptor descriptor = getContentResolver().openFileDescriptor(uri,"r")) {
-                    if (descriptor == null) throw new IOException("ZIP недоступен.");
-                    result = nativeImportGameZip(descriptor.getFd(), root.getPath());
+                    if (descriptor == null) throw new IOException("Архив недоступен.");
+                    result = nativeImportGameArchive(descriptor.getFd(), root.getPath());
                 }
                 if (result == null || result.length != 3) throw new IOException("Некорректный результат импорта.");
                 if ("ok".equals(result[0])) result[1] = checkedImportedPath(result[1]);
             } catch (Exception failure) {
-                result = new String[]{"error", "", "Импорт не завершён. Выберите локальный ZIP и проверьте свободное место."};
+                result = new String[]{"error", "", "Импорт не завершён. Выберите локальный ZIP/RAR и проверьте свободное место."};
             }
             final String[] finished = result;
             // Commit the preference only after the native extractor completed all checks.
@@ -380,7 +380,7 @@ public final class SkyActivity extends NativeActivity {
                 refreshStatus();
                 if ("ok".equals(finished[0])) {
                     new AlertDialog.Builder(SkyActivity.this).setTitle("Данные извлечены")
-                            .setMessage(importedReport + "\n\nТеперь можно проиндексировать реальные файлы и попытаться отобразить одну поддерживаемую ячейку. Это не полный запуск Skyrim.")
+                            .setMessage(importedReport + "\n\nТеперь можно проиндексировать реальные файлы и попытаться отобразить одну поддерживаемую ячейку. Это не полный запуск Oblivion или Skyrim.")
                             .setNegativeButton("Позже",null).setPositiveButton("Открыть данные",new android.content.DialogInterface.OnClickListener() { @Override public void onClick(android.content.DialogInterface d,int w) { openImportedData(); } }).show();
                 } else showMessage("Импорт не завершён", importedReport);
             } });
@@ -390,9 +390,9 @@ public final class SkyActivity extends NativeActivity {
         if (closing || importing || preparingImported) return;
         final String path;
         try { path = checkedImportedPath(getPreferences(MODE_PRIVATE).getString(IMPORT_PREF,null)); }
-        catch (IOException missing) { showMessage("Импортированные данные", "Сначала выберите ZIP вашей игры и дождитесь завершения импорта."); return; }
+        catch (IOException missing) { showMessage("Импортированные данные", "Сначала выберите ZIP/RAR вашей игры и дождитесь завершения импорта."); return; }
         preparingImported = true;
-        showGameProgress("Реальные данные Skyrim", "Индексируем ESM/BSA и пробуем поддерживаемую ячейку…", false);
+        showGameProgress("Реальные данные игры", "Индексируем ESM/BSA и пробуем поддерживаемую ячейку…", false);
         gameIo.execute(new Runnable() { @Override public void run() {
             String[] indexed = nativePrepareImportedData(path);
             if (indexed == null || indexed.length != 2) indexed = new String[]{"error", "Не удалось проиндексировать импортированные данные."};
@@ -403,7 +403,7 @@ public final class SkyActivity extends NativeActivity {
                 endGameProgress();
                 importedReport = result[1];
                 refreshStatus();
-                AlertDialog.Builder builder = new AlertDialog.Builder(SkyActivity.this).setTitle("Отчёт по реальным данным Skyrim")
+                AlertDialog.Builder builder = new AlertDialog.Builder(SkyActivity.this).setTitle("Отчёт по реальным данным игры")
                         .setMessage(importedReport).setNegativeButton("Закрыть",null);
                 if ("ready".equals(result[0])) builder.setPositiveButton("Показать ячейку",new android.content.DialogInterface.OnClickListener() { @Override public void onClick(android.content.DialogInterface d,int w) { nativeShowImportedData(); } });
                 builder.show();
@@ -428,9 +428,9 @@ public final class SkyActivity extends NativeActivity {
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent response) {
         super.onActivityResult(requestCode, resultCode, response);
-        if (requestCode == PICK_GAME_ZIP) {
+        if (requestCode == PICK_GAME_ARCHIVE) {
             pickerPending = false;
-            if (!closing && resultCode == RESULT_OK && response != null && response.getData() != null && "content".equals(response.getData().getScheme())) importGameZip(response.getData());
+            if (!closing && resultCode == RESULT_OK && response != null && response.getData() != null && "content".equals(response.getData().getScheme())) importGameArchive(response.getData());
             return;
         }
         if (requestCode != PICK_DATA_DIRECTORY) return;
@@ -482,7 +482,7 @@ public final class SkyActivity extends NativeActivity {
                 String[] projection = {DocumentsContract.Document.COLUMN_DOCUMENT_ID,
                         DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE};
                 int plugins = 0, archives = 0, nif = 0, dds = 0, pex = 0, dirs = 0, count = 0;
-                boolean skyrimMaster = false, truncated = false;
+                boolean skyrimMaster = false, oblivionMaster = false, truncated = false;
                 try (Cursor cursor = resolver.query(children, projection, null, null, null)) {
                     if (cursor == null) throw new IOException("No directory listing");
                     while (cursor.moveToNext()) {
@@ -499,13 +499,14 @@ public final class SkyActivity extends NativeActivity {
                         if (lower.endsWith(".dds")) dds++;
                         if (lower.endsWith(".pex")) pex++;
                         if (lower.equals("skyrim.esm")) skyrimMaster = true;
+                        if (lower.equals("oblivion.esm")) oblivionMaster = true;
                         Uri child = DocumentsContract.buildDocumentUriUsingTree(tree, id);
                         // Duplicate display names are ambiguous. Remove rather than choose one.
                         if (files.containsKey(name)) files.put(name, null); else files.put(name, child);
                     }
                 }
                 result = "Data folder: plugins " + plugins + ", BSA " + archives + ", NIF " + nif + ", DDS " + dds + ", PEX " + pex +
-                        ", subfolders " + dirs + "; Skyrim.esm name " + (skyrimMaster ? "found" : "not found") + ". " +
+                        ", subfolders " + dirs + "; Oblivion.esm " + (oblivionMaster ? "found" : "not found") + "; Skyrim.esm " + (skyrimMaster ? "found" : "not found") + ". " +
                         (truncated ? "Listing capped. " : "") + (persisted ? "Read grant retained. " : "Session read grant only. ") +
                         "Top-level metadata; not full Data import.";
             } catch (Exception failure) {
@@ -542,7 +543,7 @@ public final class SkyActivity extends NativeActivity {
             return descriptor.detachFd();
         }
     }
-    // Index only the unique Skyrim.esm and one deterministic BSA from a selected
+    // Index only the unique recognized master and one deterministic BSA from a selected
     // folder on the I/O worker; never block renderer or UI on a document provider.
     public void indexSelectedData() {
         if (closing || indexing) return;
@@ -573,7 +574,7 @@ public final class SkyActivity extends NativeActivity {
         for (Map.Entry<String, Uri> entry : files.entrySet()) {
             String name = entry.getKey();
             String lower = name.toLowerCase(Locale.ROOT);
-            if (lower.equals("skyrim.esm")) {
+            if (lower.equals("skyrim.esm") || lower.equals("oblivion.esm")) {
                 masterMatches++;
                 if (entry.getValue() != null) master = name;
             }
@@ -586,13 +587,13 @@ public final class SkyActivity extends NativeActivity {
         return "Native read-only indexes: " + pluginResult + "; " + bsaResult + ". No world/load-order integration or game launch.";
     }
     private String indexFile(Uri tree, Map<String, Uri> files, String name, boolean archive) {
-        if (name == null) return archive ? "No unambiguous BSA selected" : "No unambiguous Skyrim.esm selected";
+        if (name == null) return archive ? "No unambiguous BSA selected" : "No unambiguous Oblivion.esm or Skyrim.esm selected";
         if (closing || !tree.equals(selectedTree) || Thread.currentThread().isInterrupted()) return "FD index interrupted";
         try (ParcelFileDescriptor descriptor = ParcelFileDescriptor.adoptFd(openSelectedFile(files, name))) {
             // Borrow this descriptor in JNI; Java remains responsible for closing it.
             return nativeIndexDocument(descriptor.getFd(), archive);
         } catch (Exception unavailable) {
-            return archive ? "BSA descriptor unavailable" : "Skyrim.esm descriptor unavailable";
+            return archive ? "BSA descriptor unavailable" : "Master descriptor unavailable";
         }
     }
     @Override protected void onDestroy() {
@@ -611,7 +612,7 @@ public final class SkyActivity extends NativeActivity {
     private static native void nativeSetUiViewport(int width,int height,int rotation);
     private static native void nativeResetCamera();
     private static native void nativeSelectMode(int mode);
-    private native String[] nativeImportGameZip(int fd, String privateImportRoot);
+    private native String[] nativeImportGameArchive(int fd, String privateImportRoot);
     private static native String[] nativePrepareImportedData(String path);
     private static native void nativeShowImportedData();
     private static native String nativeIndexDocument(int fd, boolean archive);
