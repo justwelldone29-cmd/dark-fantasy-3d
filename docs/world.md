@@ -1,0 +1,73 @@
+# TES5 world-space / cell interoperability (M1)
+
+**Scope:** this module is a C++20 technical reader and cell-streaming adapter for the user's future legally supplied Skyrim plugins. It does not create an RPG, fictional world, story, NPCs, game resources, or a runnable Skyrim game. The only included data is a small original synthetic format fixture generated on demand. No original Skyrim data has been available to validate this implementation.
+
+## Implemented and exercised
+
+- A two-pass index over active form records, then child linking:
+  - `WRLD`: ID, EDID, parent WNAM and optional default land/water DNAM floats.
+  - `CELL`: EDID, DATA flags (1/2-byte layout), optional XCLC coordinates + hide-land flags (8/12 bytes), optional XCLW water height. Interior cells have FormID identity; exterior cells have an explicit worldspace/grid key. Ungridded exterior/persistent CELLs are separate and are **not** assigned invented coordinates.
+  - `LAND`, `REFR` and `ACHR`: linked through the enclosing FormID-labeled GRUP (type 6; 8/9/10 cell-subgroups as a fallback). Worldspace comes from enclosing GRUP type 1, not ambient state/recent record. Unmapped children and duplicate grids/LAND are counted; precedence is deterministic.
+- Ordered full-plugin FormID normalization: high byte of a raw plugin-local ID indexes that plugin's MAST list or self. Masters must already exist in the explicit ordered load list; case-insensitive ASCII basename matching. Last same-signature definition wins; deleted winners remain tombstones to prevent loading obsolete records. Same-plugin duplicate IDs, wrong master ordering, signature-changing overrides and unsupported local slots are rejected.
+- LAND reads are lazy. VHGT must contain exactly a float offset, 1089 signed byte deltas (33×33), and three trailing bytes. Each row begins relative to the preceding row's first column, with successive columns relative to the prior column; height unit is 8 game units. VCLR (RGB8) and VNML (signed XYZ bytes) are retained when present and size-valid. No height data is substituted when VHGT is absent. `append_terrain_mesh` emits six indices per grid quad, up-facing triangles and actual VCLR or neutral white when unavailable.
+- REFR/ACHR NAME base FormID, DATA (six floats: position XYZ and rotation XYZ), optional XSCL, record flags, cell subgroup and base status. Winning base MODL paths for REFR are exposed only as normalized relative `meshes/...nif` if a real MODL exists. Traversal, absolute or control-containing paths are refused by the data loader. ACHR records are indexed but **not** transformed into invented static actors. Base model lookups are cached within a cell read.
+- Bounded nearest-first exterior streaming window, entirely synchronous for now: requested cells only, preflight reference-count and cell-count caps, configurable radius, and an LRU snapshot cache bounded by both cells and reference count. Missing cells produce no geometry. Snapshots returned as shared immutable objects may outlive eviction if held by the caller; callers should release them to uphold their own total-memory budget.
+- Technical terrain-contact sampling from the *same* triangular grid as the emitted mesh, returning an optional imported height. This is a geometric query, **not** a rigid-body or character-physics implementation.
+- Coordinate convention consistent with renderer: TES position (X,Y,Z up) -> engine (X,Z,-Y), scaled by configurable 70 game units/metre. 4096 game units per exterior cell, 128 per terrain vertex interval. This metre factor is an explicit working convention pending real-world compatibility validation. Placed mesh translation + scale supported; Euler order/sign parity is still provisional and must be checked against legal game data.
+
+## Public API and technical fixture
+
+```cpp
+#include "sky/world.hpp"
+auto path = sky::world::write_probe_fixture(writable_directory);
+auto index = sky::world::Index::build(sky::data::Plugin::open(path));
+auto cell = index.load_cell(0x101);
+sky::SceneFrame frame;
+if (cell->terrain && cell->cell.grid)
+    sky::world::append_terrain_mesh(*cell->terrain, *cell->cell.grid,
+                                    frame, index.limits().game_units_per_meter);
+// Expect 1089 terrain vertices and 6144 indices.
+// Cell has REFR 0x104 -> STAT 0x103, model path meshes/test/probe.nif.
+// That path is a protocol test only; the asset module creates the independent synthetic NIF.
+```
+
+`Index::build` also accepts an owning vector of parsed plugins in dependency-first load order. `find_exterior`, `ungridded_cells`, `load_cell`, `stream_window`, `sample_height`, `cache_stats` and `stats` expose technical data/counts. Geometry transforms for imported asset vertices use `transform_imported_vertices` when appropriate. Model paths are returned as data for a separately authorized asset reader; world import never opens them itself.
+
+## Test evidence
+
+Host compilation and runtime:
+
+```bash
+g++ -std=c++20 -O2 -Wall -Wextra -Wpedantic -I include \
+  tests/test_world.cpp src/world/*.cpp src/data/data.cpp -lz -o /tmp/test-world
+/tmp/test-world
+```
+
+77 assertions passed on synthetic binary records only, covering:
+- signed gradient decoding, row boundaries, malformed/overflow height offsets;
+- coordinate conversion, negative/rounded boundary cells, mesh counts/winding/colors;
+- piecewise triangle height queries and no invented terrain;
+- real data-loader integration, FORM IDs, groups, one exact synthetic fixture;
+- two-plugin master order and overrides, deleted LAND, normalized mesh paths, missing base, ACHR distinction;
+- interior/exterior/ungridded CELL, unresolved child association, LRU/budget caps, invalid input and path traversal;
+- refusal of ESL/light plugins, malformed load order, and excessive index/radius/mesh budgets.
+
+AddressSanitizer + UndefinedBehaviorSanitizer also passed all 77 assertions with `ASAN_OPTIONS=detect_leaks=0`. LeakSanitizer could not run under this sandbox (ptrace restriction), so a leak check is not claimed. This is host evidence; Android compilation/render behavior and original-game compatibility are **not** established by these tests.
+
+## Known gaps / next integration
+
+- ESL / light-plugin compact FormIDs, FE dynamic-space handling, runtime IDs, save-file load order and plugins with unsupported format versions are not implemented. Proper load order selection, master-extension rules, partial records, injected forms and nuanced override semantics still need legal-data validation. The adapter does not authorize or acquire game resources.
+- Special edge cases such as CELLs missing XCLC outside the persistent-world case are not inferred from exterior block/subblock labels. WRLD parent inheritance, OFST table, worldspace fixed dimensions, LOD records, water rendering, encounter zones, regions, lighting, image-space, fog and weather remain unsupported.
+- LAND textures (BTXT/ATXT/VTXT, LTEX texture layers), holes/quad masks, VNML-to-GPU normal use, vertex blend, seams, LOD, distant land and spatial batching are not implemented. Current geometry is untextured technical data for renderer integration. Height sampling uses this exact technical triangulation and does not claim the original engine's diagonal parity.
+- REFR/ACHR enable parents, ownership, teleport links, linked refs, VMAD, complex actor construction, armor/weapons, dynamic state, NAVM, Havok collision/animation/constraints and game rules are not interpreted. Initial-disabled and persistent status are metadata for downstream systems, not fully simulated.
+- Worldspace persistent/ungridded cells are exposed separately; their references have not yet been partitioned into spatial stream buckets. Interior-to-exterior traversal and asynchronous loading/unloading are future work. No Skyrim frame rate, original assets, original gameplay, or playable Android port has been verified.
+
+## Format references (facts only)
+
+The reader is original C++20. No upstream implementation files or assets are copied; open-source projects are cited for independently documented on-disk fields.
+
+- [OpenMW ESM4 LAND declarations](https://github.com/OpenMW/openmw/blob/master/components/esm4/loadland.hpp), [LAND reading](https://github.com/OpenMW/openmw/blob/master/components/esm4/loadland.cpp), and [terrain height decoding](https://github.com/OpenMW/openmw/blob/master/components/esm/esmterrain.cpp): 33×33, signed deltas, 8-unit heights. [Project license: GPL-3.0](https://github.com/OpenMW/openmw/blob/master/LICENSE).
+- [OpenMW ESM4 CELL reader](https://github.com/OpenMW/openmw/blob/master/components/esm4/loadcell.cpp) and [REFR reader](https://github.com/OpenMW/openmw/blob/master/components/esm4/loadrefr.cpp): XCLC, DATA, XCLW, NAME and XSCL layouts. Same project/license.
+- [Wrye Bash Skyrim record declarations](https://github.com/wrye-bash/wrye-bash/blob/dev/Mopy/bash/game/skyrim/records.py): WRLD WNAM/DNAM and cell-child record relationships. [Project license](https://github.com/wrye-bash/wrye-bash/blob/dev/LICENSE.md).
+- [xEdit scripting reference](https://github.com/TES5Edit/docs/blob/master/13-Scripting-Functions.html): child group lookup, type 9 temporary CELL subgroup. Only used as format corroboration.
+

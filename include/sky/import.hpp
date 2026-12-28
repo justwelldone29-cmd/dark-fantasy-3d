@@ -1,0 +1,24 @@
+#pragma once
+#include "sky/library.hpp"
+#include "sky/world.hpp"
+#include "sky/types.hpp"
+#include <cstddef>
+#include <string>
+#include <vector>
+namespace sky::importer {
+struct Request {
+ std::vector<std::string> ordered_plugins; // Explicit dependencies-first filenames, not guessed.
+ world::FormId normalized_cell=0;
+ bool include_land=true;
+ std::size_t max_refs=512, max_meshes=256, max_vertices=250000, max_indices=750000;
+};
+struct Result {
+ SceneFrame frame;
+ std::size_t refs_total=0, refs_loaded=0, refs_skipped=0, static_meshes=0, terrain_vertices=0;
+ std::vector<std::string> diagnostics;
+};
+// Read-only original game data import for one explicit cell. Geometry currently
+// colored, not full Skyrim materials or skinned animations. Unsupported data is
+// reported, never replaced with invented scenery.
+Result import_cell(const library::DataLibrary&, const Request&);
+}

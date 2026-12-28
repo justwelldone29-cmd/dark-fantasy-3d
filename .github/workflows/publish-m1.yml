@@ -1,0 +1,22 @@
+name: Publish SkyCompat M1
+on:
+  push:
+    branches: [skyrim-native-engine]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/skyrim-native-engine'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the tested artifacts
+        run: |
+          echo "17f0c4c4d73cb4bfb3bdc8c91287d2182e146de0d7d598e6ffb3812139b45f78  releases/SkyCompat-0.1.0-m1-arm64-debug.apk" | sha256sum --check
+          echo "9d0baca3c4774b8d1b57db18c707c96d141c1c14fd784e77bb3364fb2e5a872f  releases/SkyCompat-0.1.0-m1-source.zip" | sha256sum --check
+      - name: Publish tested native engine probe
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create skyrim-native-v0.1.0-m1 releases/SkyCompat-0.1.0-m1-arm64-debug.apk releases/SkyCompat-0.1.0-m1-source.zip --target "$GITHUB_SHA" --title "SkyCompat 0.1.0-m1 — ARM64 technical probe" --notes "Native Android C++/Vulkan technical interoperability probe. Synthetic fixtures only, no Bethesda game data or Windows emulation. Host tests and APK ABI/signature/alignment verified; actual device and original game integration are not tested." --prerelease --latest=false

@@ -1,0 +1,24 @@
+# Native Skyrim data compatibility engine
+## Architecture
+- Android arm64-v8a NativeActivity, C++20, Vulkan API (requires hardware support checked at runtime). No Winlator, Wine, Box64 or Windows.
+- Read-only user-provided data adapter. BSA and plugin framing, indexed archive entries. Path bounds and integer size checks are mandatory.
+- Asset decoding: NIF versions differ between classic Skyrim (2011) and Special Edition (2016). Import supported geometry into a common Y-up frame; DDS metadata/decode and future Vulkan texture upload. Unknown records, blocks and shaders reported rather than silently pretending.
+- WRLD/CELL/LAND/REFR indexing and streaming boundaries. No new world or RPG gameplay.
+- Papyrus PEX parser/decode and deliberately constrained VM. Native functions, engine object bindings, event dispatch, inventory/AI/quests and ESS save compatibility are major future interoperability work; do not claim a working game.
+- Native Vulkan presentation, swapchain lifetime, touch input, legal Data picker. No Windows game executable required or used.
+- Technical probe composes real parser checks from original synthetic minimal binary fixtures and renders only a decoded technical mesh.
+
+## Reference material
+- [Android NDK Vulkan getting started](https://developer.android.com/ndk/guides/graphics/getting-started), [Native APIs](https://developer.android.com/ndk/guides/stable_apis), API level >= 24 and runtime GPU capability checks.
+- [Khronos Vulkan specification](https://registry.khronos.org/vulkan/).
+- [NifTools NIF XML specification](https://github.com/niftools/nifxml), version-sensitive layouts; no implementation code copied.
+- [Microsoft DDS guide](https://learn.microsoft.com/en-us/windows/win32/direct3ddds/dx-graphics-dds-pguide).
+- [OpenMW upstream](https://github.com/OpenMW/openmw): open Morrowind engine. Some ESM4/BSA code can inform future compatible work under its licenses, but OpenMW's supported product is Morrowind, not Skyrim. No OpenMW or Bethesda code copied into this first implementation.
+- Format-specific public sources and limitations are documented in each component's notes.
+
+## Integration gates
+1. Host tests against synthetic data, malformed input, memory bounds, actual parser/decode.
+2. ARM64 APK with Vulkan lifecycle and native self-test. A signed build is not proof of installation or Vulkan function on iQOO.
+3. User supplies legally obtained original Data files; identify game edition and plugin/asset versions. Do not fetch files elsewhere.
+4. Integration tests for real cell/mesh streaming, complete load order/ESL semantics, shader/material/texture uploads, animations/physics and Papyrus native bindings.
+5. Quest and save compatibility, Skyrim core mechanics and performance testing on actual devices; not a promise of full compatibility or timeframe.

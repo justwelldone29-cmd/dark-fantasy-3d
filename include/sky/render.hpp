@@ -1,0 +1,64 @@
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <memory>
+#include <string>
+#include <sky/types.hpp>
+
+namespace sky::render {
+
+inline constexpr std::size_t kMaxVertices = 2'000'000;
+inline constexpr std::size_t kMaxIndices = 6'000'000;
+
+// Camera yaw and pitch are in radians, positive yaw faces +X from -Z;
+// positive pitch looks upward. World is right-handed Y-up.
+// Matrix is column-major as expected by GLSL mat4, for Vulkan Z in [0,1]
+// and a positive-height viewport (projection flips Y).
+using Matrix4 = std::array<float, 16>;
+
+bool validate_scene(const SceneFrame& frame, std::string* reason = nullptr);
+Matrix4 camera_view_projection(const Camera& camera, float aspect,
+                               float near_plane = 0.1f, float far_plane = 2000.0f);
+
+// Retry means no frame was presented (zero extent, transient acquire timeout,
+// or swapchain rebuild); call draw again when the native window is drawable.
+// SurfaceLost means the caller must shut down and reinitialize with a new
+// ANativeWindow. Fatal means the renderer needs shutdown before reuse.
+enum class DrawResult { Presented, Retry, SurfaceLost, InvalidFrame, Fatal };
+
+#ifdef SKY_RENDER_TEST_HEADLESS
+// Explicit host-only WSI/graphics smoke fixture; not a shipping fallback.
+// A host test must opt in and supply a Vulkan implementation with
+// VK_EXT_headless_surface, e.g. Mesa lavapipe.
+struct HeadlessTestWindow { int width=64, height=64; };
+#endif
+
+class Renderer final {
+public:
+    Renderer();
+    ~Renderer();
+    Renderer(const Renderer&) = delete;
+    Renderer& operator=(const Renderer&) = delete;
+
+    // native_window must be ANativeWindow* on Android, non-null. The
+    // renderer acquires/releases its own window reference. All methods
+    // must be called on the same thread, serialized with lifecycle events.
+    bool initialize(void* native_window);
+    void shutdown() noexcept;
+    void notify_resize() noexcept;
+    DrawResult draw(const SceneFrame& frame);
+    // Indicates an active Vulkan instance/device/surface, not necessarily
+    // a non-zero window extent. draw() handles temporary unavailable extent.
+    [[nodiscard]] bool ready() const noexcept;
+    [[nodiscard]] std::string last_error() const;
+#ifdef SKY_RENDER_TEST_HEADLESS
+    std::array<std::uint8_t,4> test_readback_pixel(std::uint32_t x, std::uint32_t y);
+#endif
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+};
+
+} // namespace sky::render

@@ -1,0 +1,75 @@
+# Host integration QA — 2026-12-28 (synthetic only)
+Command: make -j2 test
+g++ -Iinclude -std=c++20 -O2 -g -Wall -Wextra -Wpedantic tests/test_assets.cpp build/host/libskycore.a -lz -pthread -o build/host/test_assets
+=== build/host/test_assets ===
+PASS Skyrim LE header/block offsets and decoded static NiTriShape
+PASS Skyrim SSE inline BSTriShape descriptor and frame conversion
+PASS NIF hierarchy composition translation/scale and explicit metre conversion
+PASS NIF unknown root exposes raw mesh but forbids unresolved append
+PASS NIF all truncated prefixes rejected (LE and SSE)
+PASS NIF magic, binary version, endian, and stream mismatches
+PASS NIF invalid type index, oversized block/string tables, and trailing data
+PASS NIF bad graph reference, cycles and bad root rejected
+PASS NIF triangle index and finite-coordinate validation
+PASS NIF unknown vertex attributes are explicitly diagnosed, not misread
+PASS NIF skinned geometry not advertised as static rendering
+PASS NIF configurable allocation and graph limits
+PASS NIF relative texture lookup path sanitization
+PASS DDS legacy BC1 and exact known red/green block colors
+PASS DDS BC1 three-color transparent index and clipped 1x1 block
+PASS DDS BC2/DXT3 explicit 4-bit alpha, always four-color palette
+PASS DDS BC3/DXT5 alpha interpolation palette and cropped edge blocks
+PASS DDS ATI1/ATI2 BC4/5 unsigned numeric channel decode
+PASS DDS mip ranges and DX10 BC7 sRGB cube-array metadata
+PASS DDS DXGI BC6H/signed BC5 metadata and unsupported decode
+PASS DDS DX10 RGBA8 sRGB byte preservation
+PASS DDS uncompressed RGB24 BGR byte order and DWORD padding
+PASS DDS malformed layout and resource limits
+PASS Deterministic 3000 bounded one-to-four-byte mutation probes
+Asset tests: 24 passed
+=== build/host/test_data ===
+PASS byte utilities
+PASS native probe fixture: TES4 / group / STAT
+PASS TES4 master order / localized and light flags
+PASS preorder nested groups and raw form IDs
+PASS zlib compressed record and XXXX 70000-byte field
+PASS truncated plugin header and record
+PASS invalid group sizes / nested overrun
+PASS record and group caps / metadata budget
+PASS dangling / nested / oversized subrecord controls
+PASS zlib oversized output / trailing data rejected
+PASS master path traversal and stale plugin index
+PASS BSA v104/v105 probe fixtures and case insensitive lookup
+PASS BSA 104 zlib / embedded name / compression toggle XOR
+PASS BSA 105 real reference LZ4 frames, compressed/raw/empty
+PASS BSA 105 linked multi-block LZ4 reference frame
+PASS BSA 105 LZ4 checksum and declared-size errors
+PASS BSA counts / invalid names / overlapping data
+PASS BSA path normalization and embedded traversal
+PASS BSA no names metadata and indexed read / zero length member
+PASS BSA hash-only relative lookup and collision refusal
+PASS BSA metadata and per-entry budgets / stale file
+PASS bounded synthetic prefix and mutation robustness
+22 data tests passed (all generated/synthetic)
+=== build/host/test_library ===
+PASS DataLibrary: catalog, BSA, collision rejection, loose override, traversal and symlink rejection
+=== build/host/test_render ===
+render core: 23 checks passed (mesh validation, camera; not Android GPU execution)
+=== build/host/test_runtime ===
+runtime: 358 checks passed; Skyrim big-endian PEX 3.2 parsed; 8-op loop returned 45, malformed file rejected; skeleton and ray/AABB checks passed (synthetic only)
+=== build/host/test_world ===
+world: 77 checks passed (synthetic TES5 fixtures only)
+build/host/skyprobe --self-test build/host/synthetic
+PASS Fixture setup: original minimal TES4/BSA test bytes created
+PASS TES4 ESM/ESP framing: 2 records, 1 GRUP, verified EDID
+PASS BSA 104: indexed one entry, exact payload extracted
+PASS BSA 105: indexed one entry, exact payload extracted
+PASS BSA -> NIF SSE -> render mesh: 3 imported vertices, 3 indices; technical view scale
+PASS NIF LE header/mesh: Skyrim LE BS83 technical mesh decoded
+PASS DDS BC1 decode: 4x4 compressed image -> 64 RGBA bytes
+PASS WRLD/CELL/LAND/REFR streaming: indexed 1 cells; decoded LAND 33x33 and placed BSA NIF from actual REFR/STAT path
+PASS Papyrus/animation/physics subset: Skyrim big-endian PEX 3.2 parsed; 8-op loop returned 45, malformed file rejected; skeleton and ray/AABB checks passed (synthetic only)
+9/9 checks passed. Technical interoperability only; Skyrim gameplay not tested.
+
+Explicit technical import:
+Technical cell import only: 1092 vertices, 6147 indices; LAND 1089, references 1/1, static NIF meshes 1

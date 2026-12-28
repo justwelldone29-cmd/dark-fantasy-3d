@@ -1,0 +1,70 @@
+# Papyrus, save and numerical runtime compatibility
+
+This module is a C++20 compatibility component, not a game. It uses no proprietary code, scripts, models, save files, or other Bethesda assets. All binary fixtures are newly constructed numerical/format probes. `include/sky/runtime.hpp`, `src/runtime/runtime.cpp` and `tests/test_runtime.cpp` contain the implementation and tests. The public API takes bounded byte spans; the module has no network or filesystem I/O and depends only on the C++ standard library and the engine's vector type.
+
+## Compatibility status
+
+| Component | Implemented and exercised | Unimplemented / not established |
+|---|---|---|
+| PEX | Big-endian magic `FA57C0DE`, 3.1/3.2 and Skyrim game ID 1. Header, source path, string table, optional debug metadata, flag names, objects, object parent/state/variables/properties, auto/manual property handlers, states/functions, locals, parameters, typed instruction operands and variadic calls. All 36 Skyrim opcode encodings are recognized. | Other games/versions; decompilation, compiler, linking and authentic Skyrim corpus testing. Compiler username and machine fields are discarded, not retained. |
+| Papyrus execution | Single isolated frame; 29 of 36 opcodes implemented (0–22, 26–27, 30–33). Bounded local/parameter slots, scalar values, arithmetic, boolean negation, comparison, branch, return, assignment, restricted casts and concatenation; local scalar-array creation, length, get/set with assignment aliasing. | Calls (method, parent, static), object/native APIs, properties, object references, instance variables, array find/reverse-find, external mutable array references, inheritance dispatch, state transition/event scheduling, latent/asynchronous functions, quest and VMAD binding, save/restore, SKSE. |
+| ESS | Read-only header recognition for `TESV_SAVEGAME` version 9 (classic PC) and 12 (SE-family); save number, level, screenshot byte extent, body offset, and SE compression identifier (`0` none, `1` zlib, `2` LZ4). | Actual screenshot decoding, compressed body, plugin list, global data, changeforms, Papyrus heap, VM stacks and resume. Version 12 alone does not establish exact AE/VR/Switch compatibility. |
+| Animation | Uniform-scale transform composition, normalized quaternion shortest-arc interpolation, time-sampled ordered keys, parented skeleton world poses with cycle/index validation. | NIF skinning linkage, bone palette and inverse bind import, HKX data readers, Havok behavior graphs, animation blending layers, ragdolls. |
+| Physics primitives | Axis-aligned bounding boxes, inclusive overlap, ray/AABB intersection with metric distance after direction normalization and entry normal. | Collision mesh decoding, shape/compound import, Havok dynamics, constraint solver, character controller and world integration. |
+
+These are **synthetically verified foundations**, not a working full Papyrus runtime, Havok replacement, save loader, or evidence that the game starts on Android. Returning `Unsupported` is intentional: there are no fake native API return values, object handles or invented quest behaviors. Tests must be repeated with legally supplied original Data files; compiled scripts should initially be parsed and inventoried without running world-facing operations.
+
+## Public API and bounded parsing
+
+`parse_pex(std::span<const uint8_t>, Limits)` returns a typed `PexFile`. `ParseError` reports `Malformed`, `Truncated`, `Limit` or `Unsupported`, including the byte offset. Parsing checks each read, table count, aggregate member count, string index, object extent, operand kind, flags, function argument encoding and trailing data. The default limits include a 32 MiB PEX size, 8 MiB aggregate string bytes, 4096 objects, 262144 aggregate members, 524288 instructions, 1048576 operands and debug lines each, and 256 arguments per call. Callers may impose tighter limits. Unsupported layouts are rejected, not skipped blindly.
+
+`execute(file, function, args, VmLimits)` returns an `ExecutionResult` with status, instruction count and PC. Only a selected function in its own local frame runs. A return must match its declared type; missing/incorrect slots, out-of-bounds indices and invalid branch targets produce `InvalidProgram`. The default budget is 100000 instructions, 1024 slots, 128 elements per scalar array and 8192 cumulatively allocated values, per-string length 65535 bytes and 2 MiB cumulative string bytes. Nonfinite floating values, signed integer overflow and division by zero are rejected. Budget exhaustion produces `BudgetExceeded`. Casts cover numeric and boolean scalars, integer-string parsing, and Int/Bool-to-String; other conversions explicitly fail. Identifier lookup is ASCII case-insensitive; string literal comparison is byte equality in this milestone. Exact original VM coercion, overflow, localization and string behavior are not verified yet. Array and arithmetic limits are conservative engine limits, not claims about all official Papyrus edge cases.
+
+The `inspect_ess()` API intentionally discards personal/player-location strings and exposes only technical fields. It validates screenshot size with multiplication bounds and validates the header's declared byte extent, but does not touch the body after the screenshot. The returned offsets enable a separate future payload reader. Its limits guard header and screenshot bytes independently, and no decompression is attempted.
+
+An original in-memory PEX fixture supplies a numerical function `SumLoop(10) == 45` for repeatable host/Android diagnostics. No asset directories or visual level are created by this module:
+
+```cpp
+#include "sky/runtime.hpp"
+#include <array>
+
+using namespace sky::runtime;
+auto bytes = make_technical_pex_fixture();
+auto file = parse_pex(bytes);
+if (const auto* fn = find_function(file, "Technical", "", "SumLoop")) {
+    const std::array<Value, 1> args{Value(std::int32_t{10})};
+    const auto value = execute(file, *fn, args);
+    // value.ok() == true; std::get<std::int32_t>(value.value) == 45.
+}
+```
+
+The engine's Android probe may invoke `technical_self_test(&detail)`, which parses and executes that fixture, rejects a truncation and verifies a two-joint skeleton and ray/AABB. This proves selected runtime codepaths, not original game compatibility or physical Android-device execution.
+
+## Public format research and licensing
+
+The implementation is original C++ based on wire-format facts and interoperable data structures. No source from the references below is vendored or linked, and no binary samples or game resources from them were used. Versions are pinned so future compatibility research can reproduce the format assumptions:
+
+- [Cutleast/sse-pex-interface 1.0.0, commit `46cc7dadb7ca8b5bd4cb15140fb7067aea7cda95`](https://github.com/Cutleast/sse-pex-interface/tree/46cc7dadb7ca8b5bd4cb15140fb7067aea7cda95), MIT. `src/sse_pex_interface/sections/{header,object,object_data,instruction,property,variable_data,function}.py` were consulted for Skyrim endianness, header fields/version, sized objects (including the four-byte size but excluding the object-name index), property flags, value types and call-operand layout.
+- [Orvid/Champollion, commit `bc961a0bdfb4831f8240e6dacee0818b4bf81e00`](https://github.com/Orvid/Champollion/tree/bc961a0bdfb4831f8240e6dacee0818b4bf81e00), LGPL-3.0 according to upstream project documentation. `Pex/FileReader.cpp` and `Pex/Instruction.hpp/.cpp` were consulted to cross-check Skyrim-specific fields and the opcode/argument table. No decompiler or its code is incorporated.
+- [mdfairch/FallrimTools, commit `61bb57d895f023617cb55045a4907849fd1ff566`](https://github.com/mdfairch/FallrimTools/tree/61bb57d895f023617cb55045a4907849fd1ff566), [Header.java](https://github.com/mdfairch/FallrimTools/blob/61bb57d895f023617cb55045a4907849fd1ff566/src/main/java/resaver/ess/Header.java) and [CompressionType.java](https://github.com/mdfairch/FallrimTools/blob/61bb57d895f023617cb55045a4907849fd1ff566/src/main/java/resaver/ess/CompressionType.java), Apache-2.0 notices on reviewed files. These were consulted for PC TESV header sizes, little-endian fields, screenshot byte widths and SE compression metadata. No ReSaver parser code is copied.
+
+These references are technical references, not promises of compatibility with any official or proprietary runtime. The only necessary license for future game resource use/verification is the user's authorized access to their own original installation; no original resources belong in the repository or release.
+
+## Verification
+
+The independent host test suite constructs binary fixtures separate from `make_technical_pex_fixture()` and checks valid and malformed header/object/string/instruction structures, every truncated prefix of the production fixture, property and debug structures, variadic operand counts, resource bounds, scalar VM arithmetic and branches, failure statuses, allocation constraints, save-header layouts, quaternion/transform composition, hierarchy validation and ray/AABB intersections. 5,000 deterministic mutated PEX input cases were attempted. The initial standalone strict-warning host run completed **358 assertions** (the mutation loop is counted as a single assertion) with success. A second AddressSanitizer + UndefinedBehaviorSanitizer host run also completed all 358 assertions; LeakSanitizer was disabled because the managed test environment prevents its process inspection. Results are not evidence of physical ARM64 runtime execution.
+
+Reproduce the isolated test without external libraries:
+
+```sh
+g++ -std=c++20 -O1 -Wall -Wextra -Wpedantic -Werror -Iinclude \
+    src/runtime/runtime.cpp tests/test_runtime.cpp -o /tmp/test_sky_runtime
+/tmp/test_sky_runtime
+```
+
+## Integration priorities once files are available
+
+1. Enumerate user-owned loose `.pex` and BSA script entries through the asset resolver. Parse-only diagnostics record format/versions, counts, unsupported data and byte offsets. Use locally verified corpus statistics to prioritize VM work.
+2. Load script attachments from plugin `VMAD`, bind object identity and FormIDs to the data/world model, implement class inheritance and state-aware call/property dispatch with bounded frames. Native game APIs must be individually implemented and tested, not stubbed for success.
+3. Implement event queue, persistent script instances, latent functions, timers, stack/heap validation and ESS reading against authorized fixture saves. Verify exact VM semantics against known calculations and game-generated saves before claiming compatibility.
+4. Bridge parsed NIF skeleton/bind information to the numeric transform functions, then implement validated PC Skyrim animation and collision resource import; select a license-compatible native Android physics backend. HKX behavior/rig parsing and physical world behavior remain separate work.

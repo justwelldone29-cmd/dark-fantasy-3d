@@ -1,0 +1,5 @@
+# Legal Data directory adapter
+The file catalog is read-only and indexes top-level .esm/.esp/.esl/.bsa files, catches parse errors per file, maintains limits, and resolves a requested relative asset from loose files or named archive entries. Path names are validated; symlinks are not followed. When two BSAs contain the same asset, M1 intentionally rejects the ambiguity rather than inventing Bethesda's asset precedence/load order. Plugin master mapping, ESL overrides, resource format compatibility and the Android SAF-to-file-descriptor adapter are future integration work. The probe does not enumerate, upload, copy, or distribute the user's Data. No Skyrim assets are in this repository.
+
+## Explicit imported cell
+`skyprobe --import-cell DATA_DIR Skyrim.esm,Update.esm HEX_NORMALIZED_FORMID` uses the caller-supplied dependencies-first plugin order (not a guessed Bethesda load order), resolves a world cell, LAND vertices and static REFR→base→MODL→loose/BSA NIF triangles, transforms game coordinates to metres/Y-up, and reports unsupported references. This is diagnostic geometry only: no textures/materials, skins, quest execution, AI or playable scene are inferred.

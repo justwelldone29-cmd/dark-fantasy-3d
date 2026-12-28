@@ -1,0 +1,7 @@
+# Skyrim native interoperability engine — milestone M0/M1
+Original clean-room C++20 Android ARM64, Vulkan, no Windows emulation. No Bethesda source/binaries, original game files, reconstructed proprietary assets or redistribution. User will later supply their own licensed Data directory. First milestone: tested synthetic fixtures, actual native Vulkan rendering, Android touch + lifecycle, bounded parsing and integration. Not full compatibility. 
+Coordinates: Y up, X right, Z forward; world units metres; camera yaw=0 forward along -Z (renderer view convention), pitch positive up.
+Shared `include/sky/types.hpp` (owned by root): Vec3, Vertex, InputState, Camera, SceneFrame. Modules own only designated files and communicate API specifics promptly; default no third-party dependencies except zlib/Vulkan/NDK. Use clean-room docs and open licensed projects only, cite licenses and sources.
+Host tests are standalone C++ programs, filenames tests/test_<component>.cpp (root will wire build). Avoid adding main outside own test. If external deps, do not install globally or edit other module files; use tools folder. Every test must report honest scope.
+
+**User clarification:** No standalone RPG, city, NPC, gameplay, decorated demo level, or original game content. Fixture geometry must be trivially technical and ideally decoded from an actual synthetic NIF. Renderer accepts imported resources. No claim of Skyrim gameplay at M1. Future legal data folder selection must never download Skyrim or bundle user-owned files with the APK.

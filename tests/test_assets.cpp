@@ -1,0 +1,289 @@
+#include "sky/assets.hpp"
+
+#include <algorithm>
+#include <bit>
+#include <cmath>
+#include <iostream>
+#include <limits>
+#include <random>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+using namespace sky::assets;
+namespace {
+int tests=0;
+void check(bool value,const char* why){if(!value)throw std::runtime_error(why);}
+template<class F> void test(const char* label,F&& f) {
+    try{f();++tests;std::cout<<"PASS "<<label<<"\n";}
+    catch(const std::exception& e){throw std::runtime_error(std::string(label)+": "+e.what());}
+}
+template<class F> void rejects(F&& f) {
+    try{f();}catch(const std::runtime_error&){return;}
+    throw std::runtime_error("malformed fixture was accepted");
+}
+using B=std::vector<std::uint8_t>;
+void set32(B& b,std::size_t p,std::uint32_t x){
+    check(p<=b.size() && b.size()-p>=4,"fixture patch bounds");
+    for(unsigned i=0;i<4;++i)b[p+i]=std::uint8_t(x>>(8*i));
+}
+void set16(B& b,std::size_t p,std::uint16_t x){
+    check(p<=b.size() && b.size()-p>=2,"fixture patch bounds");
+    b[p]=std::uint8_t(x);b[p+1]=std::uint8_t(x>>8);
+}
+void setf(B& b,std::size_t p,float x){set32(b,p,std::bit_cast<std::uint32_t>(x));}
+void append32(B& b,std::uint32_t x) {
+    for(unsigned i=0;i<4;++i)b.push_back(std::uint8_t(x>>(8*i)));
+}
+std::uint32_t fcc(const char* s) {
+    return std::uint32_t(std::uint8_t(s[0])) |
+        (std::uint32_t(std::uint8_t(s[1]))<<8) |
+        (std::uint32_t(std::uint8_t(s[2]))<<16) |
+        (std::uint32_t(std::uint8_t(s[3]))<<24);
+}
+B legacy_dds(std::uint32_t w,std::uint32_t h,std::uint32_t mips,const char* code,B payload) {
+    auto b=make_test_dds();b.resize(128);
+    set32(b,12,h);set32(b,16,w);set32(b,28,mips);
+    set32(b,84,fcc(code));
+    b.insert(b.end(),payload.begin(),payload.end()); return b;
+}
+B dx10_dds(std::uint32_t w,std::uint32_t h,std::uint32_t mips,
+           std::uint32_t fmt,std::uint32_t arrays,bool cube,B payload) {
+    auto b=legacy_dds(w,h,mips,"DX10",{});
+    append32(b,fmt);append32(b,3);append32(b,cube?4:0);append32(b,arrays);append32(b,1);
+    b.insert(b.end(),payload.begin(),payload.end());return b;
+}
+bool near(float a,float b){return std::abs(a-b)<0.001f;}
+void check_pixel(const B& rgba,std::size_t pixel,std::array<std::uint8_t,4> expected){
+    check(pixel*4+4<=rgba.size(),"RGBA sample outside result");
+    for(size_t c=0;c<4;++c)check(rgba[pixel*4+c]==expected[c],"unexpected RGBA color");
+}
+std::size_t header_line_end(const B& b) {
+    return std::size_t(std::find(b.begin(),b.end(),'\n')-b.begin())+1;
+}
+}
+int main(){
+ try{
+    test("Skyrim LE header/block offsets and decoded static NiTriShape",[]{
+        const auto b=make_test_nif(false);const auto h=parse_nif_header(b);const auto d=parse_nif(b);
+        check(h.version==0x14020007 && h.bs_version==83 && h.user_version==12 && h.endian==1,"LE version");
+        check(h.blocks.size()==5 && h.roots==std::vector<std::int32_t>{0},"LE block/root table");
+        check(h.block_types[h.blocks[2].type_index]=="NiTriShapeData","LE data block");
+        check(h.blocks[0].offset==h.payload_offset && h.blocks.back().offset+h.blocks.back().size==h.footer_offset,"LE block bounds");
+        check(d.diagnostics.empty() && d.meshes.size()==1,"LE shape count");
+        const auto& m=d.meshes[0];
+        check(m.source_block==1 && m.data_block==2 && m.vertices.size()==3 && m.indices==std::vector<std::uint32_t>{0,1,2},"LE decoded mesh");
+        check(m.world_transform_valid && !m.has_skin && m.has_normals && m.has_uv && m.has_colors,"LE vertex properties");
+        check(m.name=="Technical Triangle" && m.texture_paths.size()==2 && m.texture_paths[0]=="textures/technical_fixture.dds","LE texture reference");
+        check(near(m.vertices[1].uv[0],1) && near(m.vertices[2].position.z,2),"LE UV/position");
+    });
+    test("Skyrim SSE inline BSTriShape descriptor and frame conversion",[]{
+        auto b=make_test_nif();auto d=parse_nif(b);const auto& m=d.meshes.at(0);
+        check(d.header.bs_version==100 && d.header.blocks.size()==4 && d.diagnostics.empty(),"SSE version/table");
+        check(!m.data_block && m.indices.size()==3 && m.vertices.size()==3,"SSE inline geometry");
+        check(m.has_normals && m.has_uv && m.has_colors && !m.has_skin && m.world_transform_valid,"SSE vertex props");
+        check(near(m.vertices[1].uv[0],1) && near(m.vertices[2].uv[1],1),"SSE half UV");
+        check(near(m.vertices[0].normal.y,-1) && near(m.vertices[0].color[0],1),"SSE normal/color");
+        sky::SceneFrame frame;frame.vertices.push_back({{0,0,0},{1,1,1}});
+        append_nif_mesh(m,frame);
+        check(frame.vertices.size()==4 && frame.indices==std::vector<std::uint32_t>{1,2,3},"frame index rebasing");
+        check(near(frame.vertices[3].position.y,2) && near(frame.vertices[3].position.z,0),"axis conversion");
+    });
+    test("NIF hierarchy composition translation/scale and explicit metre conversion",[]{
+        auto b=make_test_nif();auto h=parse_nif_header(b);
+        const auto root=h.blocks[0].offset,shape=h.blocks[1].offset;
+        setf(b,root+16,10);setf(b,root+20,20);setf(b,root+24,30);setf(b,root+64,2);
+        setf(b,shape+16,1);setf(b,shape+20,2);setf(b,shape+24,3);
+        auto d=parse_nif(b);sky::SceneFrame frame;
+        append_nif_mesh(d.meshes.at(0),frame,2);
+        const auto p=frame.vertices.at(0).position;
+        check(near(p.x,5) && near(p.y,18) && near(p.z,-12),"root/shape transform");
+    });
+    test("NIF unknown root exposes raw mesh but forbids unresolved append",[]{
+        auto b=make_test_nif();auto it=std::search(b.begin(),b.end(),"NiNode","NiNode"+6);
+        check(it!=b.end(),"node name fixture");
+        *it='X';*(it+1)='X';
+        auto d=parse_nif(b);check(d.meshes.size()==1&&!d.meshes[0].world_transform_valid&&!d.diagnostics.empty(),"unknown root diagnostics");
+        sky::SceneFrame frame;rejects([&]{append_nif_mesh(d.meshes[0],frame);});
+        check(frame.vertices.empty(),"append failed without mutation");
+    });
+    test("NIF all truncated prefixes rejected (LE and SSE)",[]{
+        for(bool sse:{false,true}){
+            const auto b=make_test_nif(sse);
+            for(std::size_t i=0;i<b.size();++i)
+                rejects([&]{(void)parse_nif(Bytes(b.data(),i));});
+        }
+    });
+    test("NIF magic, binary version, endian, and stream mismatches",[]{
+        auto b=make_test_nif();const auto p=header_line_end(b);
+        auto x=b;x[0]='X';rejects([&]{(void)parse_nif(x);});
+        x=b;set32(x,p,0x14020005);rejects([&]{(void)parse_nif(x);});
+        x=b;x[p+4]=0;rejects([&]{(void)parse_nif(x);});
+        x=b;set32(x,p+5,11);rejects([&]{(void)parse_nif(x);});
+        x=b;set32(x,p+13,130);rejects([&]{(void)parse_nif(x);});
+    });
+    test("NIF invalid type index, oversized block/string tables, and trailing data",[]{
+        auto b=make_test_nif();const auto h=parse_nif_header(b);
+        // stream 100 fixture has three 2-byte empty export strings
+        const auto p=header_line_end(b);
+        std::size_t types=p+17+6+2;
+        for(const auto& type:h.block_types)types+=4+type.size();
+        auto x=b;set16(x,types,0xffff);rejects([&]{(void)parse_nif_header(x);});
+        x=b;set32(x,p+9,0xffffffffu);rejects([&]{(void)parse_nif_header(x);});
+        const auto sizes=types+h.blocks.size()*2;
+        x=b;set32(x,sizes,0xffffffffu);rejects([&]{(void)parse_nif_header(x);});
+        x=b;set32(x,sizes+h.blocks.size()*4,0xffffffffu);rejects([&]{(void)parse_nif_header(x);});
+        x=b;x.push_back(0);rejects([&]{(void)parse_nif_header(x);});
+    });
+    test("NIF bad graph reference, cycles and bad root rejected",[]{
+        auto b=make_test_nif();auto h=parse_nif_header(b);
+        auto x=b;set32(x,h.blocks[0].offset+76,0);rejects([&]{(void)parse_nif(x);});
+        x=b;set32(x,h.blocks[0].offset+76,999999);rejects([&]{(void)parse_nif(x);});
+        x=b;set32(x,h.footer_offset+4,0xffffffff);rejects([&]{(void)parse_nif(x);});
+    });
+    test("NIF triangle index and finite-coordinate validation",[]{
+        auto b=make_test_nif();auto h=parse_nif_header(b);auto& shape=h.blocks[1];
+        auto x=b;set16(x,shape.offset+shape.size-10,3);rejects([&]{(void)parse_nif(x);});
+        x=b;set32(x,shape.offset+116,0x7f800000);rejects([&]{(void)parse_nif(x);});
+        x=b;set32(x,shape.offset+112,0xFFFFFFF);rejects([&]{(void)parse_nif(x);});
+    });
+    test("NIF unknown vertex attributes are explicitly diagnosed, not misread",[]{
+        auto b=make_test_nif();auto h=parse_nif_header(b);const auto desc=h.blocks[1].offset+100;
+        // Set the unsupported UV2 attribute at bit 46.
+        b[desc+5]|=0x40;
+        const auto d=parse_nif(b);
+        check(d.meshes.empty()&&!d.diagnostics.empty(),"unsupported attribute skipped");
+    });
+    test("NIF skinned geometry not advertised as static rendering",[]{
+        auto b=make_test_nif();auto h=parse_nif_header(b);
+        // Non-null skin reference is enough to mark this as non-static.
+        set32(b,h.blocks[1].offset+88,2);
+        auto d=parse_nif(b);
+        check(d.meshes.size()==1&&d.meshes[0].has_skin,"skin marked");
+        sky::SceneFrame frame;
+        rejects([&]{append_nif_mesh(d.meshes[0],frame);});
+    });
+    test("NIF configurable allocation and graph limits",[]{
+        const auto b=make_test_nif();
+        Limits lim;lim.max_blocks=3;rejects([&]{(void)parse_nif(b,lim);});
+        lim=Limits{};lim.max_vertices=2;rejects([&]{(void)parse_nif(b,lim);});
+        lim=Limits{};lim.max_indices=2;rejects([&]{(void)parse_nif(b,lim);});
+        lim=Limits{};lim.max_meshes=0;rejects([&]{(void)parse_nif(b,lim);});
+        lim=Limits{};lim.max_graph_edges=0;rejects([&]{(void)parse_nif(b,lim);});
+        lim=Limits{};lim.max_graph_depth=1;rejects([&]{(void)parse_nif(b,lim);});
+        lim=Limits{};lim.max_texture_slots=1;rejects([&]{(void)parse_nif(b,lim);});
+        lim=Limits{};lim.max_total_string_bytes=1;rejects([&]{(void)parse_nif(b,lim);});
+        lim=Limits{};lim.max_file_bytes=b.size()-1;rejects([&]{(void)parse_nif(b,lim);});
+    });
+    test("NIF relative texture lookup path sanitization",[]{
+        check(normalise_texture_path("Textures\\Architecture\\Test.DDS")=="textures/architecture/test.dds","safe path normalized");
+        for(const char* bad:{"../test.dds","textures/../outside.dds","/textures/a.dds","C:\\textures\\a.dds",
+              "textures//a.dds","textures/a.png","Textures\\..\\a.dds","textures/a./a.dds","textures/a:/x.dds"})
+              check(!normalise_texture_path(bad),"unsafe texture path accepted");
+    });
+    test("DDS legacy BC1 and exact known red/green block colors",[]{
+        const auto b=make_test_dds();const auto image=parse_dds(b);
+        check(image.format==DdsFormat::bc1 && image.width==4 && image.height==4 && image.mip_count==1,"BC1 metadata");
+        check(image.data_offset==128 && image.data_end==136 && image.subresources[0].row_pitch==8,"BC1 ranges");
+        auto rgba=decode_dds_rgba8(b,image);check(rgba.size()==64,"RGBA bytes");
+        check_pixel(rgba,0,{255,0,0,255});check_pixel(rgba,1,{0,255,0,255});
+        check_pixel(rgba,2,{170,85,0,255});check_pixel(rgba,3,{85,170,0,255});
+    });
+    test("DDS BC1 three-color transparent index and clipped 1x1 block",[]{
+        B block{0,0,0xff,0xff,0xff,0xff,0xff,0xff};
+        auto b=legacy_dds(1,1,1,"DXT1",block);
+        auto rgba=decode_dds_rgba8(b,parse_dds(b));
+        check(rgba.size()==4,"1x1 crop");check_pixel(rgba,0,{0,0,0,0});
+    });
+    test("DDS BC2/DXT3 explicit 4-bit alpha, always four-color palette",[]{
+        B block(16,0xff);block[0]=0xf0;
+        block[8]=0;block[9]=0;block[10]=0xff;block[11]=0xff;
+        auto b=legacy_dds(4,4,1,"DXT3",block);
+        auto d=parse_dds(b);auto rgba=decode_dds_rgba8(b,d);
+        check(d.format==DdsFormat::bc2,"BC2 format");
+        check_pixel(rgba,0,{170,170,170,0});check_pixel(rgba,1,{170,170,170,255});
+    });
+    test("DDS BC3/DXT5 alpha interpolation palette and cropped edge blocks",[]{
+        B block(16,0);block[0]=255;block[1]=0;
+        block[2]=0x02; // first texel alpha index 2 -> 218
+        block[8]=0;block[9]=0;block[10]=0xff;block[11]=0xff;block[12]=0xff;
+        auto b=legacy_dds(2,3,1,"DXT5",block);
+        auto d=parse_dds(b);auto rgba=decode_dds_rgba8(b,d);
+        check(d.format==DdsFormat::bc3 && rgba.size()==24,"BC3 metadata/crop");
+        check_pixel(rgba,0,{170,170,170,218});check_pixel(rgba,1,{170,170,170,255});
+    });
+    test("DDS ATI1/ATI2 BC4/5 unsigned numeric channel decode",[]{
+        B block(8,0);block[0]=17;block[1]=4;
+        auto b=legacy_dds(4,4,1,"ATI1",block);
+        auto d=parse_dds(b);check(d.format==DdsFormat::bc4_unorm,"BC4 format");
+        check_pixel(decode_dds_rgba8(b,d),0,{17,0,0,255});
+        block.resize(16,0);block[8]=123;block[9]=8;
+        b=legacy_dds(4,4,1,"ATI2",block);d=parse_dds(b);
+        check(d.format==DdsFormat::bc5_unorm,"BC5 format");
+        check_pixel(decode_dds_rgba8(b,d),0,{17,123,0,255});
+    });
+    test("DDS mip ranges and DX10 BC7 sRGB cube-array metadata",[]{
+        B chain(24,0);auto b=legacy_dds(4,4,3,"DXT1",chain);auto d=parse_dds(b);
+        check(d.subresources.size()==3 && d.subresources[1].offset==136 && d.subresources[2].width==1&&d.data_end==152,"BC mip offsets");
+        b=dx10_dds(4,4,2,99,2,true,B(384,0));d=parse_dds(b);
+        check(d.format==DdsFormat::bc7 && d.srgb && d.array_size==2 && d.faces==6&&d.subresources.size()==24,"BC7 cube array");
+        check(d.subresources[23].layer==1 && d.subresources[23].face==5&&d.subresources[23].level==1&&d.subresources[23].offset==148+23*16,"face/mip ordering");
+        rejects([&]{(void)decode_dds_rgba8(b,d);});
+    });
+    test("DDS DXGI BC6H/signed BC5 metadata and unsupported decode",[]{
+        for(auto pair:{std::pair{95u,DdsFormat::bc6h_ufloat},std::pair{84u,DdsFormat::bc5_snorm}}){
+            auto b=dx10_dds(4,4,1,pair.first,1,false,B(16,0));auto d=parse_dds(b);
+            check(d.format==pair.second,"DXGI format");
+            rejects([&]{(void)decode_dds_rgba8(b,d);});
+        }
+    });
+    test("DDS DX10 RGBA8 sRGB byte preservation",[]{
+        auto b=dx10_dds(1,1,1,29,1,false,B{11,22,33,44});
+        auto d=parse_dds(b);check(d.format==DdsFormat::rgba8&&d.srgb,"RGBA8 DXGI metadata");
+        check_pixel(decode_dds_rgba8(b,d),0,{11,22,33,44});
+    });
+    test("DDS uncompressed RGB24 BGR byte order and DWORD padding",[]{
+        auto b=make_test_dds();b.resize(128);
+        set32(b,8,0x100f);set32(b,12,2);set32(b,16,2);set32(b,20,8);
+        set32(b,80,0x40);set32(b,84,0);set32(b,88,24);
+        set32(b,92,0xff0000);set32(b,96,0xff00);set32(b,100,0xff);set32(b,104,0);
+        B pixels{0,0,255,0,255,0,0,0,255,0,0,1,2,3,0,0};b.insert(b.end(),pixels.begin(),pixels.end());
+        auto d=parse_dds(b);check(d.subresources[0].row_pitch==8,"DWORD row pitch");
+        auto rgba=decode_dds_rgba8(b,d);
+        check_pixel(rgba,0,{255,0,0,255});check_pixel(rgba,1,{0,255,0,255});
+        check_pixel(rgba,2,{0,0,255,255});check_pixel(rgba,3,{3,2,1,255});
+        set32(b,96,0xff0000);rejects([&]{(void)parse_dds(b);});
+    });
+    test("DDS malformed layout and resource limits",[]{
+        auto b=make_test_dds();
+        for(std::size_t i=0;i<b.size();++i)rejects([&]{(void)parse_dds(Bytes(b.data(),i));});
+        auto x=b;set32(x,4,123);rejects([&]{(void)parse_dds(x);});
+        x=b;set32(x,76,0);rejects([&]{(void)parse_dds(x);});
+        x=b;set32(x,16,0xffffffff);rejects([&]{(void)parse_dds(x);});
+        x=b;set32(x,28,8);rejects([&]{(void)parse_dds(x);});
+        x=b;set32(x,112,0x200|0x400);rejects([&]{(void)parse_dds(x);});
+        x=b;set32(x,112,0x200000);rejects([&]{(void)parse_dds(x);});
+        x=dx10_dds(4,4,1,97,1,false,B(16,0));rejects([&]{(void)parse_dds(x);}); // typeless BC7
+        Limits lim;lim.max_texture_dimension=3;rejects([&]{(void)parse_dds(b,lim);});
+        lim=Limits{};lim.max_subresources=0;rejects([&]{(void)parse_dds(b,lim);});
+        auto d=parse_dds(b);lim=Limits{};lim.max_decoded_bytes=63;rejects([&]{(void)decode_dds_rgba8(b,d,0,lim);});
+        d.subresources[0].offset=std::numeric_limits<std::size_t>::max();rejects([&]{(void)decode_dds_rgba8(b,d);});
+    });
+    test("Deterministic 3000 bounded one-to-four-byte mutation probes",[]{
+        std::mt19937 rng(0x71a1);const auto n1=make_test_nif(),n2=make_test_nif(false),dd=make_test_dds();
+        Limits lim;lim.max_file_bytes=1<<20;lim.max_blocks=256;lim.max_strings=256;
+        lim.max_vertices=256;lim.max_indices=768;lim.max_decoded_bytes=1<<20;
+        lim.max_texture_dimension=128;lim.max_subresources=256;
+        for(unsigned i=0;i<3000;++i){
+            B b=i%3==0?n1:(i%3==1?n2:dd);
+            const auto count=1+rng()%4;
+            for(unsigned k=0;k<count;++k)b[rng()%b.size()]^=std::uint8_t(1u<<(rng()%8));
+            try{if(i%3==2){auto d=parse_dds(b,lim);(void)decode_dds_rgba8(b,d,0,lim);}
+                else{auto d=parse_nif(b,lim);for(const auto&m:d.meshes)if(m.world_transform_valid&&!m.has_skin){sky::SceneFrame frame;append_nif_mesh(m,frame);}}}
+            catch(const std::runtime_error&){}
+        }
+    });
+    std::cout<<"Asset tests: "<<tests<<" passed\n";
+    return 0;
+ }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<"\n";return 1;}
+}

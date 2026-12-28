@@ -1,0 +1,82 @@
+#include "sky/import.hpp"
+#include "sky/assets.hpp"
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <stdexcept>
+#include <unordered_set>
+namespace sky::importer {
+namespace {
+std::string fold(std::string s){
+ for(auto& c:s)if(c>='A'&&c<='Z')c=static_cast<char>(c-'A'+'a');
+ return s;
+}
+void merge(SceneFrame& dst,const SceneFrame& src,const Request& req){
+ if(dst.vertices.size()>req.max_vertices||src.vertices.size()>req.max_vertices-dst.vertices.size()||
+    dst.indices.size()>req.max_indices||src.indices.size()>req.max_indices-dst.indices.size())throw std::runtime_error("merged mesh budget exceeded");
+ if(dst.vertices.size()+src.vertices.size()>std::numeric_limits<std::uint32_t>::max())throw std::runtime_error("index overflow");
+ auto offset=static_cast<std::uint32_t>(dst.vertices.size());
+ for(auto i:src.indices)if(i>=src.vertices.size())throw std::runtime_error("source mesh index out of bounds");
+ dst.vertices.insert(dst.vertices.end(),src.vertices.begin(),src.vertices.end());
+ dst.indices.reserve(dst.indices.size()+src.indices.size());
+ for(auto i:src.indices)dst.indices.push_back(offset+i);
+}
+void frame_bounds(SceneFrame& frame){
+ if(frame.vertices.empty())return;
+ Vec3 lo=frame.vertices.front().position,hi=lo;
+ for(auto& v:frame.vertices){
+  lo.x=std::min(lo.x,v.position.x);lo.y=std::min(lo.y,v.position.y);lo.z=std::min(lo.z,v.position.z);
+  hi.x=std::max(hi.x,v.position.x);hi.y=std::max(hi.y,v.position.y);hi.z=std::max(hi.z,v.position.z);
+ }
+ float size=std::max({hi.x-lo.x,hi.y-lo.y,hi.z-lo.z,0.12f});
+ frame.camera.position={(lo.x+hi.x)/2,(lo.y+hi.y)/2+size*.7f,(lo.z+hi.z)/2+size*1.6f};
+ frame.camera.yaw=0;frame.camera.pitch=-0.38f;frame.camera.fov_degrees=65;
+}
+}
+Result import_cell(const library::DataLibrary& library,const Request& req){
+ if(req.ordered_plugins.empty()||!req.normalized_cell)throw std::invalid_argument("explicit plugin order and cell FormID are required");
+ if(req.max_vertices==0||req.max_vertices>2'000'000||req.max_indices==0||req.max_indices>6'000'000||req.max_refs>100'000||req.max_meshes>100'000)throw std::invalid_argument("invalid import budget");
+ std::unordered_set<std::string> seen;
+ std::vector<data::Plugin> plugins;
+ for(auto& raw:req.ordered_plugins) {
+  if(raw.empty()||raw.find_first_of("/\\:")!=std::string::npos||raw=="."||raw=="..")throw std::invalid_argument("plugin must be a top-level filename");
+  auto name=fold(raw);if(!seen.insert(name).second)throw std::invalid_argument("duplicate plugin in order");
+  const auto match=std::find_if(library.plugins().begin(),library.plugins().end(),[&](const auto& p){return fold(p.path().filename().string())==name;});
+  if(match==library.plugins().end())throw std::runtime_error("plugin not indexed: "+raw);
+  const auto duplicates=std::count_if(library.plugins().begin(),library.plugins().end(),[&](const auto& p){return fold(p.path().filename().string())==name;});
+  if(duplicates!=1)throw std::runtime_error("ambiguous plugin filename: "+raw);
+  plugins.push_back(*match);
+ }
+ auto index=world::Index::build(std::move(plugins));
+ auto cell=index.load_cell(req.normalized_cell);if(!cell)throw std::runtime_error("cell missing or marked deleted");
+ Result out;out.refs_total=cell->references.size();
+ if(req.include_land&&cell->terrain&&cell->cell.grid){
+  try{SceneFrame land;world::append_terrain_mesh(*cell->terrain,*cell->cell.grid,land,index.limits().game_units_per_meter,req.max_vertices);merge(out.frame,land,req);out.terrain_vertices=land.vertices.size();}
+  catch(const std::exception& e){out.diagnostics.push_back(std::string("LAND: ")+e.what());}
+ }
+ for(std::size_t r=0;r<cell->references.size();r++){
+  const auto& ref=cell->references[r];
+  if(r>=req.max_refs||out.static_meshes>=req.max_meshes){out.refs_skipped+=cell->references.size()-r;out.diagnostics.push_back("reference/mesh budget exhausted");break;}
+  if(ref.initially_disabled()||ref.unresolved_base||!ref.model_path){++out.refs_skipped;continue;}
+  bool loaded=false;
+  try {
+   auto bytes=library.read(*ref.model_path);
+   assets::Limits l;l.max_vertices=req.max_vertices;l.max_indices=req.max_indices;
+   auto doc=assets::parse_nif(bytes,l);
+   if(doc.meshes.empty())throw std::runtime_error("no supported static geometry");
+   for(auto& n:doc.meshes){
+    if(out.static_meshes>=req.max_meshes)break;
+    try {
+     SceneFrame placed;assets::append_nif_mesh(n,placed,index.limits().game_units_per_meter);
+     world::transform_imported_vertices(placed.vertices,ref,index.limits().game_units_per_meter);
+     merge(out.frame,placed,req);++out.static_meshes;loaded=true;
+    } catch(const std::exception& e){if(out.diagnostics.size()<512)out.diagnostics.push_back(*ref.model_path+": "+e.what());}
+   }
+   if(!loaded&&out.diagnostics.size()<512)out.diagnostics.push_back(*ref.model_path+": no supported static mesh appended");
+  } catch(const std::exception& e){if(out.diagnostics.size()<512)out.diagnostics.push_back(*ref.model_path+": "+e.what());}
+  if(loaded)++out.refs_loaded;else ++out.refs_skipped;
+ }
+ frame_bounds(out.frame);
+ return out;
+}
+} // namespace sky::importer
