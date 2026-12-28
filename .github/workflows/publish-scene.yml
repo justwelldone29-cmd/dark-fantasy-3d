@@ -1,0 +1,19 @@
+name: Publish rainy night street
+on:
+  push:
+    branches: [rainy-night-street]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/rainy-night-street'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 assemble.py
+      - name: Publish original Blender project and preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create rainy-night-street-v1 Night_Street_Final.blend Night_Street_Final_Preview.jpg --target "$GITHUB_SHA" --title "Rainy Night Street — Blender scene" --notes "Original editable Blender 4.3.2 environment. All 13 textures packed. SHA-256: aa1597e91a4a85ceb53c88b16dc190d24f910acfd965bfe435adaed5df758179" --prerelease --latest=false
