@@ -5,21 +5,25 @@
 #include <limits>
 #include <stdexcept>
 #include <unordered_set>
+#include <unordered_map>
 namespace sky::importer {
 namespace {
 std::string fold(std::string s){
  for(auto& c:s)if(c>='A'&&c<='Z')c=static_cast<char>(c-'A'+'a');
  return s;
 }
-void merge(SceneFrame& dst,const SceneFrame& src,const Request& req){
+void merge(SceneFrame& dst,const SceneFrame& src,const Request& req,std::int32_t texture_index=-1){
  if(dst.vertices.size()>req.max_vertices||src.vertices.size()>req.max_vertices-dst.vertices.size()||
     dst.indices.size()>req.max_indices||src.indices.size()>req.max_indices-dst.indices.size())throw std::runtime_error("merged mesh budget exceeded");
  if(dst.vertices.size()+src.vertices.size()>std::numeric_limits<std::uint32_t>::max())throw std::runtime_error("index overflow");
  auto offset=static_cast<std::uint32_t>(dst.vertices.size());
+ const auto first=static_cast<std::uint32_t>(dst.indices.size());
+ if(first&&dst.batches.empty())dst.batches.push_back({0,first,-1});
  for(auto i:src.indices)if(i>=src.vertices.size())throw std::runtime_error("source mesh index out of bounds");
  dst.vertices.insert(dst.vertices.end(),src.vertices.begin(),src.vertices.end());
  dst.indices.reserve(dst.indices.size()+src.indices.size());
  for(auto i:src.indices)dst.indices.push_back(offset+i);
+ if(!src.indices.empty())dst.batches.push_back({first,static_cast<std::uint32_t>(src.indices.size()),texture_index});
 }
 void frame_bounds(SceneFrame& frame){
  if(frame.vertices.empty())return;
@@ -50,6 +54,23 @@ Result import_cell(const library::DataLibrary& library,const Request& req){
  auto index=world::Index::build(std::move(plugins));
  auto cell=index.load_cell(req.normalized_cell);if(!cell)throw std::runtime_error("cell missing or marked deleted");
  Result out;out.refs_total=cell->references.size();
+ std::unordered_map<std::string,std::int32_t> texture_cache;
+ std::size_t texture_bytes=0;
+ auto diffuse=[&](const assets::NifMesh& mesh)->std::int32_t {
+  if(!mesh.has_uv)return -1;
+  auto path=assets::normalised_diffuse_texture_path(mesh);if(!path)return -1;
+  if(auto found=texture_cache.find(*path);found!=texture_cache.end())return found->second;
+  try {
+   if(out.frame.textures.size()>=64)throw std::runtime_error("texture count budget");
+   auto bytes=library.read(*path);assets::Limits limits;limits.max_texture_dimension=4096;limits.max_decoded_bytes=64u*1024u*1024u;
+   auto info=assets::parse_dds(bytes,limits);auto rgba=assets::decode_dds_rgba8(bytes,info,0,limits);
+   if(rgba.size()>64u*1024u*1024u-texture_bytes)throw std::runtime_error("texture byte budget");
+   auto index=static_cast<std::int32_t>(out.frame.textures.size());texture_bytes+=rgba.size();
+   // Legacy diffuse DDS has no sRGB flag; the Skyrim diffuse slot is handled as color, not data.
+   out.frame.textures.push_back({info.width,info.height,std::move(rgba),true});
+   texture_cache.emplace(*path,index);return index;
+  }catch(const std::exception& e){if(out.diagnostics.size()<512)out.diagnostics.push_back(*path+": "+e.what());texture_cache.emplace(*path,-1);return -1;}
+ };
  if(req.include_land&&cell->terrain&&cell->cell.grid){
   try{SceneFrame land;world::append_terrain_mesh(*cell->terrain,*cell->cell.grid,land,index.limits().game_units_per_meter,req.max_vertices);merge(out.frame,land,req);out.terrain_vertices=land.vertices.size();}
   catch(const std::exception& e){out.diagnostics.push_back(std::string("LAND: ")+e.what());}
@@ -69,14 +90,14 @@ Result import_cell(const library::DataLibrary& library,const Request& req){
     try {
      SceneFrame placed;assets::append_nif_mesh(n,placed,index.limits().game_units_per_meter);
      world::transform_imported_vertices(placed.vertices,ref,index.limits().game_units_per_meter);
-     merge(out.frame,placed,req);++out.static_meshes;loaded=true;
+     merge(out.frame,placed,req,diffuse(n));++out.static_meshes;loaded=true;
     } catch(const std::exception& e){if(out.diagnostics.size()<512)out.diagnostics.push_back(*ref.model_path+": "+e.what());}
    }
    if(!loaded&&out.diagnostics.size()<512)out.diagnostics.push_back(*ref.model_path+": no supported static mesh appended");
   } catch(const std::exception& e){if(out.diagnostics.size()<512)out.diagnostics.push_back(*ref.model_path+": "+e.what());}
   if(loaded)++out.refs_loaded;else ++out.refs_skipped;
  }
- frame_bounds(out.frame);
+ out.frame.terrain_lighting=true;frame_bounds(out.frame);
  return out;
 }
 } // namespace sky::importer

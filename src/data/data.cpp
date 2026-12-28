@@ -1,16 +1,40 @@
 #include "sky/data.hpp"
+#include "sky/data_fixture.hpp"
 
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cerrno>
 #include <cmath>
 #include <fstream>
 #include <limits>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <zlib.h>
+#if defined(__unix__) || defined(__ANDROID__) || defined(__APPLE__)
+#define SKY_DATA_POSIX_FD 1
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#else
+#define SKY_DATA_POSIX_FD 0
+#endif
 
 namespace sky::data {
+namespace detail {
+struct FileDescriptor {
+    int fd=-1;
+    FileDescriptor()=default;
+    FileDescriptor(const FileDescriptor&)=delete;
+    FileDescriptor& operator=(const FileDescriptor&)=delete;
+    ~FileDescriptor(){
+#if SKY_DATA_POSIX_FD
+        if(fd>=0) (void)::close(fd);
+#endif
+    }
+};
+}
 namespace {
 
 [[noreturn]] void fail(ErrorCode code, std::uint64_t offset, std::string message) {
@@ -26,9 +50,48 @@ void check_range(std::uint64_t end, std::uint64_t offset, std::uint64_t n, const
         fail(ErrorCode::truncated, offset, message);
 }
 
+std::shared_ptr<const detail::FileDescriptor> retain_descriptor(int borrowed_fd,
+        const std::filesystem::path& display_name, const Limits& limits) {
+    const auto name=display_name.string();
+    if(name.size()>limits.max_name_bytes) fail(ErrorCode::limit,0,"descriptor display name exceeds limit");
+    if(name.find_first_of("/\\")!=std::string::npos)
+        fail(ErrorCode::malformed,0,"descriptor display name must be a basename");
+    (void)normalize_asset_path(name);
+#if SKY_DATA_POSIX_FD
+    auto retained=std::make_shared<detail::FileDescriptor>();
+    do {retained->fd=::fcntl(borrowed_fd,F_DUPFD_CLOEXEC,0);} while(retained->fd<0 && errno==EINTR);
+    if(retained->fd<0) fail(ErrorCode::io,0,"cannot duplicate data descriptor");
+    const auto flags=::fcntl(retained->fd,F_GETFL);
+    if(flags<0 || (flags&O_ACCMODE)==O_WRONLY)
+        fail(ErrorCode::io,0,"data descriptor is not readable");
+#ifdef O_PATH
+    if((flags&O_PATH)!=0) fail(ErrorCode::io,0,"data descriptor is not opened for reading");
+#endif
+    return retained;
+#else
+    (void)borrowed_fd;
+    fail(ErrorCode::unsupported,0,"descriptor imports require POSIX pread");
+#endif
+}
+
 class File {
 public:
-    File(const std::filesystem::path& path, const Limits& limits) {
+    File(const std::filesystem::path& path, const Limits& limits,
+         std::shared_ptr<const detail::FileDescriptor> descriptor = {}) : descriptor_(std::move(descriptor)) {
+        if(descriptor_){
+#if SKY_DATA_POSIX_FD
+            struct stat attr{};
+            int rc;
+            do {rc=::fstat(descriptor_->fd,&attr);} while(rc<0&&errno==EINTR);
+            if(rc!=0 || !S_ISREG(attr.st_mode) || attr.st_size<0)
+                fail(ErrorCode::io,0,"data descriptor must be a readable regular file with known length");
+            size_=static_cast<std::uint64_t>(attr.st_size);
+            if(size_>limits.max_file_size) fail(ErrorCode::limit,0,"data descriptor exceeds size limit");
+            return;
+#else
+            fail(ErrorCode::unsupported,0,"descriptor imports require POSIX pread");
+#endif
+        }
         std::error_code ec;
         if(!std::filesystem::is_regular_file(path,ec) || ec)
             fail(ErrorCode::io,0,"data path is not a regular file");
@@ -46,6 +109,26 @@ public:
     void read_into(std::uint64_t offset, std::span<std::uint8_t> dst) {
         check_range(size_,offset,dst.size(),"read exceeds file length");
         if(dst.empty()) return;
+        if(descriptor_){
+#if SKY_DATA_POSIX_FD
+            if(offset>static_cast<std::uint64_t>(std::numeric_limits<off_t>::max()) ||
+               dst.size()>static_cast<std::uint64_t>(std::numeric_limits<off_t>::max())-offset)
+                fail(ErrorCode::limit,offset,"read exceeds descriptor offset range");
+            std::size_t done=0;
+            while(done<dst.size()){
+                const auto n=std::min(dst.size()-done,static_cast<std::size_t>(std::numeric_limits<ssize_t>::max()));
+                ssize_t count;
+                do { count=::pread(descriptor_->fd,dst.data()+done,n,static_cast<off_t>(offset+done)); }
+                while(count<0&&errno==EINTR);
+                if(count<0) fail(ErrorCode::io,offset+done,"cannot read seekable data descriptor");
+                if(count==0) fail(ErrorCode::truncated,offset+done,"short read from data descriptor");
+                done+=static_cast<std::size_t>(count);
+            }
+            return;
+#else
+            fail(ErrorCode::unsupported,0,"descriptor imports require POSIX pread");
+#endif
+        }
         if (offset > static_cast<std::uint64_t>(std::numeric_limits<std::streamoff>::max()) ||
             dst.size() > static_cast<std::size_t>(std::numeric_limits<std::streamsize>::max()))
             fail(ErrorCode::limit,offset,"read exceeds stream representation");
@@ -71,6 +154,7 @@ public:
         return result;
     }
 private:
+    std::shared_ptr<const detail::FileDescriptor> descriptor_;
     std::ifstream in_;
     std::uint64_t size_=0, position_=0;
 };
@@ -355,9 +439,16 @@ const Subrecord* RecordPayload::find(std::uint32_t type) const noexcept {
 }
 
 Plugin Plugin::open(const std::filesystem::path& path,const Limits& limits) {
-    File file(path,limits);
+    return open_source(path,limits,{});
+}
+Plugin Plugin::open_fd(int borrowed_fd,const std::filesystem::path& display_name,const Limits& limits) {
+    return open_source(display_name,limits,retain_descriptor(borrowed_fd,display_name,limits));
+}
+Plugin Plugin::open_source(const std::filesystem::path& path,const Limits& limits,
+                           std::shared_ptr<const detail::FileDescriptor> descriptor) {
+    File file(path,limits,descriptor);
     Plugin plugin;
-    plugin.path_=path; plugin.limits_=limits; plugin.file_size_=file.size();
+    plugin.path_=path; plugin.descriptor_=std::move(descriptor); plugin.limits_=limits; plugin.file_size_=file.size();
     if(file.size()<24) fail(ErrorCode::truncated,0,"plugin lacks its first 24-byte record header");
     std::uint64_t cursor=0, budget=0;
     struct Scope {std::uint64_t end;std::uint32_t index;};
@@ -425,7 +516,7 @@ Plugin Plugin::open(const std::filesystem::path& path,const Limits& limits) {
 
 RecordPayload Plugin::read_record(std::size_t index) const {
     if(index>=records_.size()) fail(ErrorCode::missing,0,"record ordinal not found");
-    File file(path_,limits_);
+    File file(path_,limits_,descriptor_);
     if(file.size()!=file_size_) fail(ErrorCode::changed,0,"plugin size changed after indexing; reopen it");
     const auto& rec=records_[index];
     const auto h=file.fixed<24>(rec.offset);
@@ -464,9 +555,16 @@ std::string normalize_asset_path(std::string_view path) {
 }
 
 BsaArchive BsaArchive::open(const std::filesystem::path& path,const Limits& limits) {
-    File file(path,limits);
+    return open_source(path,limits,{});
+}
+BsaArchive BsaArchive::open_fd(int borrowed_fd,const std::filesystem::path& display_name,const Limits& limits) {
+    return open_source(display_name,limits,retain_descriptor(borrowed_fd,display_name,limits));
+}
+BsaArchive BsaArchive::open_source(const std::filesystem::path& path,const Limits& limits,
+                                 std::shared_ptr<const detail::FileDescriptor> descriptor) {
+    File file(path,limits,descriptor);
     BsaArchive arc;
-    arc.path_=path;arc.limits_=limits;arc.file_size_=file.size();
+    arc.path_=path;arc.descriptor_=std::move(descriptor);arc.limits_=limits;arc.file_size_=file.size();
     const auto head=file.fixed<36>(0);
     if(read_u32(head)!=0x00415342u) fail(ErrorCode::unsupported,0,"not a BSA archive");
     auto& header=arc.header_;
@@ -636,7 +734,7 @@ Bytes BsaArchive::read(std::size_t index) const {
     const auto& entry=entries_[index];
     if(entry.stored_size>limits_.max_entry_bytes)
         fail(ErrorCode::limit,entry.data_offset,"stored archive entry exceeds read limit");
-    File file(path_,limits_);
+    File file(path_,limits_,descriptor_);
     if(file.size()!=file_size_) fail(ErrorCode::changed,0,"archive size changed after indexing; reopen it");
     const auto top=file.fixed<16>(0);
     if(read_u32(top)!=0x00415342u||read_u32(top,4)!=header_.version||read_u32(top,12)!=header_.flags)
@@ -670,5 +768,119 @@ Bytes BsaArchive::read(std::string_view path) const {
     if(!index) fail(ErrorCode::missing,0,"archive asset not found");
     return read(*index);
 }
+
+namespace fixtures {
+Bytes make_test_archive(const std::vector<ArchiveFile>& files, std::uint32_t version,
+                        const Limits& limits) {
+    if(version!=104 && version!=105)
+        fail(ErrorCode::unsupported,0,"fixture requires BSA 104/105");
+    constexpr std::uint64_t output_cap=256ull*1024*1024;
+    constexpr std::uint64_t narrow_max=std::numeric_limits<std::uint32_t>::max();
+    const auto byte_cap=std::min({output_cap,limits.max_file_size,narrow_max});
+    if(files.size()>limits.max_archive_entries || files.size()>narrow_max)
+        fail(ErrorCode::limit,0,"fixture contains too many entries");
+    struct Member {
+        std::string folder, name;
+        std::uint64_t folder_hash=0, file_hash=0;
+        const Bytes* bytes=nullptr;
+    };
+    struct Folder {
+        std::size_t first=0, count=0;
+    };
+    std::uint64_t budget=0, file_names_length=0, folder_names_length=0, payload_bytes=0;
+    add_budget(budget,static_cast<std::uint64_t>(files.size())*sizeof(Member),limits,0);
+    std::vector<Member> members;
+    members.reserve(files.size());
+    std::uint32_t content_flags=0;
+    for(const auto& file:files) {
+        if(file.path.size()>limits.max_name_bytes)
+            fail(ErrorCode::limit,0,"fixture full path exceeds limit");
+        if(file.bytes.size()>limits.max_entry_bytes || file.bytes.size()>=0x40000000ull)
+            fail(ErrorCode::limit,0,"fixture entry exceeds storage limit");
+        if(payload_bytes>byte_cap || file.bytes.size()>byte_cap-payload_bytes)
+            fail(ErrorCode::limit,0,"fixture payload exceeds total byte cap");
+        payload_bytes+=file.bytes.size();
+        auto path=normalize_asset_path(file.path);
+        const auto slash=path.find_last_of('/');
+        std::string folder=slash==std::string::npos?std::string{}:path.substr(0,slash);
+        std::string name=slash==std::string::npos?std::move(path):path.substr(slash+1);
+        const auto dot=name.find_last_of('.');
+        const auto sv=std::string_view(name);
+        const auto stem=dot==std::string::npos?sv:sv.substr(0,dot);
+        const auto ext=dot==std::string::npos?std::string_view{}:sv.substr(dot);
+        if(folder.size()>254 || stem.size()>255)
+            fail(ErrorCode::limit,0,"fixture BSA folder/stem exceeds byte-sized representation");
+        if(stem.empty()) fail(ErrorCode::malformed,0,"fixture file must have a nonempty stem");
+        if(ext==".nif") content_flags|=1u;
+        else if(ext==".dds") content_flags|=2u;
+        else content_flags|=0x100u;
+        add_budget(budget,folder.size()+1ull+name.size()+1ull,limits,0);
+        file_names_length+=name.size()+1ull;
+        const auto fh=bsa_hash(folder);
+        const auto nh=bsa_hash(stem,ext);
+        members.push_back({std::move(folder),std::move(name),fh,nh,&file.bytes});
+    }
+    std::sort(members.begin(),members.end(),[](const auto& a,const auto& b){
+        return std::tie(a.folder_hash,a.folder,a.file_hash,a.name)<
+               std::tie(b.folder_hash,b.folder,b.file_hash,b.name);
+    });
+    std::vector<Folder> folders;
+    for(std::size_t first=0;first<members.size();) {
+        const auto& folder=members[first];
+        std::size_t next=first+1;
+        while(next<members.size() && members[next].folder_hash==folder.folder_hash){
+            if(members[next].folder!=folder.folder)
+                fail(ErrorCode::malformed,0,"fixture BSA folder hash collision");
+            if(members[next].file_hash==members[next-1].file_hash)
+                fail(ErrorCode::malformed,0,"fixture duplicate file path or basename hash collision");
+            ++next;
+        }
+        if(folders.size()>=limits.max_archive_folders)
+            fail(ErrorCode::limit,0,"fixture contains too many folders");
+        add_budget(budget,sizeof(Folder),limits,0);
+        folders.push_back({first,next-first});
+        folder_names_length+=folder.folder.size()+1ull;
+        first=next;
+    }
+    const std::uint64_t folder_rec_size=version==105?24:16;
+    const auto metadata_bytes=36ull+folder_rec_size*folders.size()+folders.size()+folder_names_length+
+                              16ull*members.size()+file_names_length;
+    add_budget(budget,metadata_bytes,limits,0);
+    if(metadata_bytes>byte_cap || payload_bytes>byte_cap-metadata_bytes)
+        fail(ErrorCode::limit,0,"fixture archive exceeds total byte cap");
+
+    // All lengths and offsets have been validated as fitting uint32 before emission.
+    const auto narrow=[](std::uint64_t v){return static_cast<std::uint32_t>(v);};
+    Bytes b;
+    b.reserve(static_cast<std::size_t>(metadata_bytes+payload_bytes));
+    put_text(b,"BSA",true);put_u32(b,version);put_u32(b,36);put_u32(b,3);
+    put_u32(b,narrow(folders.size()));put_u32(b,narrow(members.size()));
+    put_u32(b,narrow(folder_names_length));put_u32(b,narrow(file_names_length));put_u32(b,content_flags);
+    std::uint64_t block_offset=36ull+folder_rec_size*folders.size();
+    for(const auto& group:folders) {
+        const auto& folder=members[group.first];
+        put_u64(b,folder.folder_hash);put_u32(b,narrow(group.count));
+        // PC BSAs encode folder-block position plus the full filename-table length.
+        if(version==105){put_u32(b,0);put_u64(b,block_offset+file_names_length);}
+        else put_u32(b,narrow(block_offset+file_names_length));
+        block_offset+=1ull+folder.folder.size()+1ull+16ull*group.count;
+    }
+    auto data_offset=metadata_bytes;
+    for(const auto& group:folders) {
+        const auto& folder=members[group.first].folder;
+        put_u8(b,static_cast<std::uint8_t>(folder.size()+1));
+        for(char c:folder) put_u8(b,static_cast<std::uint8_t>(c=='/'?'\\':c));
+        put_u8(b,0);
+        for(std::size_t j=group.first;j<group.first+group.count;++j) {
+            const auto& member=members[j];
+            put_u64(b,member.file_hash);put_u32(b,narrow(member.bytes->size()));
+            put_u32(b,narrow(data_offset));data_offset+=member.bytes->size();
+        }
+    }
+    for(const auto& member:members) put_text(b,member.name,true);
+    for(const auto& member:members) put_bytes(b,*member.bytes);
+    return b;
+}
+} // namespace fixtures
 
 } // namespace sky::data

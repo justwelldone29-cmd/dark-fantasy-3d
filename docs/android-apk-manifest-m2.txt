@@ -1,0 +1,19 @@
+package: name='org.skycompat.engine' versionCode='2' versionName='0.1.1-m2' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+minSdkVersion:'26'
+targetSdkVersion:'35'
+application: label='Sky Compatibility Probe' icon=''
+application-debuggable
+launchable-activity: name='org.skycompat.engine.SkyActivity'  label='' icon=''
+feature-group: label=''
+  uses-feature-not-required: name='android.hardware.vulkan.level'
+  uses-feature-not-required: name='android.hardware.vulkan.version' version='4194304'
+  uses-feature: name='android.hardware.faketouch'
+  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'
+  uses-feature: name='android.hardware.screen.landscape'
+  uses-implied-feature: name='android.hardware.screen.landscape' reason='one or more activities have specified a landscape orientation'
+main
+supports-screens: 'small' 'normal' 'large' 'xlarge'
+supports-any-density: 'true'
+locales:
+densities:
+native-code: 'arm64-v8a'

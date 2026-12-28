@@ -29,6 +29,7 @@ template<class F> void rejects(F&& operation, std::string_view label) {
     check(rejected,label);
 }
 bool near(float a,float b) { return std::abs(a-b) < 0.0001f; }
+bool same(Vec3 a,Vec3 b) { return a.x==b.x&&a.y==b.y&&a.z==b.z; }
 
 struct TempDirectory {
     fs::path path = fs::temp_directory_path() /
@@ -129,10 +130,13 @@ void test_heights_coords() {
     Reference placement;placement.position_game_units={70,140,210};placement.scale=2;
     transform_imported_vertices(verts,placement);
     check(near(verts[0].position.x,3)&&near(verts[0].position.y,3)&&near(verts[0].position.z,-2),"scale+translation");
-    verts[0].position={1,0,0};placement.scale=1;placement.position_game_units={};placement.rotation_radians.z=1.57079632679f;
+    verts[0].position={1,0,0};verts[0].normal={1,0,0};verts[0].uv={.25f,.75f};
+    placement.scale=1;placement.position_game_units={};placement.rotation_radians.z=1.57079632679f;
     transform_imported_vertices(verts,placement);
     check(near(verts[0].position.x,0)&&near(verts[0].position.z,-1),"axis-converted test rotation");
     check(near(verts[0].color.y,.3f),"placement preserves color");
+    check(near(verts[0].normal.x,0)&&near(verts[0].normal.y,0)&&near(verts[0].normal.z,-1),"placement rotates normal in engine axes");
+    check(verts[0].uv==std::array<float,2>{.25f,.75f},"placement preserves UV");
     placement.scale=0;rejects([&]{transform_imported_vertices(verts,placement);},"invalid placement scale");
 }
 
@@ -161,6 +165,10 @@ void test_fixture(const fs::path& dir, fs::path& base) {
     check(near(frame.vertices[0].position.y,108.0f/70)&&near(frame.vertices[1].position.x,128.0f/70),"terrain coordinate values");
     check(near(frame.vertices[33].position.z,-128.0f/70),"terrain engine axes");
     check(near(frame.vertices[0].color.x,128.0f/255)&&near(frame.vertices[0].color.y,64.0f/255),"actual VCLR data");
+    const auto n=frame.vertices[0].normal;
+    // At M1 south-west corner dx=+16/128, dy=-16/128, so slope normal (-.125,1,-.125).
+    check(near(n.x/n.y,-.125f)&&near(n.z/n.y,-.125f),"derived one-sided height normal");
+    check(near(frame.vertices[1].uv[0],128.0f/terrain_probe_texture_repeat_game_units),"terrain UV repeat in game units");
     check(frame.indices[0]==0&&frame.indices[1]==1&&frame.indices[2]==33,"up-facing triangle winding");
     append_terrain_mesh(*snap->terrain,{-1,1},frame);
     check(frame.indices[6144]==1089&&near(frame.vertices[1089].position.x,-4096.0f/70),"multiple cell mesh append and index base");
@@ -178,6 +186,92 @@ void test_fixture(const fs::path& dir, fs::path& base) {
     rejects([&]{(void)i.load_cell(0xffff);},"missing cell");
     i.clear_cache();
     check(i.cache_stats().cells==0&&i.cache_stats().references==0&&snap->cell.id==0x101,"retained immutable snapshot after cache clear");
+}
+
+void test_terrain_probe(const fs::path& dir) {
+    // Isolated imported normal test: signed native XYZ->normalized engine axes.
+    Terrain slope;
+    for (std::size_t row=0;row<land_side;++row) for (std::size_t col=0;col<land_side;++col)
+        slope.heights_game_units[row*land_side+col]=32.0f*static_cast<float>(row)+64.0f*static_cast<float>(col);
+    slope.normals_xyz.emplace();
+    (*slope.normals_xyz)[0]=-3;(*slope.normals_xyz)[1]=4;(*slope.normals_xyz)[2]=12;
+    SceneFrame normals;append_terrain_mesh(slope,{0,0},normals);
+    const auto n=normals.vertices[0].normal;
+    check(near(n.x,-3.f/13)&&near(n.y,12.f/13)&&near(n.z,-4.f/13),"decoded signed VNML normalized in engine axes");
+    const auto derived=normals.vertices[land_side+1].normal;
+    check(near(derived.x/derived.y,-.5f)&&near(derived.z/derived.y,.25f),"zero VNML falls back to interior height derivative");
+    check(near(std::hypot(derived.x,derived.y,derived.z),1.f),"derived unit normal");
+
+    const auto path=write_terrain_probe_fixture(dir);
+    check(path.filename()=="sky_terrain_probe.esp"&&write_terrain_probe_fixture(dir)==path,"M2 fixture deterministic exact reuse");
+    auto plugin=data::Plugin::open(path);
+    check(plugin.records().size()==20&&plugin.groups().size()==28,"3x3 record and group framing");
+    check(plugin.header().declared_record_count==plugin.records().size()-1+plugin.groups().size(),"HEDR record/group count");
+    check(std::count_if(plugin.groups().begin(),plugin.groups().end(),[](const auto& g){return g.type==4&&g.label==0xffffffffu;})==1,"negative exterior group packed label");
+    auto index=Index::build(std::move(plugin));
+    check(index.stats().worlds==1&&index.stats().cells==9&&index.stats().exterior_cells==9&&index.stats().land_records==9&&index.stats().reference_records==0,"only 9 imported CELL/LAND records and no placed objects");
+    auto window=index.stream_window(terrain_probe_world,{0,0},1);
+    check(window.cells.size()==9&&window.total_references==0&&!window.cell_budget_exhausted&&!window.reference_budget_exhausted,"all nine technical cells streamed in radius one");
+    check(window.cells.front()->cell.grid==CellGrid{0,0}&&window.cells.front()->cell.id==0x209,"near-first central cell");
+    check(index.cache_stats().cells==9&&index.cache_stats().misses==9,"nine cells cached after stream");
+    check(index.stream_window(terrain_probe_world,{2,0},1).cells.size()==3,"outside edge streams only extant imported strip");
+    check(index.stream_window(terrain_probe_world,{3,3},1).cells.empty(),"no invented exterior outside imported bounds");
+    check(!index.sample_height(terrain_probe_world,{1000,0,1000}),"outside terrain sample absent");
+
+    SceneFrame frame;
+    std::array<std::size_t,9> offsets{};
+    std::array<std::shared_ptr<const CellData>,9> cells{};
+    for (const auto& c:window.cells) {
+        const auto g=*c->cell.grid;
+        const auto k=static_cast<std::size_t>((g.y+1)*3+(g.x+1));
+        check(c->cell.id==0x201+2*k&&c->terrain&&c->terrain->id==c->cell.id+1&&c->terrain->normals_xyz&&c->references.empty(),"each CELL owns actual LAND and VNML");
+        offsets[k]=frame.vertices.size();cells[k]=c;
+        append_terrain_mesh(*c->terrain,g,frame);
+    }
+    check(frame.vertices.size()==9*1089&&frame.indices.size()==9*6144,"3x3 geometry exact counts");
+    check(*std::max_element(frame.indices.begin(),frame.indices.end())==frame.vertices.size()-1,"9-cell indices bounded and rebased");
+    float minx=std::numeric_limits<float>::max(),maxx=-minx,minz=minx,maxz=maxx,miny=minx,maxy=maxx;
+    bool unit_normals=true,white=true;
+    for(const auto& v:frame.vertices) {
+        minx=std::min(minx,v.position.x);maxx=std::max(maxx,v.position.x);
+        miny=std::min(miny,v.position.y);maxy=std::max(maxy,v.position.y);
+        minz=std::min(minz,v.position.z);maxz=std::max(maxz,v.position.z);
+        unit_normals=unit_normals&&near(std::hypot(v.normal.x,v.normal.y,v.normal.z),1.f)&&v.normal.y>0;
+        white=white&&same(v.color,{1,1,1});
+    }
+    const auto cell_m=cell_size_meters();
+    check(near(minx,-cell_m)&&near(maxx,2*cell_m)&&near(minz,-2*cell_m)&&near(maxz,cell_m),"negative and positive mesh world bounds");
+    check(near(miny,-472.f/70)&&near(maxy,3024.f/70)&&maxy-miny>40.f,"varied synthetic hill and basin range");
+    check(unit_normals&&white,"all emitted normals unit length/upwards; neutral absent VCLR");
+    const auto equal_edge=[&](std::size_t a,std::size_t ai,std::size_t b,std::size_t bi) {
+        const auto& av=frame.vertices[offsets[a]+ai];const auto& bv=frame.vertices[offsets[b]+bi];
+        return cells[a]->terrain->heights_game_units[ai]==cells[b]->terrain->heights_game_units[bi]
+            &&same(av.position,bv.position)&&same(av.normal,bv.normal)&&same(av.color,bv.color)&&av.uv==bv.uv;
+    };
+    for (std::size_t row=0;row<3;++row) for(std::size_t col=0;col<3;++col) {
+        const std::size_t k=row*3+col;
+        if(col+1<3) {
+            bool continuous=true;
+            for(std::size_t i=0;i<land_side;++i)continuous=continuous&&equal_edge(k,i*land_side+land_side-1,k+1,i*land_side);
+            check(continuous,"all 33 shared X edge positions, heights, normals, UVs exactly continuous");
+        }
+        if(row+1<3) {
+            bool continuous=true;
+            for(std::size_t i=0;i<land_side;++i)continuous=continuous&&equal_edge(k,(land_side-1)*land_side+i,k+3,i);
+            check(continuous,"all 33 shared Y edge positions, heights, normals, UVs exactly continuous");
+        }
+    }
+    const auto center=index.sample_height(terrain_probe_world,{cell_m*.5f,0,-cell_m*.5f});
+    check(center&&*center<-5.f,"central depression sampled from imported terrain");
+    Limits limited;limited.max_stream_cells=4;limited.max_cached_cells=2;
+    auto bounded=Index::build(data::Plugin::open(path),limited);
+    const auto budget=bounded.stream_window(terrain_probe_world,{0,0},1);
+    check(budget.cells.size()==4&&budget.cell_budget_exhausted&&bounded.cache_stats().cells==2&&bounded.cache_stats().evictions==2,"bounded M2 near-first window and LRU");
+    check(budget.cells.front()->terrain.has_value(),"caller retains streamed terrain after LRU eviction");
+    const auto collision_dir=dir/"occupied";fs::create_directories(collision_dir);
+    const auto occupied=write(collision_dir/"sky_terrain_probe.esp",Bytes{1,2,3});
+    rejects([&]{(void)write_terrain_probe_fixture(collision_dir);},"M2 fixture does not overwrite unknown data");
+    check(fs::file_size(occupied)==3,"occupied file unchanged");
 }
 
 void test_load_order(const fs::path& dir,const fs::path& base) {
@@ -253,6 +347,7 @@ int main() {
         fs::path base;
         test_heights_coords();
         test_fixture(dir.path,base);
+        test_terrain_probe(dir.path);
         test_load_order(dir.path,base);
         std::cout << "world: " << checks << " checks passed (synthetic TES5 fixtures only)\n";
         return 0;

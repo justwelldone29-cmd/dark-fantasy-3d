@@ -870,6 +870,153 @@ std::optional<RayHit> raycast_aabb(Vec3 origin,Vec3 direction,const Aabb& bounds
 }
 
 namespace {
+struct GroundSample {
+    TerrainMotionStatus status=TerrainMotionStatus::MissingTerrain;
+    float support=0;
+    double steepness=0;
+};
+
+bool valid_motion_limits(const TerrainMotionLimits& l) noexcept {
+    const auto positive=[](float v){return std::isfinite(v) && v>0;};
+    const auto nonnegative=[](float v){return std::isfinite(v) && v>=0;};
+    return valid_box(l.bounds) && positive(l.radius) && positive(l.body_height) &&
+        double(l.body_height)>=2.0*l.radius &&
+        nonnegative(l.max_step_up) && nonnegative(l.max_step_down) &&
+        nonnegative(l.max_slope_degrees) && l.max_slope_degrees<90 &&
+        positive(l.max_substep) && positive(l.max_speed) && positive(l.max_dt) &&
+        l.max_substeps>0 && l.max_substeps<=128;
+}
+
+// Center and eight equally spaced ring samples. No interpolation or invented ground
+// in this layer: the callback handles actual LAND sampling / cell boundaries.
+GroundSample sample_ground(Vec3 center,const TerrainHeight& height,
+                           const TerrainMotionLimits& l) {
+    if(!finite(center) || double(center.x)-l.radius<l.bounds.min.x ||
+       double(center.x)+l.radius>l.bounds.max.x ||
+       double(center.z)-l.radius<l.bounds.min.z ||
+       double(center.z)+l.radius>l.bounds.max.z)
+        return {TerrainMotionStatus::Bounds};
+    constexpr float diagonal=0.7071067811865475244f;
+    const std::array<Vec3,9> offsets{{{0,0,0}, {1,0,0}, {-1,0,0}, {0,0,1}, {0,0,-1},
+        {diagonal,0,diagonal}, {-diagonal,0,-diagonal},
+        {diagonal,0,-diagonal}, {-diagonal,0,diagonal}}};
+    std::array<float,9> sample{};
+    std::array<Vec3,9> points{};
+    for(std::size_t i=0;i<points.size();++i) {
+        points[i]={center.x+offsets[i].x*l.radius,center.y,center.z+offsets[i].z*l.radius};
+        if(!finite(points[i]) || points[i].x<l.bounds.min.x || points[i].x>l.bounds.max.x ||
+           points[i].z<l.bounds.min.z || points[i].z>l.bounds.max.z)
+            return {TerrainMotionStatus::Bounds};
+        if(i>0 && points[i].x==center.x && points[i].z==center.z)
+            return {TerrainMotionStatus::InvalidInput}; // precision insufficient at this world extent
+        const auto value=height(points[i]);
+        if(!value || !std::isfinite(*value)) return {TerrainMotionStatus::MissingTerrain};
+        if(*value<l.bounds.min.y || double(*value)+l.body_height>l.bounds.max.y)
+            return {TerrainMotionStatus::Bounds};
+        sample[i]=*value;
+    }
+    auto support=*std::max_element(sample.begin(),sample.end());
+    // Central gradient captures slopes at arbitrary heading. The ring also checks
+    // localized height discontinuities that can be hidden by central derivatives.
+    const double dx=double(points[1].x)-points[2].x;
+    const double dz=double(points[3].z)-points[4].z;
+    if(dx<=0 || dz<=0) return {TerrainMotionStatus::InvalidInput};
+    double steepness=std::hypot((double(sample[1])-sample[2])/dx,
+                               (double(sample[3])-sample[4])/dz);
+    for(std::size_t i=1;i<points.size();++i) {
+        const auto d=std::hypot(double(points[i].x)-center.x,double(points[i].z)-center.z);
+        if(d<=0) return {TerrainMotionStatus::InvalidInput};
+        steepness=std::max(steepness,std::abs(double(sample[i])-sample[0])/d);
+    }
+    return {TerrainMotionStatus::Grounded,support,steepness};
+}
+} // namespace
+
+TerrainMotionResult step_terrain_motion(Vec3 feet,Vec3 horizontal_velocity,float dt,
+                                       const TerrainHeight& height,const TerrainMotionLimits& l) {
+    TerrainMotionResult result;
+    if(finite(feet)) result.feet=feet;
+    if(!finite(feet) || !finite(horizontal_velocity) || !std::isfinite(dt) || dt<0 ||
+       !height || !valid_motion_limits(l)) {
+        result.blocked=true;
+        return result;
+    }
+    const auto initial=sample_ground(feet,height,l);
+    if(initial.status!=TerrainMotionStatus::Grounded) {
+        result.status=initial.status;
+        result.blocked=true;
+        return result;
+    }
+    result.status=TerrainMotionStatus::Grounded;
+    result.grounded=true;
+    result.feet.y=initial.support;
+    constexpr double rad_per_degree=0.01745329251994329576923690768489;
+    const double max_gradient=std::tan(double(l.max_slope_degrees)*rad_per_degree);
+    constexpr double slope_tolerance=1e-5;
+    if(initial.steepness>max_gradient+slope_tolerance) {
+        result.status=TerrainMotionStatus::SlopeLimit;
+        result.blocked=true;
+        return result;
+    }
+    const double speed=std::hypot(double(horizontal_velocity.x),double(horizontal_velocity.z));
+    const double use_dt=std::min(double(dt),double(l.max_dt));
+    const double use_speed=std::min(speed,double(l.max_speed));
+    result.clamped=use_dt<double(dt) || use_speed<speed;
+    double distance=use_speed*use_dt;
+    if(distance==0) return result;
+    const double step_length=std::min(double(l.max_substep),double(l.radius)*0.5);
+    const double distance_budget=step_length*l.max_substeps;
+    if(distance>distance_budget) {
+        distance=distance_budget;
+        result.clamped=true;
+    }
+    const auto count=static_cast<std::uint32_t>(std::clamp(std::ceil(distance/step_length),
+                                                          1.0,double(l.max_substeps)));
+    const double step=distance/count;
+    const double sx=step*(horizontal_velocity.x/speed), sz=step*(horizontal_velocity.z/speed);
+    auto advance=[&](double x,double z) -> TerrainMotionStatus {
+        const double nx=double(result.feet.x)+x,nz=double(result.feet.z)+z;
+        if(nx<l.bounds.min.x || nx>l.bounds.max.x || nz<l.bounds.min.z || nz>l.bounds.max.z)
+            return TerrainMotionStatus::Bounds;
+        Vec3 next{float(nx),result.feet.y,float(nz)};
+        if(next.x==result.feet.x && next.z==result.feet.z)
+            return TerrainMotionStatus::Grounded; // sub-float-precision displacement
+        auto ground=sample_ground(next,height,l);
+        if(ground.status!=TerrainMotionStatus::Grounded) return ground.status;
+        const double delta=double(ground.support)-result.feet.y;
+        // Step caps apply independently from local slope (e.g. abrupt small ledges).
+        constexpr double height_tolerance=1e-5;
+        if(delta>l.max_step_up+height_tolerance || -delta>l.max_step_down+height_tolerance)
+            return TerrainMotionStatus::StepLimit;
+        if(ground.steepness>max_gradient+slope_tolerance)
+            return TerrainMotionStatus::SlopeLimit;
+        next.y=ground.support;
+        result.feet=next;
+        result.moved=true;
+        return TerrainMotionStatus::Grounded;
+    };
+    for(std::uint32_t i=0;i<count;++i) {
+        ++result.substeps;
+        const auto status=advance(sx,sz);
+        if(status==TerrainMotionStatus::Grounded) continue;
+        if(!result.blocked) result.status=status;
+        result.blocked=true;
+        if(!l.slide_along_boundaries || sx==0 || sz==0) break;
+        // Deterministic one-axis fallback allows motion tangent to a missing-cell
+        // boundary or steep slope. It never advances an unchecked full displacement.
+        const auto before=result.feet;
+        const auto a=std::abs(sx)>=std::abs(sz) ? advance(sx,0) : advance(0,sz);
+        if(a==TerrainMotionStatus::Grounded &&
+           (result.feet.x!=before.x || result.feet.z!=before.z)) continue;
+        const auto b=std::abs(sx)>=std::abs(sz) ? advance(0,sz) : advance(sx,0);
+        if(b==TerrainMotionStatus::Grounded &&
+           (result.feet.x!=before.x || result.feet.z!=before.z)) continue;
+        break;
+    }
+    return result;
+}
+
+namespace {
 struct FixtureWriter {
     std::vector<std::uint8_t> b;
     void byte(std::uint8_t x){b.push_back(x);}
@@ -938,7 +1085,12 @@ bool technical_self_test(std::string* detail) {
             throw std::runtime_error("skeleton transform failed");
         auto hit=raycast_aabb({0,0,0},{2,0,0},{{3,-1,-1},{4,1,1}},8);
         if(!hit||hit->distance!=3) throw std::runtime_error("ray/AABB fixture failed");
-        if(detail)*detail="Skyrim big-endian PEX 3.2 parsed; 8-op loop returned 45, malformed file rejected; skeleton and ray/AABB checks passed (synthetic only)";
+        auto walk=step_terrain_motion({0,0,0},{2,0,0},0.25f,
+            [](Vec3 p)->std::optional<float>{return .5f*p.x;});
+        if(!walk.grounded||walk.blocked||!walk.moved||std::abs(walk.feet.x-.5f)>1e-4f ||
+            std::abs(walk.feet.y-.4f)>1e-4f)
+            throw std::runtime_error("terrain ground-follow fixture failed");
+        if(detail)*detail="Skyrim big-endian PEX 3.2 parsed; 8-op loop returned 45, malformed file rejected; skeleton, ray/AABB and ground-follow checks passed (synthetic only)";
         return true;
     } catch(const std::exception& e) {
         if(detail) *detail=e.what();

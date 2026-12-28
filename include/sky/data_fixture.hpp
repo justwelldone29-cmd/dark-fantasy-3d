@@ -6,6 +6,18 @@
 
 namespace sky::data::fixtures {
 
+struct ArchiveFile {
+    std::string path; // relative path, normalized to lowercase ASCII and BSA separators
+    Bytes bytes;
+};
+
+// Deterministic, named, uncompressed BSA104/105 from invented test resources.
+// Supports root files, multiple folders, nested folder names and empty files.
+// Input order has no effect; duplicate normalized paths and hash collisions fail.
+// A 256 MiB in-memory output cap applies in addition to the supplied Limits.
+[[nodiscard]] Bytes make_test_archive(const std::vector<ArchiveFile>& files,
+                                      std::uint32_t version=104, const Limits& limits={});
+
 // Entirely invented test data. These helpers never import game resources.
 inline void put_u8(Bytes& b, std::uint8_t v) { b.push_back(v); }
 inline void put_u16(Bytes& b, std::uint16_t v) {

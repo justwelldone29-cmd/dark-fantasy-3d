@@ -60,6 +60,57 @@ int main() {
     frame.vertices.pop_back();
     require(!validate_scene(frame),"partial non-indexed triangle accepted");
 
+    frame.vertices.push_back({{0,0,-3},{1,1,1}});
+    frame.indices={0,1,2};
+    frame.vertices[1].normal.x=std::numeric_limits<float>::infinity();
+    require(!validate_scene(frame),"non-finite normal accepted");
+    frame.vertices[1].normal={0,0,0};
+    frame.vertices[1].uv[1]=std::numeric_limits<float>::quiet_NaN();
+    require(!validate_scene(frame),"non-finite UV accepted");
+    frame.vertices[1].uv={0,0};
+    frame.textures.push_back({1,1,{255,0,0,255},true});
+    frame.batches.push_back({0,3,0});
+    require(validate_scene(frame),"valid textured indexed frame rejected");
+    frame.textures[0].rgba8.pop_back();
+    require(!validate_scene(frame),"RGBA8 byte count mismatch accepted");
+    frame.textures[0].rgba8.push_back(255);
+    frame.textures[0].width=0;
+    require(!validate_scene(frame),"zero texture width accepted");
+    frame.textures[0].width=kMaxTextureDimension+1;
+    require(!validate_scene(frame),"oversized texture dimension accepted");
+    frame.textures[0].width=1;
+    frame.batches[0].texture_index=-1;
+    require(validate_scene(frame),"white fallback batch rejected");
+    frame.batches[0].texture_index=-2;
+    require(!validate_scene(frame),"invalid negative texture index accepted");
+    frame.batches[0].texture_index=1;
+    require(!validate_scene(frame),"missing texture index accepted");
+    frame.batches[0]={1,3,0};
+    require(!validate_scene(frame),"unaligned batch first index accepted");
+    frame.batches[0]={0,2,0};
+    require(!validate_scene(frame),"partial batch triangle accepted");
+    frame.batches[0]={0,6,0};
+    require(!validate_scene(frame),"out-of-bounds batch accepted");
+    frame.batches[0]={0,0,0};
+    require(!validate_scene(frame),"zero batch accepted");
+    frame.batches[0]={0,3,0};
+    frame.indices.clear();
+    require(!validate_scene(frame),"non-indexed batch accepted");
+    frame.indices={0,1,2};
+    frame.textures.resize(kMaxTextures+1,{1,1,{0,0,0,255},false});
+    require(!validate_scene(frame),"oversized texture count accepted");
+    frame.textures.resize(1);
+    frame.batches.clear();
+    require(validate_scene(frame),"legacy empty batches with valid texture inventory rejected");
+    require(texture_mip_levels(512,512)==10 && texture_mip_bytes(512,512)==1398100,
+            "square mip-chain count or memory size is incorrect");
+    require(texture_mip_levels(3,5)==3 && texture_mip_bytes(3,5)==72,
+            "non-power-of-two mip-chain layout is incorrect");
+    require(texture_mip_levels(1,8)==4 && texture_mip_bytes(1,8)==60,
+            "one-dimensional mip-chain layout is incorrect");
+    require(!texture_mip_levels(0,8) && !texture_mip_bytes(kMaxTextureDimension+1,8),
+            "invalid mip-chain dimensions accepted");
+
     Camera camera;
     camera.position={0,0,0};
     camera.fov_degrees=90;
@@ -100,6 +151,7 @@ int main() {
     Renderer renderer;
     require(!renderer.initialize(nullptr) && !renderer.ready(),"host incorrectly claims Android renderer active");
     require(renderer.draw(SceneFrame{})==DrawResult::Fatal,"host must not substitute a software renderer");
+    require(renderer.draw_cached(SceneFrame{},1)==DrawResult::Fatal,"cached host renderer incorrectly active");
 #endif
     std::cout << "render core: " << checks << " checks passed (mesh validation, camera; not Android GPU execution)\n";
 #ifdef SKY_RENDER_TEST_HEADLESS
@@ -166,6 +218,174 @@ int main() {
     if (!vk.initialize(&window)) throw std::runtime_error(vk.last_error());
     present(next);
     require(color_is(vk.test_readback_pixel(48,36),0),"reinitialized swapchain failed");
+
+    // Explicitly technical texture fixtures — raw RGBA8 bytes such as the
+    // asset decoder's output, not game imagery. Four texels prove UV order.
+    window.width=64;
+    window.height=64;
+    vk.notify_resize();
+    auto make_quad = [](SceneFrame& f,float x0,float x1,float y0,float y1,float z,
+                        int texture,Vec3 color=Vec3{1,1,1}) {
+        const auto v = static_cast<uint32_t>(f.vertices.size());
+        const auto first = static_cast<uint32_t>(f.indices.size());
+        const Vec3 n{0,1,0};
+        f.vertices.insert(f.vertices.end(),{
+            {{x0,y1,z},color,n,{0,0}},{{x1,y1,z},color,n,{1,0}},
+            {{x0,y0,z},color,n,{0,1}},{{x1,y0,z},color,n,{1,1}}
+        });
+        f.indices.insert(f.indices.end(),{v,v+2,v+1,v+1,v+2,v+3});
+        f.batches.push_back({first,6,texture});
+    };
+    SceneFrame uv;
+    uv.camera.position={0,0,0}; uv.camera.fov_degrees=90; uv.clear={0,0,0,1};
+    uv.textures.push_back({2,2,{255,0,0,255, 0,255,0,255,
+                               0,0,255,255, 255,255,0,255},true});
+    make_quad(uv,-.8f,.8f,-.8f,.8f,-1,0);
+    present(uv);
+    auto mostly = [](const std::array<uint8_t,4>& p,unsigned channel) {
+        return p[channel]>190 && p[(channel+1)%3]<100 && p[(channel+2)%3]<100;
+    };
+    require(mostly(vk.test_readback_pixel(19,19),0),"texture top-left red/UV not preserved");
+    require(mostly(vk.test_readback_pixel(44,19),1),"texture top-right green/UV not preserved");
+    require(mostly(vk.test_readback_pixel(19,44),2),"texture bottom-left blue/UV not preserved");
+    const auto yellow=vk.test_readback_pixel(44,44);
+    require(yellow[0]>190 && yellow[1]>190 && yellow[2]<100,"texture bottom-right yellow/UV not preserved");
+    const auto bulk=vk.test_readback_rgba8();
+    require(bulk.width==64 && bulk.height==64 && bulk.rgba8.size()==64*64*4 &&
+            bulk.rgba8[(19*64+19)*4]>190,"bulk RGBA8 readback dimensions/content invalid");
+
+    SceneFrame multi;
+    multi.camera=uv.camera; multi.clear=uv.clear;
+    multi.textures={{1,1,{255,0,0,255},true},{1,1,{0,0,255,255},true}};
+    make_quad(multi,-.9f,-.1f,-.65f,.65f,-1,0);
+    make_quad(multi,.1f,.9f,-.65f,.65f,-1,1);
+    auto present_cached = [&](const SceneFrame& next,uint64_t revision) {
+        for(int attempt=0;attempt<20;++attempt) {
+            const auto outcome=vk.draw_cached(next,revision);
+            if(outcome==DrawResult::Presented) return;
+            if(outcome!=DrawResult::Retry) throw std::runtime_error(vk.last_error());
+        }
+        throw std::runtime_error("cached Vulkan smoke: presentation never completed");
+    };
+    const auto before=vk.test_stats();
+    present_cached(multi,1);
+    require(color_is(vk.test_readback_pixel(16,32),0) &&
+            color_is(vk.test_readback_pixel(48,32),2),"per-batch texture binding failed");
+    const auto stats1=vk.test_stats();
+    require(stats1.geometry_uploads==before.geometry_uploads+1 &&
+            stats1.texture_upload_submissions==before.texture_upload_submissions+1 &&
+            stats1.texture_image_uploads==before.texture_image_uploads+2,
+            "initial static mesh/textures not uploaded exactly once");
+    multi.camera.position.x=.02f;
+    present_cached(multi,1);
+    const auto stats2=vk.test_stats();
+    require(stats2.geometry_uploads==stats1.geometry_uploads &&
+            stats2.texture_image_uploads==stats1.texture_image_uploads &&
+            stats2.texture_upload_submissions==stats1.texture_upload_submissions,
+            "camera-only cached frame reuploaded static geometry/texture data");
+    multi.textures[0].rgba8={0,255,0,255};
+    present_cached(multi,2);
+    require(color_is(vk.test_readback_pixel(16,32),1),"updated texture did not reach GPU");
+    const auto stats3=vk.test_stats();
+    require(stats3.geometry_uploads==stats2.geometry_uploads+1 &&
+            stats3.texture_image_uploads==stats2.texture_image_uploads+1 &&
+            stats3.texture_upload_submissions==stats2.texture_upload_submissions+1,
+            "changed revision did not upload one changed texture/cache geometry");
+    multi.textures[0].rgba8[0]=255; multi.textures[0].rgba8[1]=0;
+    present(multi); // legacy draw detects the in-place edit by exact content
+    require(color_is(vk.test_readback_pixel(16,32),0),"legacy texture edit left stale GPU image");
+
+    // A -1 batch uses white fallback, preserving authored vertex color.
+    multi.batches[1].texture_index=-1;
+    multi.vertices[4].color=multi.vertices[5].color=multi.vertices[6].color=multi.vertices[7].color={0,1,0};
+    present_cached(multi,3);
+    require(color_is(vk.test_readback_pixel(48,32),1),"untextured batch white fallback failed");
+    const auto before_resize=vk.test_stats();
+    window.width=96; window.height=72;
+    vk.notify_resize(); present_cached(multi,3);
+    require(color_is(vk.test_readback_pixel(30,36),0) && color_is(vk.test_readback_pixel(66,36),1),
+            "textured batch after swapchain recreation failed");
+    const auto after_resize=vk.test_stats();
+    require(after_resize.geometry_uploads==before_resize.geometry_uploads &&
+            after_resize.texture_image_uploads==before_resize.texture_image_uploads,
+            "swapchain resize invalidated stable GPU mesh/textures");
+
+    SceneFrame lighting;
+    lighting.camera=uv.camera; lighting.clear={0,0,1,1};
+    lighting.terrain_lighting=true;
+    lighting.textures={{1,1,{255,255,255,255},true}};
+    make_quad(lighting,-.8f,.8f,-.8f,.8f,-1,0);
+    present(lighting);
+    const auto sunlit=vk.test_readback_pixel(48,36);
+    for(auto& vert:lighting.vertices) vert.normal={0,-1,0};
+    present(lighting);
+    const auto shaded=vk.test_readback_pixel(48,36);
+    require(sunlit[0]>shaded[0]+30 && sunlit[1]>shaded[1]+30,"directional lighting ignores normal");
+    for(auto& vert:lighting.vertices) vert.normal={0,0,0};
+    present(lighting);
+    const auto no_normal=vk.test_readback_pixel(48,36);
+    require(no_normal[0]>shaded[0] && no_normal[3]>230,"missing normal fallback failed");
+
+    // Same apparent-size red quad at vastly different distances proves fog.
+    lighting.vertices.clear();lighting.indices.clear();lighting.batches.clear();
+    lighting.textures[0].rgba8={255,0,0,255};
+    make_quad(lighting,-.8f,.8f,-.8f,.8f,-1,0);
+    present(lighting);
+    auto red_near=vk.test_readback_pixel(48,36);
+    for(auto& v:lighting.vertices) {
+        v.position.x*=800;v.position.y*=800;v.position.z*=800;
+    }
+    present(lighting);
+    auto blue_far=vk.test_readback_pixel(48,36);
+    require(red_near[0]>190 && red_near[2]<20 && blue_far[2]>190 && blue_far[0]<red_near[0]/2,
+            "distance fog did not blend distant surface into clear color");
+
+    // SRGB metadata must affect hardware sample color-space conversion.
+    SceneFrame gray=uv;
+    gray.textures={{1,1,{128,128,128,255},true}};
+    present(gray);
+    const auto srgb=vk.test_readback_pixel(48,36);
+    gray.textures[0].srgb=false;
+    present(gray);
+    const auto linear=vk.test_readback_pixel(48,36);
+    require(linear[0]>srgb[0]+30,"SRGB and linear texture views produced identical color conversion");
+
+    // A heavily minified odd-size one-texel checker is intentionally
+    // impossible to render without mip filtering. Full chain must converge
+    // to the same gamma-aware average as a uniform RGBA8 reference.
+    SceneFrame checker=uv;
+    auto& tex=checker.textures[0];
+    tex.width=63;tex.height=65;tex.srgb=true;tex.rgba8.resize(63u*65u*4u);
+    for(uint32_t y=0;y<tex.height;++y) for(uint32_t x=0;x<tex.width;++x) {
+        const uint8_t c=(x+y)%2 ? 255 : 0;
+        const auto i=(y*tex.width+x)*4;
+        tex.rgba8[i]=tex.rgba8[i+1]=tex.rgba8[i+2]=c;tex.rgba8[i+3]=255;
+    }
+    for(auto& v:checker.vertices){v.uv[0]*=64;v.uv[1]*=64;}
+    present(checker);
+    const auto minified=vk.test_readback_pixel(44,34);
+    const auto minified_other=vk.test_readback_pixel(54,39);
+    checker.textures[0]={1,1,{188,188,188,255},true}; // sRGB encoding of 0.5 linear
+    present(checker);
+    const auto gamma_reference=vk.test_readback_pixel(44,34);
+    require(std::abs(int(minified[0])-int(gamma_reference[0]))<5 &&
+            std::abs(int(minified_other[0])-int(gamma_reference[0]))<5,
+            "heavily minified sRGB checker did not converge to gamma-aware mip average");
+    // Linear input should instead converge to the byte-space average 128.
+    checker.textures[0]={63,65,std::vector<uint8_t>(63u*65u*4u),false};
+    auto& texlinear=checker.textures[0];
+    for(uint32_t y=0;y<texlinear.height;++y) for(uint32_t x=0;x<texlinear.width;++x) {
+        const uint8_t c=(x+y)%2 ? 255 : 0;
+        const auto i=(y*texlinear.width+x)*4;
+        texlinear.rgba8[i]=texlinear.rgba8[i+1]=texlinear.rgba8[i+2]=c;texlinear.rgba8[i+3]=255;
+    }
+    present(checker);
+    const auto minified_linear=vk.test_readback_pixel(44,34);
+    checker.textures[0]={1,1,{128,128,128,255},false};
+    present(checker);
+    const auto linear_reference=vk.test_readback_pixel(44,34);
+    require(std::abs(int(minified_linear[0])-int(linear_reference[0]))<5,
+            "heavily minified linear checker did not converge to mip average");
     vk.shutdown();
     std::cout << "headless Vulkan WSI: " << (checks-previous_checks)
               << " pixel/lifecycle checks passed (host-only Vulkan driver, not Android GPU validation)\n";

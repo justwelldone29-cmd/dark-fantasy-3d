@@ -36,16 +36,33 @@ rejected explicitly.
   nonzero particle data, unknown attributes/strides/offsets are diagnosed as
   unsupported instead of guessed.
 * Retains raw texture paths from the common prefix of BSLightingShaderProperty
-  through BSShaderTextureSet. This is path metadata only, not reconstructed
-  texture content or complete shader evaluation. Call normalise_texture_path()
-  before constructing any relative texture lookup key; malformed/absolute/
-  parent traversal paths are rejected. The loader itself performs no filesystem
-  operations.
+  through BSShaderTextureSet plus shader type and UV offset/scale metadata.
+  `normalised_diffuse_texture_path(mesh)` resolves only the documented
+  BSShaderTextureSet slot 0 into a safe relative lookup key; other slots and
+  missing/unsafe paths are never used as guessed diffuse materials. The
+  caller must read the real DDS resource, decode/select the correct image
+  and bind its index. The loader itself performs no filesystem operations.
+  This is not complete Bethesda shader evaluation; shader UV transforms,
+  alpha blending and the additional material slots are not applied here.
 * append_nif_mesh() explicitly rejects skinned meshes and meshes without a
-  resolvable supported root-to-mesh transform. It does not evaluate visibility,
-  controller animation, skinning, shader effects, normals in lighting, or
-  materials; the M0 SceneFrame contains positions, debug vertex colors, and
-  triangle indices for the native renderer.
+  resolvable supported root-to-mesh transform. M2 SceneFrame carries positions,
+  RGB, normalized world-space normals, raw UV coordinates and rebased triangle
+  indices. Normals use the inverse transpose of the composed world linear
+  transform, followed by the same native-to-renderer axis conversion as the
+  positions. Translation and positive unit scale never affect normals;
+  mirrored transforms correct triangle winding and normal orientation.
+  Missing/zero-length source normals use area-weighted geometric normals; a
+  degenerate or unused vertex remains zero rather than inventing a normal.
+  Source UVs are copied exactly, not flipped. Dynamic visibility, controller
+  animation, skinning, shader effects and alpha-bearing vertex colors are
+  not evaluated. SceneFrame RGB represents only the source RGB channels.
+* The caller can set `append_nif_mesh(mesh, frame, units, texture_index)` with
+  an existing `frame.textures` index or `-1` for untextured. A bound texture
+  requires source UVs and a safe diffuse-slot path. Each appended mesh adds
+  a triangle-aligned `MeshBatch`; a pre-existing legacy unbatched prefix
+  becomes one untextured batch. Invalid prior batch coverage is rejected.
+  This is the static diffuse sampling bridge only, not an implementation of
+  all Skyrim lighting/material properties.
 
 Not implemented: NiTriStrips, BSLODTriShape, BSSubIndexTriShape, BSDynamicTriShape,
 BSMeshLODTriShape, unsupported node variants, instanced/multiple-parent graphs,
@@ -74,8 +91,9 @@ tested as of this milestone.
   returns encoded channel values without un-premultiplication or sRGB
   conversion. BC4 decodes to (R,0,0,255); BC5 to (R,G,0,255).
 * Signed BC4/5, BC6H and BC7: exact metadata and subresource ranges
-  **only**; CPU decode rejects these explicitly. Vulkan format support and
-  sampled texture upload are separate integration milestones.
+  **only**; CPU decode rejects these explicitly. Vulkan compressed texture
+  support is not implemented by this module; the M2 bridge can use the
+  supported CPU-decoded RGBA8 bytes.
 * Unknown/typeless formats, 1D/volume resources, partial legacy cubes,
   arbitrary row padding, and unsupported pixel layouts fail explicitly.
   If uncompressed legacy mip row padding is ambiguous, exact payload size
@@ -123,19 +141,49 @@ g++ -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -O2 -I include \
 /tmp/skyrim-test-assets
 ```
 
-Expected **24 tests pass**: both stream fixtures, real static mesh decode,
+Expected **31 tests pass**: all 24 M1 tests (both stream fixtures, real static mesh decode,
 transform composition, graph root handling, every truncated prefix of all
 three technical fixtures, corruption of block/version/type/tree/count/triangle
 fields, skinned/unsupported diagnostics, safe texture paths and budgets,
 known BC1/2/3/4/5 decode samples, DX10 metadata, cube-array mip ordering,
-uncompressed RGB24 row padding, and 3000 bounded deterministic mutation probes.
+uncompressed RGB24 row padding, and 3000 bounded deterministic mutation probes),
+plus seven M2 test groups covering exact UV/RGB transport, normals from both
+NIF streams, inverse-transpose/rotation/mirror behavior, geometry-derived missing
+normals, strict diffuse slot selection, mixed textured/untextured batch ranges,
+and the 256×256 UV diagnostic DDS plus caller-provided RGBA round trip.
 
-An AddressSanitizer + UndefinedBehaviorSanitizer build also passed all 24 test
+An AddressSanitizer + UndefinedBehaviorSanitizer build also passed all 31 test
 groups and 3000 mutation probes with halt-on-error enabled. LeakSanitizer was
 disabled after it reported its unsupported-under-ptrace environment constraint;
 no independent leak-check claim is made.
 
-The public synthetic fixture functions make_test_nif(true/false) and
-make_test_dds() are available in sky::assets for native Android probe integration.
-They contain a single original three-vertex primitive and a 4×4 BC1 block, not
-a demonstration game or custom landscape.
+The public synthetic fixture functions `make_test_nif(true/false)` and
+`make_test_dds()` are unchanged from M1; they contain a single original three-vertex
+primitive with actual texture UVs, its documented `textures/technical_fixture.dds`
+diffuse reference, and a 4×4 BC1 block. M2 adds `make_technical_texture_dds()`:
+a 256×256 DX10 RGBA8 sRGB diagnostic image whose red/green channels encode X/Y
+and blue alternates in 32-pixel checker squares. These are binary unit/integration
+tests, not a game, custom landscape, or proprietary resource. A bounded
+`make_rgba8_dds(width,height,rgba,srgb)` helper also serializes caller-owned tight
+RGBA8 pixels without resampling or changing their encoded color space.
+
+## M2 integration example
+
+```cpp
+const auto nif = sky::assets::make_test_nif();
+const auto document = sky::assets::parse_nif(nif);
+const auto& mesh = document.meshes.at(0);
+// For real Data, read exactly normalised_diffuse_texture_path(mesh) from
+// the DataLibrary; the generated bytes below are a technical fixture only.
+const auto dds = sky::assets::make_technical_texture_dds();
+const auto info = sky::assets::parse_dds(dds);
+sky::SceneFrame frame;
+frame.textures.push_back({info.width, info.height,
+    sky::assets::decode_dds_rgba8(dds,info), info.srgb});
+sky::assets::append_nif_mesh(mesh,frame,1.0f,0);
+```
+
+Actual world-reference placement and renderer upload/material behavior are
+separate modules. This asset module's tests establish decoding and CPU frame
+transport; they do not establish device FPS, complete Skyrim material rendering,
+or real-game compatibility.

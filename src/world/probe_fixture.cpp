@@ -3,8 +3,10 @@
 #include <algorithm>
 #include <bit>
 #include <fstream>
+#include <map>
 #include <stdexcept>
 #include <string_view>
+#include <utility>
 
 namespace sky::world {
 namespace {
@@ -77,14 +79,116 @@ Bytes fixture_bytes() {
     append(file,group(data::fourcc("WRLD"),0,wrld_body));
     return file;
 }
-} // namespace
 
-std::filesystem::path write_probe_fixture(const std::filesystem::path& writable_directory) {
+// Diagnostic scalar field on *shared* world-grid sample coordinates. Compact
+// radial polynomial bumps and a central depression span multiple cells; an
+// integer formulation makes the output identical on host and Android. This is
+// original numerical test data, not a reconstruction of Skyrim geography.
+int bump(int x,int y,int cx,int cy,int radius,int amplitude) {
+    const std::int64_t dx=x-cx,dy=y-cy,rr=radius*radius;
+    const auto t=std::max<std::int64_t>(0,rr-dx*dx-dy*dy);
+    return static_cast<int>((amplitude*t*t+(rr*rr)/2)/(rr*rr));
+}
+int synthetic_height_steps(int x,int y) {
+    return 65
+        + bump(x,y,-19,10,37,245)
+        + bump(x,y,43,43,39,285)
+        + bump(x,y,18,-22,35,200)
+        + bump(x,y,59,-2,31,158)
+        + bump(x,y,-8,58,32,175)
+        + bump(x,y,-9,-18,17,42)
+        + bump(x,y,40,9,13,35)
+        + bump(x,y,34,52,15,62)
+        - bump(x,y,16,16,30,125);
+}
+std::uint8_t snorm_byte(int component,std::int64_t length_squared) {
+    // Round |127*component|/sqrt(length_squared) using only integer comparisons
+    // to half-integer thresholds, so normal bytes are reproducible across libm.
+    const std::int64_t scaled=static_cast<std::int64_t>(127)*component;
+    const std::int64_t numerator=4*scaled*scaled;
+    int lo=0,hi=127;
+    while(lo<hi) {
+        const int mid=(lo+hi)/2;
+        const std::int64_t threshold=2*mid+1;
+        if(numerator>=length_squared*threshold*threshold) lo=mid+1;
+        else hi=mid;
+    }
+    return static_cast<std::uint8_t>(component<0 ? -lo : lo);
+}
+Bytes terrain_cell_record(int cellx,int celly,std::uint32_t id) {
+    Bytes cell;sub(cell,"DATA",Bytes{0,0});
+    Bytes xy;u32(xy,static_cast<std::uint32_t>(cellx));u32(xy,static_cast<std::uint32_t>(celly));u32(xy,0);
+    sub(cell,"XCLC",xy);
+    const int base_x=cellx*static_cast<int>(land_side-1),base_y=celly*static_cast<int>(land_side-1);
+    Bytes heights,normals;f32(heights,static_cast<float>(synthetic_height_steps(base_x,base_y)));
+    int previous_row_first=synthetic_height_steps(base_x,base_y);
+    for (int row=0; row<static_cast<int>(land_side); ++row) {
+        int previous=previous_row_first;
+        for (int col=0; col<static_cast<int>(land_side); ++col) {
+            const int x=base_x+col,y=base_y+row;
+            const int h=synthetic_height_steps(x,y),delta=h-previous;
+            if(delta < -128 || delta > 127) throw std::logic_error("technical height fixture delta overflow");
+            heights.push_back(static_cast<std::uint8_t>(delta));
+            if(col==0) previous_row_first=h;
+            previous=h;
+            // VNML from global centred derivatives; even outer boundary vertices
+            // use the same scalar field, not isolated per-CELL finite differences.
+            const int nx=8*(synthetic_height_steps(x-1,y)-synthetic_height_steps(x+1,y));
+            const int ny=8*(synthetic_height_steps(x,y-1)-synthetic_height_steps(x,y+1));
+            constexpr int nz=256; // Two intervals of 128 game units.
+            const auto length_squared=static_cast<std::int64_t>(nx)*nx+static_cast<std::int64_t>(ny)*ny+nz*nz;
+            normals.push_back(snorm_byte(nx,length_squared));normals.push_back(snorm_byte(ny,length_squared));
+            normals.push_back(snorm_byte(nz,length_squared));
+        }
+    }
+    heights.insert(heights.end(),3,0);
+    Bytes land,flags;u32(flags,1); // DATA bit 0: has vertex normals and height map.
+    sub(land,"DATA",flags);sub(land,"VNML",normals);sub(land,"VHGT",heights);
+    Bytes result=record("CELL",id,cell);
+    append(result,group(id,6,group(id,9,record("LAND",id+1,land))));
+    return result;
+}
+int floor_div(int a,int d) { const int q=a/d;return a%d<0 ? q-1 : q; }
+std::uint32_t exterior_label(int x,int y) {
+    // TES5 GRUP type 4/5: signed int16 Y then X, in little endian.
+    return (static_cast<std::uint32_t>(static_cast<std::uint16_t>(x))<<16)
+        | static_cast<std::uint16_t>(y);
+}
+Bytes terrain_fixture_bytes() {
+    // Group by exterior block (32x32) and subblock (8x8), including negatives.
+    using YX=std::pair<int,int>;
+    std::map<YX,std::map<YX,Bytes>> blocks;
+    for(int y=terrain_probe_min_cell;y<=terrain_probe_max_cell;++y) {
+        for(int x=terrain_probe_min_cell;x<=terrain_probe_max_cell;++x) {
+            const auto id=static_cast<std::uint32_t>(0x201+2*((y+1)*3+(x+1)));
+            auto& payload=blocks[{floor_div(y,32),floor_div(x,32)}][{floor_div(y,8),floor_div(x,8)}];
+            append(payload,terrain_cell_record(x,y,id));
+        }
+    }
+    // HEDR record+group count excludes the TES4 header itself.
+    std::uint32_t count=1+9*2+2+9*2; // WRLD + CELL/LAND records; top+world GRUP; cell/temporary GRUP.
+    Bytes world_children;
+    for(const auto& [block,subs]:blocks) {
+        Bytes body;
+        for(const auto& [key,cells]:subs) {
+            append(body,group(exterior_label(key.second,key.first),5,cells));++count;
+        }
+        append(world_children,group(exterior_label(block.second,block.first),4,body));++count;
+    }
+    Bytes wrld,defaults;
+    sub(wrld,"EDID",zstr("ProtocolTerrain3x3"));f32(defaults,0);f32(defaults,-64);sub(wrld,"DNAM",defaults);
+    Bytes wrld_body=record("WRLD",terrain_probe_world,wrld);
+    append(wrld_body,group(terrain_probe_world,1,world_children));
+    Bytes hed,tes;f32(hed,1.7f);u32(hed,count);u32(hed,0x213);sub(tes,"HEDR",hed);
+    Bytes file=record("TES4",0,tes);append(file,group(data::fourcc("WRLD"),0,wrld_body));
+    return file;
+}
+
+std::filesystem::path write_fixture(const std::filesystem::path& writable_directory,const char* filename,const Bytes& bytes) {
     if (writable_directory.empty())
         throw std::runtime_error("world probe requires an explicit writable directory");
     std::filesystem::create_directories(writable_directory);
-    const auto path = writable_directory / "sky_world_probe.esp";
-    const auto bytes = fixture_bytes();
+    const auto path = writable_directory / filename;
     const auto status = std::filesystem::symlink_status(path);
     if (std::filesystem::exists(status) || std::filesystem::is_symlink(status)) {
         // Never overwrite unknown files (or follow a symlink); repeat probes may
@@ -104,6 +208,15 @@ std::filesystem::path write_probe_fixture(const std::filesystem::path& writable_
     out.close();
     if (!out) throw std::runtime_error("cannot write world probe fixture");
     return path;
+}
+} // namespace
+
+std::filesystem::path write_probe_fixture(const std::filesystem::path& writable_directory) {
+    return write_fixture(writable_directory,"sky_world_probe.esp",fixture_bytes());
+}
+
+std::filesystem::path write_terrain_probe_fixture(const std::filesystem::path& writable_directory) {
+    return write_fixture(writable_directory,"sky_terrain_probe.esp",terrain_fixture_bytes());
 }
 
 } // namespace sky::world

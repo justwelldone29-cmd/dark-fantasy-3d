@@ -67,6 +67,30 @@ constexpr int signed_byte(std::uint8_t b) noexcept {
     return b < 128 ? static_cast<int>(b) : static_cast<int>(b) - 256;
 }
 
+Vec3 normal_unit(double x, double y, double z) {
+    const double length = std::hypot(x,y,z);
+    if (!std::isfinite(length) || length <= 0.0) malformed("invalid terrain normal");
+    return {checked_float(x/length),checked_float(y/length),checked_float(z/length)};
+}
+
+Vec3 terrain_normal(const Terrain& terrain, std::size_t row, std::size_t col) {
+    const std::size_t i = row*land_side+col;
+    if (terrain.normals_xyz) {
+        const auto& n = *terrain.normals_xyz;
+        // VNML is signed XYZ in native TES axes. Zero has no direction.
+        if (n[3*i] || n[3*i+1] || n[3*i+2])
+            return normal_unit(n[3*i],n[3*i+2],-static_cast<double>(n[3*i+1]));
+    }
+    const auto left = col ? col-1 : col, right = std::min(col+1,land_side-1);
+    const auto below = row ? row-1 : row, above = std::min(row+1,land_side-1);
+    constexpr double stride = static_cast<double>(cell_game_units)/(land_side-1);
+    const auto& h = terrain.heights_game_units;
+    const double dx = (static_cast<double>(h[row*land_side+right])-h[row*land_side+left]) / ((right-left)*stride);
+    const double dy = (static_cast<double>(h[above*land_side+col])-h[below*land_side+col]) / ((above-below)*stride);
+    // TES normal (-dx,-dy,1) becomes (-dx,1,dy) in engine axes.
+    return normal_unit(-dx,1.0,dy);
+}
+
 std::uint64_t mix64(std::uint64_t value) noexcept {
     // SplitMix64 finalizer, used only for hash distribution (not cryptography).
     value ^= value >> 30; value *= 0xbf58476d1ce4e5b9ull;
@@ -183,7 +207,13 @@ void append_terrain_mesh(const Terrain& terrain, CellGrid grid, SceneFrame& fram
                 const auto& c = *terrain.colors_rgb;
                 color = {c[3*i] / 255.0f, c[3*i+1] / 255.0f, c[3*i+2] / 255.0f};
             }
-            frame.vertices.push_back({position, color});
+            const Vec3 normal = terrain_normal(terrain,row,col);
+            // Diagnostic repeat in global TES XY coordinates. Both neighbouring
+            // cells emit exactly the same boundary UVs, even at negative grids.
+            const std::array<float,2> uv{
+                checked_float((x0+col*stride)/terrain_probe_texture_repeat_game_units),
+                checked_float((y0+row*stride)/terrain_probe_texture_repeat_game_units)};
+            frame.vertices.push_back({position, color, normal, uv});
         }
     }
     const auto start = static_cast<std::uint32_t>(first);
@@ -212,18 +242,27 @@ void transform_imported_vertices(std::span<Vertex> vertices, const Reference& re
     const double cz = std::cos(rz), sz = std::sin(rz);
     // Undo axis conversion (not scale), apply an explicitly provisional TES
     // rotation Rz*Ry*Rx, convert back, then translate. Vertex inputs are metres.
-    auto placed = [&](const Vertex& v) {
-        const double x = static_cast<double>(v.position.x) * ref.scale;
-        const double y = -static_cast<double>(v.position.z) * ref.scale;
-        const double z = static_cast<double>(v.position.y) * ref.scale;
+    auto rotate = [&](Vec3 v,double scale) {
+        const double x = static_cast<double>(v.x) * scale;
+        const double y = -static_cast<double>(v.z) * scale;
+        const double z = static_cast<double>(v.y) * scale;
         const double y1 = cx*y - sx*z, z1 = sx*y + cx*z;
         const double x2 = cy*x + sy*z1, z2 = -sy*x + cy*z1;
         const double x3 = cz*x2 - sz*y1, y3 = sz*x2 + cz*y1;
-        return Vec3{checked_float(tr.x + x3), checked_float(tr.y + z2), checked_float(tr.z - y3)};
+        return std::array<double,3>{x3,z2,-y3};
+    };
+    auto placed = [&](const Vertex& v) {
+        const auto p=rotate(v.position,ref.scale);
+        return Vec3{checked_float(tr.x+p[0]),checked_float(tr.y+p[1]),checked_float(tr.z+p[2])};
+    };
+    auto rotated_normal = [&](const Vertex& v) {
+        // Uniform placement scale does not affect a unit normal. Apply rotation only.
+        const auto n=rotate(v.normal,1.0);
+        return Vec3{checked_float(n[0]),checked_float(n[1]),checked_float(n[2])};
     };
     // Transactional with respect to malformed input.
-    for (const auto& v : vertices) (void)placed(v);
-    for (auto& v : vertices) v.position = placed(v);
+    for (const auto& v : vertices) { (void)placed(v); (void)rotated_normal(v); }
+    for (auto& v : vertices) { v.normal=rotated_normal(v); v.position=placed(v); }
 }
 
 std::optional<FormId> Index::normalize_form_id(std::size_t p, std::uint32_t raw_id) const {

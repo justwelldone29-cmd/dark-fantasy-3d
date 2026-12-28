@@ -10,6 +10,13 @@ namespace sky::render {
 
 inline constexpr std::size_t kMaxVertices = 2'000'000;
 inline constexpr std::size_t kMaxIndices = 6'000'000;
+inline constexpr std::size_t kMaxTextures = 64;
+inline constexpr std::uint32_t kMaxTextureDimension = 4096;
+inline constexpr std::size_t kMaxTextureBytes = 64u * 1024u * 1024u;
+// Full mip chains for 2D textures add about one third. This absolute
+// total budget also bounds unusual narrow/odd-sized images.
+inline constexpr std::size_t kMaxTextureMipBytes = kMaxTextureBytes + kMaxTextureBytes / 3 + 64;
+inline constexpr std::size_t kMaxBatches = 65'536;
 
 // Camera yaw and pitch are in radians, positive yaw faces +X from -Z;
 // positive pitch looks upward. World is right-handed Y-up.
@@ -17,6 +24,9 @@ inline constexpr std::size_t kMaxIndices = 6'000'000;
 // and a positive-height viewport (projection flips Y).
 using Matrix4 = std::array<float, 16>;
 
+std::uint32_t texture_mip_levels(std::uint32_t width,std::uint32_t height) noexcept;
+std::size_t texture_mip_bytes(std::uint32_t width,std::uint32_t height) noexcept;
+bool validate_view(const SceneFrame& frame, std::string* reason = nullptr);
 bool validate_scene(const SceneFrame& frame, std::string* reason = nullptr);
 Matrix4 camera_view_projection(const Camera& camera, float aspect,
                                float near_plane = 0.1f, float far_plane = 2000.0f);
@@ -32,6 +42,15 @@ enum class DrawResult { Presented, Retry, SurfaceLost, InvalidFrame, Fatal };
 // A host test must opt in and supply a Vulkan implementation with
 // VK_EXT_headless_surface, e.g. Mesa lavapipe.
 struct HeadlessTestWindow { int width=64, height=64; };
+struct HeadlessTestImage {
+    std::uint32_t width = 0, height = 0;
+    std::vector<std::uint8_t> rgba8; // tightly packed rows, top to bottom
+};
+struct HeadlessTestStats {
+    std::uint64_t geometry_uploads = 0;
+    std::uint64_t texture_image_uploads = 0;
+    std::uint64_t texture_upload_submissions = 0;
+};
 #endif
 
 class Renderer final {
@@ -48,12 +67,20 @@ public:
     void shutdown() noexcept;
     void notify_resize() noexcept;
     DrawResult draw(const SceneFrame& frame);
+    // Static-scene path: all vertices, indices, batches and textures must
+    // remain unchanged at a given content_revision. Advance the token on
+    // ANY content edit or mode switch; camera, clear and terrain_lighting
+    // are dynamic. initialize/shutdown invalidate the cache automatically.
+    // Use draw() instead if the caller cannot make this promise.
+    DrawResult draw_cached(const SceneFrame& frame, std::uint64_t content_revision);
     // Indicates an active Vulkan instance/device/surface, not necessarily
     // a non-zero window extent. draw() handles temporary unavailable extent.
     [[nodiscard]] bool ready() const noexcept;
     [[nodiscard]] std::string last_error() const;
 #ifdef SKY_RENDER_TEST_HEADLESS
     std::array<std::uint8_t,4> test_readback_pixel(std::uint32_t x, std::uint32_t y);
+    HeadlessTestImage test_readback_rgba8();
+    [[nodiscard]] HeadlessTestStats test_stats() const noexcept;
 #endif
 
 private:

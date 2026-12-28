@@ -15,6 +15,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.PopupWindow;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -42,12 +45,18 @@ public final class SkyActivity extends NativeActivity {
     private volatile Uri selectedTree = null;
     private volatile Map<String, Uri> selectedFiles = Collections.emptyMap();
     // These are also displayed in the diagnostics dialog; no file content is logged.
-    private volatile String probeStatus = "Running synthetic format tests…";
+    private volatile String probeStatus = "Running synthetic terrain tests…";
+    private volatile boolean terrainMode = true;
     private volatile String renderStatus = "Waiting for Android native surface…";
     private volatile String dataStatus = "Select your own legal Skyrim Data folder to inventory it. No game files bundled.";
     private TextView status;
     private AlertDialog reportDialog;
+    private PopupWindow header;
+    private Button modeButton;
+    private boolean started;
     private boolean pickerPending;
+    private volatile String dataInventory = "";
+    private volatile boolean indexing;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);  // Loads ANativeActivity_onCreate from libskycompat.so.
@@ -55,13 +64,7 @@ public final class SkyActivity extends NativeActivity {
                 View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
                 View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-        setTitle("Sky Compatibility Probe — engine only");
-        try {
-            installHeader();
-        } catch (RuntimeException unavailable) {
-            status = null; // Native top-band taps still open the dialogs.
-            android.util.Log.w("SkyCompat", "Optional Java overlay is unavailable");
-        }
+        setTitle("Sky Compatibility Probe M2 — engine only");
         String saved = getPreferences(MODE_PRIVATE).getString("selected_tree_uri", null);
         if (saved != null) {
             Uri uri = Uri.parse(saved);
@@ -71,35 +74,47 @@ public final class SkyActivity extends NativeActivity {
             }
             if (granted && DocumentsContract.isTreeUri(uri)) {
                 selectedTree = uri;
-                inspectSelection(uri, true);
+                inspectSelection(uri, true, false);
             } else {
                 getPreferences(MODE_PRIVATE).edit().remove("selected_tree_uri").apply();
             }
         }
         refreshStatus();
-        Toast.makeText(this, "Top left: probe. Top middle: reset view. Top right: select legal Data.", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, "Terrain probe. Top buttons: Diagnostics • Mode • Reset • Data", Toast.LENGTH_LONG).show();
     }
 
     private void installHeader() {
+        if (closing || !started || isFinishing() || (header != null && header.isShowing())) return;
+        final View decor = getWindow().getDecorView();
+        if (!decor.isAttachedToWindow() || decor.getWindowToken() == null) return;
         final int dp = Math.max(1, Math.round(44 * getResources().getDisplayMetrics().density));
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setBackgroundColor(Color.argb(205, 14, 21, 33));
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        Button report = new Button(this); report.setText("PROBE");
+        Button report = new Button(this); report.setText("DIAGNOSTICS");
+        report.setTextSize(11);
         report.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) { showReportDialog(); }
         });
+        modeButton = new Button(this); modeButton.setText(terrainMode ? "FORMAT PROBE" : "TERRAIN PROBE");
+        modeButton.setTextSize(11);
+        modeButton.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View view) { nativeToggleProbe(); }
+        });
         Button reset = new Button(this); reset.setText("RESET VIEW");
+        reset.setTextSize(11);
         reset.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) { nativeResetCamera(); }
         });
         Button pick = new Button(this); pick.setText("SELECT DATA");
+        pick.setTextSize(11);
         pick.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) { selectDataDirectory(); }
         });
         row.addView(report, new LinearLayout.LayoutParams(0, dp, 1));
+        row.addView(modeButton, new LinearLayout.LayoutParams(0, dp, 1));
         row.addView(reset, new LinearLayout.LayoutParams(0, dp, 1));
         row.addView(pick, new LinearLayout.LayoutParams(0, dp, 1));
         panel.addView(row);
@@ -109,22 +124,55 @@ public final class SkyActivity extends NativeActivity {
         status.setMaxLines(3);
         status.setPadding(12, 2, 12, 4);
         panel.addView(status, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        // NativeActivity takes its own surface/input queue. This lightweight overlay
-        // is supplemented by native top-band tap handling in case an OEM routes
-        // NativeActivity taps directly to AInputQueue instead of Java views.
-        android.widget.FrameLayout overlay = new android.widget.FrameLayout(this);
-        android.widget.FrameLayout.LayoutParams panelLayout = new android.widget.FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
-        panelLayout.topMargin = getWindow().getDecorView().getRootWindowInsets() == null ? 0 :
-                getWindow().getDecorView().getRootWindowInsets().getStableInsetTop();
-        overlay.addView(panel, panelLayout);
-        addContentView(overlay, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // A NativeActivity owns the main render surface. An app-attached popup
+        // has its own Java window layer, unlike an addContentView header that
+        // can be hidden behind the native surface. It never requests focus or
+        // system-overlay permissions; touches outside are sent to native input.
+        try {
+            header = new PopupWindow(panel, ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, false);
+            header.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            header.setOutsideTouchable(false);
+            header.setTouchable(true);
+            header.setFocusable(false);
+            header.setInputMethodMode(PopupWindow.INPUT_METHOD_NOT_NEEDED);
+            if (Build.VERSION.SDK_INT >= 29) header.setTouchModal(false);
+            header.setElevation(4 * getResources().getDisplayMetrics().density);
+            header.setAnimationStyle(0);
+            header.showAtLocation(decor, Gravity.TOP | Gravity.START, 0, 0);
+            refreshStatus();
+        } catch (RuntimeException unavailable) {
+            header = null; status = null; modeButton = null;
+            android.util.Log.w("SkyCompat", "App header unavailable; native header taps enabled");
+        }
     }
 
+    @Override protected void onStart() {
+        super.onStart();
+        started = true;
+        getWindow().getDecorView().post(new Runnable() { @Override public void run() { installHeader(); } });
+    }
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && started && !closing) {
+            getWindow().getDecorView().post(new Runnable() { @Override public void run() { installHeader(); } });
+        }
+    }
+    private void dismissHeader() {
+        if (header != null) header.dismiss();
+        header = null; status = null; modeButton = null;
+    }
+    @Override protected void onStop() {
+        started = false;
+        dismissHeader();
+        super.onStop();
+    }
     private void refreshStatus() {
         if (closing || status == null) return;
-        status.setText(renderStatus + " | Probe: " + shortLine(probeStatus) + "\n" + shortLine(dataStatus) +
-                "\nDrag right to look; drag left to move camera. Technical mesh only.");
+        if (modeButton != null) modeButton.setText(terrainMode ? "FORMAT PROBE" : "TERRAIN PROBE");
+        status.setText(shortLine(probeStatus) + " | " + shortLine(renderStatus) +
+                "\n" + (terrainMode ? "Right drag: orbit • Left drag: pan • Pinch right: zoom" : "Right drag: look • Left drag: move") +
+                " • Synthetic compatibility fixture." + "\n" + shortLine(dataStatus.contains("\nNative read-only indexes:") ? dataStatus.substring(dataStatus.indexOf("\nNative read-only indexes:")+1) : dataStatus));
     }
     private static String shortLine(String s) {
         if (s == null) return "";
@@ -137,6 +185,10 @@ public final class SkyActivity extends NativeActivity {
         probeStatus = value == null ? "Probe returned no status" : value;
         runOnUiThread(new Runnable() { @Override public void run() { refreshStatus(); } });
     }
+    public void updateProbeMode(String value) {
+        terrainMode = "terrain".equals(value);
+        runOnUiThread(new Runnable() { @Override public void run() { refreshStatus(); } });
+    }
     public void updateRendererStatus(String value) {
         renderStatus = value == null ? "Renderer status unavailable" : value;
         runOnUiThread(new Runnable() { @Override public void run() { refreshStatus(); } });
@@ -144,13 +196,17 @@ public final class SkyActivity extends NativeActivity {
     public void showReportDialog() {
         runOnUiThread(new Runnable() { @Override public void run() {
             if (closing || isFinishing() || (reportDialog != null && reportDialog.isShowing())) return;
-            String summary = "Vulkan: " + renderStatus + "\n\n" + probeStatus + "\n\n" + dataStatus +
+            String summary = "Mode: " + (terrainMode ? "Terrain probe" : "Format probe") + "\n" + renderStatus + "\n\n" + probeStatus + "\n\n" + dataStatus +
                     "\n\nNo complete Skyrim game execution. Papyrus, meshes/animations and world integration remain limited to documented tested subsets.";
-            reportDialog = new AlertDialog.Builder(SkyActivity.this).setTitle("Native engine diagnostics")
+            reportDialog = new AlertDialog.Builder(SkyActivity.this).setTitle("Native engine diagnostics M2")
                     .setMessage(summary).setPositiveButton("Close", null)
                     .setNeutralButton("Select Data", new android.content.DialogInterface.OnClickListener() {
                         @Override public void onClick(android.content.DialogInterface dialog, int which) {
                             selectDataDirectory();
+                        }
+                    }).setNegativeButton("Index Data", new android.content.DialogInterface.OnClickListener() {
+                        @Override public void onClick(android.content.DialogInterface dialog, int which) {
+                            indexSelectedData();
                         }
                     }).show();
         } });
@@ -204,9 +260,11 @@ public final class SkyActivity extends NativeActivity {
         }
         selectedFiles = Collections.emptyMap();
         selectedTree = uri;
-        inspectSelection(uri, persisted);
+        dataInventory = "";
+        indexing = false;
+        inspectSelection(uri, persisted, true);
     }
-    private void inspectSelection(Uri tree, boolean persisted) {
+    private void inspectSelection(Uri tree, boolean persisted, boolean indexAfterSelection) {
         if (closing) return;
         dataStatus = "Reading selected folder metadata (not game content)…";
         refreshStatus();
@@ -224,7 +282,7 @@ public final class SkyActivity extends NativeActivity {
                 try (Cursor cursor = resolver.query(children, projection, null, null, null)) {
                     if (cursor == null) throw new IOException("No directory listing");
                     while (cursor.moveToNext()) {
-                        if (Thread.currentThread().isInterrupted() || closing) return;
+                        if (Thread.currentThread().isInterrupted() || closing || !tree.equals(selectedTree)) return;
                         if (count++ >= MAX_DIRECTORY_ENTRIES) { truncated = true; break; }
                         String id = cursor.getString(0), name = cursor.getString(1), mime = cursor.getString(2);
                         if (name == null || id == null) continue;
@@ -245,7 +303,7 @@ public final class SkyActivity extends NativeActivity {
                 result = "Data folder: plugins " + plugins + ", BSA " + archives + ", NIF " + nif + ", DDS " + dds + ", PEX " + pex +
                         ", subfolders " + dirs + "; Skyrim.esm name " + (skyrimMaster ? "found" : "not found") + ". " +
                         (truncated ? "Listing capped. " : "") + (persisted ? "Read grant retained. " : "Session read grant only. ") +
-                        "Metadata only; native parser import via SAF is NOT wired yet.";
+                        "Top-level metadata; not full Data import.";
             } catch (Exception failure) {
                 files.clear();
                 result = "Selected folder could not be enumerated; choose a readable Data folder. No files imported.";
@@ -254,28 +312,88 @@ public final class SkyActivity extends NativeActivity {
             runOnUiThread(new Runnable() { @Override public void run() {
                 if (closing || !tree.equals(selectedTree)) return;
                 selectedFiles = Collections.unmodifiableMap(new HashMap<>(files));
+                dataInventory = message;
                 dataStatus = message;
                 refreshStatus();
                 Toast.makeText(SkyActivity.this, shortLine(message), Toast.LENGTH_LONG).show();
+                if (indexAfterSelection && !files.isEmpty()) indexSelectedData();
             } });
         } });
     }
     /**
-     * Future native DataProvider boundary: returns a read-only FD for an exact, uniquely
-     * enumerated top-level document name. The caller must close the detached FD.
-     * No native game-data parser consumes this provider in milestone M1.
+     * Read-only FD boundary: exact, uniquely enumerated top-level document name.
+     * The caller must close the detached FD. M2 uses the same opener for bounded
+     * native metadata indexing; full world import still needs a DataProvider.
      */
     public int openSelectedTopLevelFile(String name) throws IOException {
         if (name == null || closing) throw new FileNotFoundException("Not selected");
-        Uri uri = selectedFiles.get(name);
+        return openSelectedFile(selectedFiles, name);
+    }
+    private int openSelectedFile(Map<String, Uri> files, String name) throws IOException {
+        if (name == null || closing) throw new FileNotFoundException("Not selected");
+        Uri uri = files.get(name);
         if (uri == null) throw new FileNotFoundException("Not a uniquely selected document");
         try (ParcelFileDescriptor descriptor = getContentResolver().openFileDescriptor(uri, "r")) {
             if (descriptor == null) throw new FileNotFoundException("Document unavailable");
             return descriptor.detachFd();
         }
     }
+    // Index only the unique Skyrim.esm and one deterministic BSA from a selected
+    // folder on the I/O worker; never block renderer or UI on a document provider.
+    public void indexSelectedData() {
+        if (closing || indexing) return;
+        final Uri tree = selectedTree;
+        if (tree == null || selectedFiles.isEmpty()) {
+            Toast.makeText(this, "Select a readable Data folder first.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final Map<String, Uri> snapshot = selectedFiles;
+        indexing = true;
+        dataStatus = "Indexing selected plugin/BSA metadata (read-only, bounded)…";
+        refreshStatus();
+        io.execute(new Runnable() { @Override public void run() {
+            final String result = indexFiles(tree, snapshot);
+            runOnUiThread(new Runnable() { @Override public void run() {
+                if (closing || !tree.equals(selectedTree) || snapshot != selectedFiles) return;
+                indexing = false;
+                dataStatus = dataInventory + "\n" + result;
+                refreshStatus();
+                Toast.makeText(SkyActivity.this, shortLine(result), Toast.LENGTH_LONG).show();
+                if (reportDialog != null && reportDialog.isShowing()) reportDialog.setMessage(renderStatus + "\n\n" + probeStatus + "\n\n" + dataStatus);
+            } });
+        } });
+    }
+    private String indexFiles(Uri tree, Map<String, Uri> files) {
+        String master = null, archive = null;
+        int masterMatches = 0;
+        for (Map.Entry<String, Uri> entry : files.entrySet()) {
+            String name = entry.getKey();
+            String lower = name.toLowerCase(Locale.ROOT);
+            if (lower.equals("skyrim.esm")) {
+                masterMatches++;
+                if (entry.getValue() != null) master = name;
+            }
+            if (entry.getValue() != null && lower.endsWith(".bsa") &&
+                    (archive == null || name.compareTo(archive) < 0)) archive = name;
+        }
+        if (masterMatches != 1) master = null;
+        final String pluginResult = indexFile(tree, files, master, false);
+        final String bsaResult = indexFile(tree, files, archive, true);
+        return "Native read-only indexes: " + pluginResult + "; " + bsaResult + ". No world/load-order integration or game launch.";
+    }
+    private String indexFile(Uri tree, Map<String, Uri> files, String name, boolean archive) {
+        if (name == null) return archive ? "No unambiguous BSA selected" : "No unambiguous Skyrim.esm selected";
+        if (closing || !tree.equals(selectedTree) || Thread.currentThread().isInterrupted()) return "FD index interrupted";
+        try (ParcelFileDescriptor descriptor = ParcelFileDescriptor.adoptFd(openSelectedFile(files, name))) {
+            // Borrow this descriptor in JNI; Java remains responsible for closing it.
+            return nativeIndexDocument(descriptor.getFd(), archive);
+        } catch (Exception unavailable) {
+            return archive ? "BSA descriptor unavailable" : "Skyrim.esm descriptor unavailable";
+        }
+    }
     @Override protected void onDestroy() {
         closing = true;
+        dismissHeader();
         if (reportDialog != null) reportDialog.dismiss();
         selectedFiles = Collections.emptyMap();
         selectedTree = null;
@@ -283,4 +401,6 @@ public final class SkyActivity extends NativeActivity {
         super.onDestroy();
     }
     private static native void nativeResetCamera();
+    private static native void nativeToggleProbe();
+    private static native String nativeIndexDocument(int fd, boolean archive);
 }

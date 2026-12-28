@@ -18,10 +18,11 @@ int main(int argc,char** argv){
     for(auto& d:imported.diagnostics)std::cerr<<"Unsupported: "<<d<<"\n";
     return imported.frame.vertices.empty()?1:0;
    }
-   if(argc!=3){std::cerr<<"Usage: skyprobe --self-test WRITABLE_DIRECTORY\n       skyprobe --data LEGAL_SKYRIM_DATA_DIRECTORY\n       skyprobe --import-cell DATA_DIR ORDERED_PLUGINS_CSV CELL_FORMID_HEX\n";return 2;}
+   if(argc!=3){std::cerr<<"Usage: skyprobe --self-test WRITABLE_DIRECTORY\n       skyprobe --terrain-test WRITABLE_DIRECTORY\n       skyprobe --data LEGAL_SKYRIM_DATA_DIRECTORY\n       skyprobe --import-cell DATA_DIR ORDERED_PLUGINS_CSV CELL_FORMID_HEX\n";return 2;}
    sky::probe::Report r;
    std::string_view mode=argv[1];
    if(mode=="--self-test")r=sky::probe::run_technical_probe(argv[2]);
+   else if(mode=="--terrain-test")r=sky::probe::run_terrain_probe(argv[2]);
    else if(mode=="--data")r=sky::probe::probe_directory(argv[2]);
    else {std::cerr<<"Unknown option\n";return 2;}
    std::cout<<r.summary()<<"\n";

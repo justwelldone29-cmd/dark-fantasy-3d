@@ -9,6 +9,13 @@
 #include <stdexcept>
 #include <string_view>
 #include <zlib.h>
+#if defined(__unix__) || defined(__ANDROID__) || defined(__APPLE__)
+#include <fcntl.h>
+#include <unistd.h>
+#define SKY_TEST_POSIX_FD 1
+#else
+#define SKY_TEST_POSIX_FD 0
+#endif
 
 using namespace sky::data;
 using namespace sky::data::fixtures;
@@ -101,6 +108,16 @@ struct Temp {
     }
     ~Temp(){std::error_code ec;std::filesystem::remove_all(dir,ec);}
 };
+#if SKY_TEST_POSIX_FD
+struct OwnedFd {
+    int value=-1;
+    explicit OwnedFd(int fd):value(fd){check(fd>=0,"test descriptor unavailable");}
+    ~OwnedFd(){reset();}
+    OwnedFd(const OwnedFd&)=delete;
+    OwnedFd& operator=(const OwnedFd&)=delete;
+    void reset(){if(value>=0){(void)::close(value);value=-1;}}
+};
+#endif
 }
 
 int main(){
@@ -240,6 +257,127 @@ int main(){
                 rejects([&]{(void)a.read("test/absent.txt");},ErrorCode::missing);
             }
         });
+        test("multi-folder BSA104/105 fixture, roundtrip, metadata and stable ordering",[&]{
+            // Opaque invented sample bytes. NIF/DDS parsing is tested by the asset
+            // module; here we test the package framing and exact payloads only.
+            std::vector<ArchiveFile> files{
+                {"Textures\\Technical.DDS",Bytes{0x44,0x44,0x53,0x20,0xff,0,1}},
+                {"meshes/Foo/Sample.NIF",Bytes{0x4e,0x49,0x46,0,3,4,0xff}},
+                {"meshes/foo/Second.nif",Bytes{1,2,3,4,5,6}},
+                {"meshes/root-test.nif",Bytes{9,8,7}},
+                {"Root.txt",str("root member")},
+                {"textures/empty.bin",{}}};
+            for(auto version:{104u,105u}){
+                const auto b=make_test_archive(files,version);
+                auto reverse=files;std::reverse(reverse.begin(),reverse.end());
+                check(b==make_test_archive(reverse,version),"deterministic archive bytes");
+                const auto a=archive(b);
+                const auto& h=a.header();
+                check(h.version==version&&h.flags==3&&h.folder_count==4&&h.file_count==6,"multi-file header");
+                check(!h.noncanonical_folder_offsets&&(h.content_flags&3u)==3u,"folder offsets/content flags");
+                for(const auto& f:files){
+                    const auto i=a.find(f.path);
+                    check(i.has_value(),"multi-folder path missing");
+                    check(a.entries()[*i].path==normalize_asset_path(f.path),"canonical path");
+                    check(!a.entries()[*i].compressed&&a.read(*i)==f.bytes,"multi-folder payload roundtrip");
+                }
+                const auto& known=a.entries()[*a.find("meshes/foo/sample.nif")];
+                check(known.folder_hash==0xa113c9f26d0a6f6full&&known.file_hash==0xc2fe41217306ec65ull,"NIF standard hashes");
+                const auto& root=a.entries()[*a.find("root.txt")];
+                check(root.folder_hash==0,"root folder hash");
+                std::uint64_t cursor=36ull+(version==105?24ull:16ull)*h.folder_count+h.folder_count+
+                                     h.folder_names_length+16ull*h.file_count+h.file_names_length;
+                for(const auto& entry:a.entries()){
+                    check(entry.data_offset==cursor,"contiguous sorted file offsets");
+                    cursor+=entry.stored_size;
+                }
+                check(cursor==b.size(),"last payload ends at EOF");
+                const auto empty=archive(make_test_archive({},version));
+                check(empty.entries().empty()&&empty.header().folder_count==0,"empty named archive");
+            }
+        });
+        test("multi-folder fixture bounds and invalid input",[&]{
+            const std::string folder(254,'x'),stem(255,'y');
+            const std::vector<ArchiveFile> longest{{folder+"/"+stem+".nif",{11,22}}};
+            auto a=archive(make_test_archive(longest,105));
+            check(a.read(longest[0].path)==longest[0].bytes,"maximal valid folder/stem");
+            for(const auto& path:{std::string("../x"),std::string("d:/x"),std::string("a//b"),std::string("/.foo"),std::string("a/.foo")})
+                rejects([&]{(void)make_test_archive({{path,{}}});},ErrorCode::malformed);
+            rejects([&]{(void)make_test_archive({{"MESHES/A.NIF",{}},{"meshes\\a.nif",{}}});},ErrorCode::malformed);
+            rejects([&]{(void)make_test_archive({{std::string(255,'x')+"/a",{}}});},ErrorCode::limit);
+            rejects([&]{(void)make_test_archive({{std::string(256,'x')+".nif",{}}});},ErrorCode::limit);
+            rejects([&]{(void)make_test_archive({},103);},ErrorCode::unsupported);
+            const std::vector<ArchiveFile> two{{"a/a.nif",{1,2}},{"b/a.dds",{3}}};
+            Limits l;l.max_archive_folders=1;
+            rejects([&]{(void)make_test_archive(two,104,l);},ErrorCode::limit);
+            l=Limits{};l.max_archive_entries=1;
+            rejects([&]{(void)make_test_archive(two,104,l);},ErrorCode::limit);
+            l=Limits{};l.max_name_bytes=3;
+            rejects([&]{(void)make_test_archive(two,104,l);},ErrorCode::limit);
+            l=Limits{};l.max_entry_bytes=1;
+            rejects([&]{(void)make_test_archive(two,104,l);},ErrorCode::limit);
+            l=Limits{};l.max_file_size=36;
+            rejects([&]{(void)make_test_archive(two,104,l);},ErrorCode::limit);
+            l=Limits{};l.max_metadata_bytes=10;
+            rejects([&]{(void)make_test_archive(two,104,l);},ErrorCode::limit);
+        });
+        test("multi-folder fixture rejects shortened metadata and data overlap",[&]{
+            auto b=make_test_archive({{"meshes/a.nif",{1,2,3}},{"textures/b.dds",{4,5,6}}},105);
+            auto shortened=b;shortened.pop_back();
+            rejects([&]{(void)archive(shortened);},ErrorCode::truncated);
+            // First folder offset in v105 is advisory; the actual file record lies
+            // after both folder records and the length-prefixed first folder name.
+            const std::size_t first=36+2*24+1+b[36+2*24];
+            set32(b,first+12,1);
+            rejects([&]{(void)archive(b);},ErrorCode::malformed);
+        });
+#if SKY_TEST_POSIX_FD
+        test("seekable plugin FD: unchanged cursor, shared ownership and no pathname reopen",[&]{
+            write_test_file(esp,make_test_plugin());
+            OwnedFd fd(::open(esp.c_str(),O_RDONLY));
+            check(::lseek(fd.value,17,SEEK_SET)==17,"set borrowed fd offset");
+            const auto p=Plugin::open_fd(fd.value,"SafSelected.esm");
+            check(p.path()=="SafSelected.esm"&&p.records().size()==2&&p.groups().size()==1,"FD plugin index");
+            check(::lseek(fd.value,0,SEEK_CUR)==17,"indexing did not move borrowed cursor");
+            check(p.read_record(1).find(fourcc("EDID"))!=nullptr,"FD lazy record");
+            check(::lseek(fd.value,0,SEEK_CUR)==17,"lazy read did not move borrowed cursor");
+            auto copy=p;
+            fd.reset();
+            check(std::filesystem::remove(esp),"unlink original synthetic file");
+            check(copy.read_record(1).find(fourcc("EDID"))!=nullptr,"duplicate still reads without original descriptor/path");
+        });
+        test("seekable BSA FD: original closed, retained copies and stale length",[&]{
+            write_test_file(bsa,make_test_archive({{"meshes/a.nif",{1,2,3}},{"textures/b.dds",{4,5,6}}},105));
+            OwnedFd fd(::open(bsa.c_str(),O_RDONLY));
+            check(::lseek(fd.value,3,SEEK_SET)==3,"set BSA borrowed cursor");
+            auto a=BsaArchive::open_fd(fd.value,"Selected.bsa");
+            auto copy=a;
+            check(a.path()=="Selected.bsa"&&a.header().version==105&&a.read("meshes/a.nif")==Bytes({1,2,3}),"FD archive reads");
+            check(::lseek(fd.value,0,SEEK_CUR)==3,"BSA reads did not change offset");
+            fd.reset();
+            check(copy.read("textures/b.dds")==Bytes({4,5,6}),"BSA duplicate retained");
+            OwnedFd mutator(::open(bsa.c_str(),O_WRONLY));
+            check(::ftruncate(mutator.value,36)==0,"truncate synthetic backing file");
+            rejects([&]{(void)a.read(0);},ErrorCode::changed);
+        });
+        test("FD bounds and non-readable/non-regular refusal",[&]{
+            write_test_file(esp,make_test_plugin());
+            OwnedFd fd(::open(esp.c_str(),O_RDONLY));
+            rejects([&]{(void)Plugin::open_fd(-1,"A.esm");},ErrorCode::io);
+            rejects([&]{(void)Plugin::open_fd(fd.value,"../A.esm");},ErrorCode::malformed);
+            rejects([&]{(void)BsaArchive::open_fd(fd.value,"/A.bsa");},ErrorCode::malformed);
+            Limits l;l.max_file_size=5;
+            rejects([&]{(void)Plugin::open_fd(fd.value,"A.esm",l);},ErrorCode::limit);
+            OwnedFd write_only(::open(esp.c_str(),O_WRONLY));
+            rejects([&]{(void)Plugin::open_fd(write_only.value,"A.esm");},ErrorCode::io);
+            int pipefd[2]{};check(::pipe(pipefd)==0,"create synthetic pipe");
+            OwnedFd reader(pipefd[0]),writer(pipefd[1]);
+            rejects([&]{(void)Plugin::open_fd(reader.value,"Pipe.esm");},ErrorCode::io);
+            rejects([&]{(void)BsaArchive::open_fd(reader.value,"Pipe.bsa");},ErrorCode::io);
+            OwnedFd directory(::open(tmp.dir.c_str(),O_RDONLY));
+            rejects([&]{(void)Plugin::open_fd(directory.value,"Directory.esm");},ErrorCode::io);
+        });
+#endif
         test("BSA 104 zlib / embedded name / compression toggle XOR",[&]{
             const auto data=str("Original invented archive contents.");
             std::vector<Member> members{

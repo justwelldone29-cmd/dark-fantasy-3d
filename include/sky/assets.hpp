@@ -71,6 +71,8 @@ struct NifMesh {
     bool has_normals = false, has_uv = false, has_colors = false;
     bool has_skin = false;
     std::int32_t shader_property = -1;
+    std::optional<std::uint32_t> lighting_shader_type;
+    std::array<float,2> shader_uv_offset{0,0}, shader_uv_scale{1,1};
     // Raw spellings from the NIF. Do NOT pass directly to filesystem APIs.
     std::vector<std::string> texture_paths;
     std::vector<NifVertex> vertices;
@@ -95,14 +97,23 @@ NifHeader parse_nif_header(Bytes bytes, const Limits& limits = {});
 NifDocument parse_nif(Bytes bytes, const Limits& limits = {});
 
 // Append a supported static unskinned, world-transform-resolved triangle mesh
-// to the renderer's minimal SceneFrame. NIF native Z-up -> engine Y-up
-// (x,z,-y). Scale is configurable; no assumed native units per metre.
+// to SceneFrame with world-space normals, original UVs and vertex RGB.
+// NIF native Z-up -> engine Y-up (x,z,-y). Scale is configurable; no
+// assumed native units per metre. Each append produces one contiguous batch.
+// texture_index is a caller-resolved, already present frame.textures index,
+// or -1 for no texture. A bound texture requires source UVs and a safe
+// documented diffuse-slot path. No filesystem access occurs in this function.
 void append_nif_mesh(const NifMesh& mesh, sky::SceneFrame& frame,
-                     float nif_units_per_meter = 1.0f);
+                     float nif_units_per_meter = 1.0f,
+                     std::int32_t texture_index = -1);
 
 // Return a safe, lowercase ASCII-relative textures/... lookup key; empty for
 // invalid/absolute/parent traversal (including rejected Windows drive paths).
 std::optional<std::string> normalise_texture_path(std::string_view raw);
+
+// BSLightingShaderProperty -> BSShaderTextureSet slot 0 (documented diffuse).
+// No fallback to other slots, inferred filenames, or invented materials.
+std::optional<std::string> normalised_diffuse_texture_path(const NifMesh& mesh);
 
 enum class DdsFormat {
     rgb_masked,
@@ -153,5 +164,13 @@ std::vector<std::uint8_t> decode_dds_rgba8(Bytes bytes, const DdsImage& image,
 // false produces classic LE NiTriShape/NiTriShapeData (stream 83).
 std::vector<std::uint8_t> make_test_nif(bool special_edition = true);
 std::vector<std::uint8_t> make_test_dds();
+// Original 256x256 RGBA8 diagnostic texture: red/green encode X/Y and blue
+// alternates in 32-pixel checker squares. No proprietary content.
+std::vector<std::uint8_t> make_technical_texture_dds();
+// Serialize caller-owned, tightly packed RGBA8 pixels in a single-level DX10
+// DDS. Does not resample or convert color space. Explicit SRGB declaration.
+std::vector<std::uint8_t> make_rgba8_dds(std::uint32_t width, std::uint32_t height,
+                                         Bytes rgba, bool srgb = true,
+                                         const Limits& limits = {});
 
 } // namespace sky::assets

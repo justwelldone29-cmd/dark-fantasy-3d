@@ -68,3 +68,29 @@ g++ -std=c++20 -O1 -Wall -Wextra -Wpedantic -Werror -Iinclude \
 2. Load script attachments from plugin `VMAD`, bind object identity and FormIDs to the data/world model, implement class inheritance and state-aware call/property dispatch with bounded frames. Native game APIs must be individually implemented and tested, not stubbed for success.
 3. Implement event queue, persistent script instances, latent functions, timers, stack/heap validation and ESS reading against authorized fixture saves. Verify exact VM semantics against known calculations and game-generated saves before claiming compatibility.
 4. Bridge parsed NIF skeleton/bind information to the numeric transform functions, then implement validated PC Skyrim animation and collision resource import; select a license-compatible native Android physics backend. HKX behavior/rig parsing and physical world behavior remain separate work.
+
+## M2 technical terrain motion diagnostic
+
+`step_terrain_motion()` is a model-independent, deterministic ground-following kinematic step in engine Y-up/metres. It takes feet position, horizontal velocity (x/z, m/s), elapsed seconds and a delegate `TerrainHeight = std::function<std::optional<float>(Vec3)>`. It neither creates a level nor accesses game files. A caller can pass the actual LAND height sampler from the loaded world index. At every attempted position, it samples the center plus eight points on a circular footprint, using the highest sampled height as support; this keeps the approximate foot volume on top of sampled terrain instead of intersecting it. It estimates the surface gradient from central and ring differences, rejects excessive slopes independently of ledge height, checks up/down step limits, checks the entire horizontal footprint and configured body height against finite world bounds, and refuses unavailable/nonfinite samples. Movement is subdivided to a maximum distance per step; speed, frame duration and subdivision count are bounded. The optional deterministic one-axis fallback allows motion tangent to blocked terrain instead of teleporting through it.
+
+Default technical settings: radius 0.30 m; body height 1.80 m; step-up 0.30 m; step-down 0.45 m; maximum slope 50°; max horizontal substep 0.15 m (also limited to half radius); speed 12 m/s; dt 0.25 s; 32 subdivisions (configurable to at most 128). Default finite bounds span ±1,000,000 m in X/Z and ±100,000 m in Y; a caller should tighten these to the current technical data set/world. Bounds check body height only; it is not ceiling/environment collision. A call performs at most 9 queries per footprint, at most three attempted footprints per subdivision (full motion plus axes fallback), and one initial footprint. With default maximum subdivisions and sliding this is at most 873 queries.
+
+Result fields indicate `.grounded`, `.moved` (horizontal movement), `.blocked` (any requested substep was refused), `.clamped` (speed/time/displacement capped), `.status`, `.substeps`, and the last supported `.feet`. `TerrainMotionStatus` distinguishes valid grounding, bounds, missing terrain, slope or step limits, and invalid input. When initial ground is unavailable no artificial plane is supplied. The starting feet Y is re-sampled; a spawn must be within valid loaded terrain by at least the footprint radius. Initial steep slopes are reported as blocked, so diagnostic spawn points should be walkable.
+
+Example bridge (assuming authorized import is already loaded):
+
+```cpp
+// Camera yaw and movement vector belong to the caller; this is only ground following.
+const sky::runtime::TerrainHeight height = [&](sky::Vec3 p) {
+    return world_index.sample_height(worldspace_form_id, p);
+};
+const auto motion = sky::runtime::step_terrain_motion(feet, horizontal_velocity, seconds, height);
+if (motion.grounded) {
+    feet = motion.feet;
+    camera.position = {feet.x, feet.y + 1.65f, feet.z};
+}
+```
+
+This is a finite sampled-heightfield approximation, **not Havok compatibility, a true swept capsule or complete character physics**. Features narrower than the sampling pattern may not be detected. There is no gravity, jumping, dynamic collision, rigid bodies, obstacles, ceiling tests, gameplay, NPC behavior or proprietary movement/animation code. Real terrain should be sampled through decoded LAND data, not a secretly generated decorative world. In M2 the module added **25 deterministic test assertions** (383 total) for flat/diagonal movement, consistency across flat-terrain frame partitions, slope/ledge/missing-ground handling, sample/step caps, finite body bounds, sliding and malformed input. The integrated synthetic numerical probe also verifies a sloped heightfield. All previously implemented PEX, ESS, skeleton and ray/AABB tests remain present.
+
+M2 verification also passed ASan + UBSan on the 383-assertion suite (LeakSanitizer disabled due to sandbox process-inspection restrictions). An independent host integration smoke test linked the production runtime, data and world modules, opened the generated 3×3 TES5 technical LAND fixture and provided `world::Index::sample_height` as the callback. From `{29.26, -6.58898, -29.26}` m, 100 updates of 0.1 s at 2.5 m/s reached `{54.26, 4.09544, -29.26}` m with zero blocked or ungrounded updates. This is native host integration of original test-fixture data formats, not a physical Android or original Skyrim corpus test.

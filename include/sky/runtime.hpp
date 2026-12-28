@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <span>
@@ -170,6 +171,36 @@ bool overlaps(const Aabb& a, const Aabb& b) noexcept;
 // direction may be non-unit; hit.distance in metres, not parametric units.
 std::optional<RayHit> raycast_aabb(Vec3 origin, Vec3 direction, const Aabb& bounds,
                                   float max_distance) noexcept;
+
+// Technical ground-follow kinematics over a heightfield in engine Y-up metres.
+// This samples a capsule-like footprint; not swept mesh collision, a dynamics solver or Havok.
+using TerrainHeight = std::function<std::optional<float>(Vec3)>;
+struct TerrainMotionLimits {
+    Aabb bounds{{-1000000.0f,-100000.0f,-1000000.0f},
+                { 1000000.0f, 100000.0f, 1000000.0f}};
+    float radius=0.30f; // horizontal support footprint
+    float body_height=1.80f; // bounds check only, no ceiling collision
+    float max_step_up=0.30f, max_step_down=0.45f;
+    float max_slope_degrees=50.0f;
+    float max_substep=0.15f;
+    float max_speed=12.0f, max_dt=0.25f;
+    std::uint32_t max_substeps=32; // maximum 128 accepted
+    bool slide_along_boundaries=true;
+};
+enum class TerrainMotionStatus { Grounded, Bounds, MissingTerrain, SlopeLimit, StepLimit, InvalidInput };
+struct TerrainMotionResult {
+    Vec3 feet{};
+    TerrainMotionStatus status=TerrainMotionStatus::InvalidInput;
+    bool grounded=false, moved=false, blocked=false, clamped=false;
+    std::uint32_t substeps=0;
+};
+// Horizontal input x/z in m/s, elapsed seconds; input y is ignored for motion.
+// The current feet Y is re-sampled at the initial footprint (spawn/re-ground).
+// Optional height query returns the terrain Y in metres, nullopt for unavailable ground.
+// Callback exceptions propagate. Missing/nonfinite samples stop rather than inventing ground.
+TerrainMotionResult step_terrain_motion(Vec3 feet, Vec3 horizontal_velocity, float dt,
+                                       const TerrainHeight& height,
+                                       const TerrainMotionLimits& limits = {});
 
 // Original in-memory format fixture, not sampled from or reconstructed from game assets.
 std::vector<std::uint8_t> make_technical_pex_fixture();

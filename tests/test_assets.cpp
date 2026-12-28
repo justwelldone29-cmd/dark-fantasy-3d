@@ -181,6 +181,97 @@ int main(){
               "textures//a.dds","textures/a.png","Textures\\..\\a.dds","textures/a./a.dds","textures/a:/x.dds"})
               check(!normalise_texture_path(bad),"unsafe texture path accepted");
     });
+    test("M2 NIF UV, normalized world-space normals, and RGB from both streams",[]{
+        for(bool sse:{false,true}) {
+            auto d=parse_nif(make_test_nif(sse));const auto& m=d.meshes.at(0);
+            sky::SceneFrame frame;append_nif_mesh(m,frame);
+            check(frame.vertices.size()==3&&frame.indices.size()==3,"M2 geometry");
+            check(frame.batches.size()==1&&frame.batches[0].index_count==3&&
+                frame.batches[0].first_index==0&&frame.batches[0].texture_index==-1,"untextured batch");
+            for(std::size_t i=0;i<3;++i) {
+                const auto& src=m.vertices[i];const auto& v=frame.vertices[i];
+                check(v.uv==src.uv,"source UV unchanged");
+                check(near(v.color.x,src.color[0])&&near(v.color.y,src.color[1])&&near(v.color.z,src.color[2]),"source RGB unchanged");
+                check(std::abs(v.normal.x)<.005f&&std::abs(v.normal.y)<.005f&&v.normal.z>.999f,"axis conversion normal");
+                check(near(std::hypot(v.normal.x,v.normal.y,v.normal.z),1),"unit normal");
+            }
+        }
+    });
+    test("M2 normal matrix rotates hierarchy and ignores translation/unit magnitudes",[]{
+        auto b=make_test_nif(false);const auto h=parse_nif_header(b);const auto root=h.blocks[0].offset;
+        // Native +90 degree Z rotation serialized column-major.
+        std::array<float,9> matrix{0,1,0,-1,0,0,0,0,1};
+        for(std::size_t i=0;i<9;++i)setf(b,root+28+i*4,matrix[i]);
+        setf(b,root+64,2);setf(b,root+16,53);setf(b,root+20,-68);setf(b,root+24,7);
+        auto d=parse_nif(b);sky::SceneFrame f;append_nif_mesh(d.meshes.at(0),f,10);
+        for(auto& v:f.vertices)check(near(v.normal.x,1)&&near(v.normal.y,0)&&near(v.normal.z,0),"hierarchy rotation normal");
+        const auto p=f.vertices.front().position;
+        check(near(p.x,5.3f)&&near(p.y,.7f)&&near(p.z,7.f),"position independently transformed");
+        auto m=d.meshes.front();m.world_transform.rotation={2,0,0,0,3,0,0,0,4};
+        m.vertices[0].normal={1,1,0};sky::SceneFrame deformed;
+        append_nif_mesh(m,deformed);
+        const auto n=deformed.vertices[0].normal; // inverse transpose: (1/2,1/3,0), then Y-up
+        check(near(n.x,3.f/std::sqrt(13.f))&&near(n.z,-2.f/std::sqrt(13.f))&&near(n.y,0),"inverse-transpose not linear normal transform");
+    });
+    test("M2 mirrored transform changes winding and normal consistently",[]{
+        auto d=parse_nif(make_test_nif(false));auto m=d.meshes.front();
+        m.world_transform.scale=-1;sky::SceneFrame f;append_nif_mesh(m,f);
+        check(f.indices==std::vector<std::uint32_t>{0,2,1},"negative scale winding");
+        check(near(f.vertices[0].normal.z,-1),"negative scale normal");
+        m.world_transform.scale=1;m.world_transform.rotation={-1,0,0,0,1,0,0,0,1};f={};append_nif_mesh(m,f);
+        check(f.indices==std::vector<std::uint32_t>{0,2,1}&&near(f.vertices[0].normal.z,1),"reflected matrix winding and normal");
+        m.world_transform.scale=0;sky::SceneFrame rejected;
+        rejects([&]{append_nif_mesh(m,rejected);});
+        check(rejected.vertices.empty()&&rejected.batches.empty(),"singular transform failed atomically");
+    });
+    test("M2 missing normal fallback uses geometry and does not invent UVs",[]{
+        auto d=parse_nif(make_test_nif(false));auto m=d.meshes.front();
+        m.has_normals=false;m.has_uv=false;sky::SceneFrame f;append_nif_mesh(m,f);
+        for(auto& v:f.vertices)check(near(v.normal.z,1)&&v.normal.x==0&&v.normal.y==0&&v.uv==std::array<float,2>{0,0},"derived normal/missing UV");
+        m.vertices[1].position=m.vertices[0].position;f={};append_nif_mesh(m,f);
+        for(auto& v:f.vertices)check(v.normal.x==0&&v.normal.y==0&&v.normal.z==0,"degenerate triangle keeps zero normal");
+    });
+    test("M2 diffuse slot metadata is explicit and never guessed",[]{
+        auto m=parse_nif(make_test_nif()).meshes.front();
+        check(m.lighting_shader_type==0&&m.shader_uv_offset==std::array<float,2>{0,0}&&m.shader_uv_scale==std::array<float,2>{1,1},"shader prefix metadata");
+        check(normalised_diffuse_texture_path(m)=="textures/technical_fixture.dds","diffuse slot 0");
+        m.texture_paths[0]="Textures\\Test.DDS";
+        check(normalised_diffuse_texture_path(m)=="textures/test.dds","case/slash normalization");
+        m.texture_paths[0]="../fake.dds";m.texture_paths[1]="textures/normal.dds";
+        check(!normalised_diffuse_texture_path(m),"unsafe slot does not fall back");
+        m.texture_paths[0]="";check(!normalised_diffuse_texture_path(m),"missing slot does not fall back");
+        m.lighting_shader_type.reset();m.texture_paths[0]="textures/test.dds";
+        check(!normalised_diffuse_texture_path(m),"unidentified shader does not fabricate diffuse");
+    });
+    test("M2 batch linkage from NIF diffuse metadata and decoded DDS pixels",[]{
+        auto m=parse_nif(make_test_nif()).meshes.front();const auto b=make_technical_texture_dds();
+        auto d=parse_dds(b);auto rgba=decode_dds_rgba8(b,d);
+        sky::SceneFrame f;
+        f.vertices.resize(3);f.indices={0,1,2}; // pre-existing legacy geometry
+        f.textures.push_back({d.width,d.height,std::move(rgba),d.srgb});
+        append_nif_mesh(m,f,1,0);append_nif_mesh(m,f);
+        check(f.indices==std::vector<std::uint32_t>{0,1,2,3,4,5,6,7,8},"all mesh indices rebased");
+        check(f.batches.size()==3,"one batch per primitive and legacy prefix");
+        for(std::size_t i=0;i<3;++i)check(f.batches[i].first_index==i*3&&f.batches[i].index_count==3&&f.batches[i].texture_index==(i==1?0:-1),"exact per-mesh texture batch ranges");
+        auto missing=f;missing.textures.clear();rejects([&]{append_nif_mesh(m,missing,1,0);});
+        auto bad=f;bad.batches.back().first_index=1;rejects([&]{append_nif_mesh(m,bad);});
+        bad=f;bad.batches.pop_back();rejects([&]{append_nif_mesh(m,bad);});
+        m.has_uv=false;rejects([&]{append_nif_mesh(m,f,1,0);});
+        check(f.vertices.size()==9&&f.indices.size()==9&&f.batches.size()==3,"failed appends do not change logical contents");
+    });
+    test("M2 256x256 diagnostic DDS and explicit caller-owned RGBA8 round trip",[]{
+        auto b=make_technical_texture_dds();auto d=parse_dds(b);auto p=decode_dds_rgba8(b,d);
+        check(d.dx10_header&&d.srgb&&d.dxgi_format==29&&d.format==DdsFormat::rgba8&&d.width==256&&d.height==256&&d.data_offset==148&&d.data_end==b.size(),"RGBA UV fixture header");
+        check(p.size()==256*256*4,"RGBA UV fixture size");
+        check_pixel(p,0,{0,0,48,255});check_pixel(p,32,{32,0,208,255});
+        check_pixel(p,255*256+255,{255,255,48,255});
+        const B pixels{1,2,3,4,255,127,11,0,8,7,6,5,99,10,20,30};
+        b=make_rgba8_dds(2,2,pixels,false);d=parse_dds(b);
+        check(!d.srgb&&d.dxgi_format==28&&decode_dds_rgba8(b,d)==pixels,"linear authored RGBA8 byte round trip");
+        rejects([&]{(void)make_rgba8_dds(1,1,pixels);});
+        rejects([&]{(void)make_rgba8_dds(0,4,pixels);});
+        Limits lim;lim.max_decoded_bytes=15;rejects([&]{(void)make_rgba8_dds(2,2,pixels,false,lim);});
+    });
     test("DDS legacy BC1 and exact known red/green block colors",[]{
         const auto b=make_test_dds();const auto image=parse_dds(b);
         check(image.format==DdsFormat::bc1 && image.width==4 && image.height==4 && image.mip_count==1,"BC1 metadata");

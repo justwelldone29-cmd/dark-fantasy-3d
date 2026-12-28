@@ -328,11 +328,93 @@ void math_tests() {
     check(!raycast_aabb({0,0,0},{1,0,0},box,2),"distance clamp");
     check(!raycast_aabb({0,0,0},{0,0,0},box,5),"zero direction rejected");
 }
+void terrain_motion_tests() {
+    const TerrainHeight flat=[](Vec3){return std::optional<float>(2.0f);};
+    const auto base=step_terrain_motion({0,99,0},{0,0,0},0,flat);
+    check(base.grounded&&!base.moved&&!base.blocked&&base.feet.y==2,"ground snap from spawn");
+    auto r=step_terrain_motion({0,2,0},{3,99,4},.2f,flat);
+    check(r.grounded&&r.moved&&!r.blocked&&r.feet.y==2&&approx(r.feet.x,.6f)&&approx(r.feet.z,.8f),
+          "metric horizontal motion ignores vertical input");
+    auto a=step_terrain_motion({0,2,0},{3,0,4},.1f,flat);
+    auto b=step_terrain_motion(a.feet,{3,0,4},.1f,flat);
+    check(approx(r.feet.x,b.feet.x)&&approx(r.feet.z,b.feet.z),"flat frame partition consistency");
+    auto repeat=step_terrain_motion({0,2,0},{3,99,4},.2f,flat);
+    check(r.feet.x==repeat.feet.x&&r.feet.y==repeat.feet.y&&r.feet.z==repeat.feet.z&&r.substeps==repeat.substeps,
+          "deterministic kinematics");
+    r=step_terrain_motion({0,2,0},{1000,0,0},10,flat);
+    check(r.clamped&&r.grounded&&approx(r.feet.x,3)&&r.substeps<=32,"dt and speed limits");
+    TerrainMotionLimits lim;lim.max_substeps=2;lim.max_substep=.1f;
+    int queries=0;
+    r=step_terrain_motion({0,2,0},{12,0,0},.25f,[&](Vec3){++queries;return std::optional<float>(2.0f);},lim);
+    check(r.clamped&&r.substeps==2&&approx(r.feet.x,.2f)&&queries==27,"bounded sampling and substep distance");
+    const TerrainHeight ramp=[](Vec3 p){return std::optional<float>(.5f*p.x);};
+    r=step_terrain_motion({0,0,0},{2,0,0},.25f,ramp);
+    check(r.grounded&&r.moved&&!r.blocked&&approx(r.feet.x,.5f)&&approx(r.feet.y,.4f),"uphill footprint support");
+    auto down=step_terrain_motion(r.feet,{-2,0,0},.25f,ramp);
+    check(down.grounded&&!down.blocked&&approx(down.feet.x,0)&&approx(down.feet.y,.15f),"downhill ground following");
+    const TerrainHeight diagonal=[](Vec3 p){return std::optional<float>(.75f*p.x+.75f*p.z);};
+    lim=TerrainMotionLimits{};lim.max_slope_degrees=45;
+    r=step_terrain_motion({0,0,0},{1,0,0},.25f,diagonal,lim);
+    check(r.grounded&&r.blocked&&!r.moved&&r.status==TerrainMotionStatus::SlopeLimit,"diagonal gradient checked, not just axial slopes");
+    const TerrainHeight steep=[](Vec3 p){return std::optional<float>(std::max(0.0f,3.0f*(p.x-.8f)));};
+    lim=TerrainMotionLimits{};lim.max_step_up=2;
+    r=step_terrain_motion({0,0,0},{8,0,0},.25f,steep,lim);
+    check(r.grounded&&r.blocked&&r.moved&&r.status==TerrainMotionStatus::SlopeLimit&&r.feet.x<1,
+          "steep region stops at last supported footprint");
+    const TerrainHeight ledge=[](Vec3 p){return std::optional<float>(p.x>=.6f?.2f:0.0f);};
+    r=step_terrain_motion({0,0,0},{4,0,0},.25f,ledge);
+    check(r.grounded&&!r.blocked&&approx(r.feet.x,1)&&approx(r.feet.y,.2f),"small ledge is permitted");
+    const TerrainHeight tall_ledge=[](Vec3 p){return std::optional<float>(p.x>=.6f?.35f:0.0f);};
+    r=step_terrain_motion({0,0,0},{4,0,0},.25f,tall_ledge);
+    check(r.grounded&&r.blocked&&r.status==TerrainMotionStatus::StepLimit&&r.feet.x<.6f&&r.feet.y==0,
+          "step-up cap rejects sudden tall ledge");
+    lim=TerrainMotionLimits{};lim.max_slope_degrees=89;
+    const TerrainHeight drop=[](Vec3 p){return std::optional<float>(p.x>=.6f?.5f:0.0f);};
+    r=step_terrain_motion({1.5f,.5f,0},{-6,0,0},.25f,drop,lim);
+    check(r.grounded&&r.blocked&&r.status==TerrainMotionStatus::StepLimit&&r.feet.y==.5f,
+          "step-down cap prevents snapping over drop");
+    const TerrainHeight gap=[](Vec3 p)->std::optional<float>{if(p.x>.8f&&p.x<.95f)return std::nullopt;return 0.0f;};
+    r=step_terrain_motion({0,0,0},{10,0,0},.25f,gap);
+    check(r.grounded&&r.blocked&&r.status==TerrainMotionStatus::MissingTerrain&&r.feet.x<.8f,
+          "substep checks missing terrain before distant endpoint");
+    const TerrainHeight absent=[](Vec3)->std::optional<float>{return std::nullopt;};
+    r=step_terrain_motion({1,1,1},{5,0,0},.1f,absent);
+    check(!r.grounded&&r.blocked&&!r.moved&&r.status==TerrainMotionStatus::MissingTerrain&&r.feet.x==1,
+          "missing initial ground does not invent a plane");
+    const TerrainHeight nan=[](Vec3){return std::optional<float>(std::numeric_limits<float>::quiet_NaN());};
+    r=step_terrain_motion({1,1,1},{5,0,0},.1f,nan);
+    check(!r.grounded&&r.status==TerrainMotionStatus::MissingTerrain,"nonfinite sampled height rejected");
+    lim=TerrainMotionLimits{};lim.bounds={{-1,0,-1},{.7f,5,5}};
+    r=step_terrain_motion({.39f,2,0},{2,0,2},.25f,flat,lim);
+    check(r.grounded&&r.blocked&&r.moved&&r.status==TerrainMotionStatus::Bounds&&approx(r.feet.x,.39f)&&r.feet.z>.4f,
+          "deterministic tangent slide at finite boundary");
+    lim.slide_along_boundaries=false;
+    r=step_terrain_motion({.39f,2,0},{2,0,2},.25f,flat,lim);
+    check(r.grounded&&r.blocked&&!r.moved&&r.feet.z==0,"optional strict blocked movement");
+    lim.bounds.max.y=3;
+    r=step_terrain_motion({0,0,0},{0,0,0},0,flat,lim);
+    check(!r.grounded&&r.status==TerrainMotionStatus::Bounds,"body height constrained by finite bounds");
+    r=step_terrain_motion({0,0,0},{0,0,0},-1,flat);
+    check(!r.grounded&&r.status==TerrainMotionStatus::InvalidInput,"negative dt rejected");
+    r=step_terrain_motion({0,0,0},{std::numeric_limits<float>::infinity(),0,0},.1f,flat);
+    check(!r.grounded&&r.status==TerrainMotionStatus::InvalidInput,"nonfinite motion rejected");
+    r=step_terrain_motion({0,0,0},{0,0,0},.1f,{});
+    check(!r.grounded&&r.status==TerrainMotionStatus::InvalidInput,"missing callback rejected");
+    lim=TerrainMotionLimits{};lim.max_substeps=129;
+    r=step_terrain_motion({0,0,0},{0,0,0},0,flat,lim);
+    check(!r.grounded&&r.status==TerrainMotionStatus::InvalidInput,"hard substep budget validation");
+    lim=TerrainMotionLimits{};lim.radius=1000;
+    r=step_terrain_motion({0,0,0},{0,0,0},0,flat,lim);
+    check(!r.grounded&&r.status==TerrainMotionStatus::InvalidInput,"invalid capsule dimensions rejected");
+    lim=TerrainMotionLimits{};lim.max_slope_degrees=90;
+    r=step_terrain_motion({0,0,0},{0,0,0},0,flat,lim);
+    check(!r.grounded&&r.status==TerrainMotionStatus::InvalidInput,"invalid slope cap rejected");
+}
 }
 
 int main() {
     try {
-        parser_tests();vm_tests();ess_tests();math_tests();
+        parser_tests();vm_tests();ess_tests();math_tests();terrain_motion_tests();
         std::string detail;check(technical_self_test(&detail),"technical probe");
         std::cout<<"runtime: "<<checks<<" checks passed; "<<detail<<'\n';
         return 0;

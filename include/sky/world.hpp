@@ -22,6 +22,8 @@ inline constexpr std::size_t land_side = 33;
 inline constexpr std::size_t land_vertices = land_side * land_side;
 inline constexpr float cell_game_units = 4096.0f;
 inline constexpr float default_game_units_per_meter = 70.0f;
+// Diagnostic single-layer texture repeat, not the original LAND material mapping.
+inline constexpr float terrain_probe_texture_repeat_game_units = 140.0f;
 
 struct Limits {
     std::size_t max_records = 2'000'000; // Total across the load order.
@@ -131,7 +133,9 @@ Vec3 to_engine_position(Vec3 game_position, float game_units_per_meter = default
 float cell_size_meters(float game_units_per_meter = default_game_units_per_meter);
 CellGrid grid_at(Vec3 engine_position, float game_units_per_meter = default_game_units_per_meter);
 
-// Append only the decoded LAND vertices/triangles. White fallback means no VCLR, not a texture.
+// Append only the decoded LAND vertices/triangles; normalize decoded VNML or
+// derive normals from heights when absent/zero. World-space planar UVs use the
+// diagnostic repeat above. White fallback means no VCLR, not a texture.
 void append_terrain_mesh(const Terrain&, CellGrid, SceneFrame&,
                          float game_units_per_meter = default_game_units_per_meter,
                          std::size_t max_vertices = 1'000'000);
@@ -199,5 +203,11 @@ private:
 // Creates a tiny original technical ESP fixture in the explicit writable directory.
 // Includes WRLD/CELL/LAND/REFR/STAT only; no scene, story, NPC, art, or original game content.
 std::filesystem::path write_probe_fixture(const std::filesystem::path& writable_directory);
+
+// M2: connected technical terrain fixture, not a gameplay map. WRLD 0x200,
+// nine CELL/LAND records on a [-1,1] x [-1,1] grid; no placed objects.
+inline constexpr FormId terrain_probe_world = 0x200;
+inline constexpr std::int32_t terrain_probe_min_cell = -1, terrain_probe_max_cell = 1;
+std::filesystem::path write_terrain_probe_fixture(const std::filesystem::path& writable_directory);
 
 } // namespace sky::world

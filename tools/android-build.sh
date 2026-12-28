@@ -15,8 +15,8 @@ CC="$TOOLCHAIN/aarch64-linux-android26-clang"
 CXX="$TOOLCHAIN/aarch64-linux-android26-clang++"
 GLUE="$NDK/sources/android/native_app_glue"
 BUILD=${SKY_ANDROID_BUILD_DIR:-"$ROOT/android/.build"}
-VERSION_CODE=${SKY_VERSION_CODE:-1}
-VERSION_NAME=${SKY_VERSION_NAME:-0.1.0-m1}
+VERSION_CODE=${SKY_VERSION_CODE:-2}
+VERSION_NAME=${SKY_VERSION_NAME:-0.1.1-m2}
 if [[ ! $VERSION_NAME =~ ^[A-Za-z0-9._-]+$ || ! $VERSION_CODE =~ ^[1-9][0-9]*$ ]]; then
   echo 'Invalid version code/name' >&2; exit 1
 fi
@@ -44,6 +44,15 @@ for notice in "$GLUE/NOTICE" "$NDK/NOTICE.toolchain" "$NDK/toolchains/llvm/prebu
   printf '\n--- Android NDK component notices ---\n' >> "$WORK/stage/assets/THIRD_PARTY_NOTICES.txt"
   cat "$notice" >> "$WORK/stage/assets/THIRD_PARTY_NOTICES.txt"
 done
+cat >> "$WORK/stage/assets/THIRD_PARTY_NOTICES.txt" <<'NOTICE'
+
+--- M2 technical terrain fixture photo texture ---
+Leafy Grass by Charlotte Baglioni via Poly Haven (CC0 1.0 Universal).
+https://polyhaven.com/a/leafy_grass
+https://creativecommons.org/publicdomain/zero/1.0/
+Diffuse photograph converted to 512x512 BC1 DDS in the synthetic BSA fixture.
+No Bethesda or Skyrim textures are included.
+NOTICE
 
 # C++ sources are shared with the host probes, plus the Android-only Vulkan backend.
 shopt -s nullglob
@@ -107,6 +116,8 @@ print('ELF ABI: ARM64; PT_LOAD alignment:', ', '.join(hex(v) for v in loads))
 PY
 grep -q 'ANativeActivity_onCreate' "$BUILD/output/native-elf.txt"
 grep -q 'Java_org_skycompat_engine_SkyActivity_nativeResetCamera' "$BUILD/output/native-elf.txt"
+grep -q "Java_org_skycompat_engine_SkyActivity_nativeToggleProbe" "$BUILD/output/native-elf.txt"
+grep -q "Java_org_skycompat_engine_SkyActivity_nativeIndexDocument" "$BUILD/output/native-elf.txt"
 if grep -q 'libc++_shared.so' "$BUILD/output/native-elf.txt"; then echo 'Unexpected shared libc++ dependency' >&2; exit 1; fi
 
 # NativeActivity subclass implements status/SAF selection only; Java does not render.

@@ -1,10 +1,12 @@
-# Native Vulkan mesh-rendering milestone
+# Native Vulkan mesh/material rendering — M2
 
 ## Scope and implementation
 
-This is an original minimal C++20 Vulkan backend for inspecting imported
-Skyrim-compatible mesh data, **not** an independent game or a graphics
-emulator. It deliberately ships no scenery, art, or proprietary data.
+This is an original C++20 native Vulkan backend for inspecting imported
+Skyrim-compatible mesh and texture data, **not** an independent game or
+a graphics emulator. The renderer contains no game scenery, art, or
+proprietary data. M2 adds textured imported meshes and technical terrain
+inspection; original Skyrim content is still pending legal local files.
 
 - Android API 26+ on ARM64. `ANativeWindow` is acquired/released by the
   renderer; the caller serializes lifecycle events and rendering on one
@@ -16,15 +18,48 @@ emulator. It deliberately ships no scenery, art, or proprietary data.
   mapped vertex/index buffers, semaphores, and fence.
 - FIFO presentation, SRGB color format preference, current surface
   transform, supported composite alpha, dynamic viewport/scissor.
-- Meshes use `sky::Vertex {position, color}` and `uint32_t` triangle indices.
-  Both indexed and non-indexed triangles work; empty meshes clear the
-  surface. Reject non-finite fields, invalid camera/FOV, out-of-range indices,
-  partial triangle lists, and oversized inputs before upload.
+- Meshes use `sky::Vertex {position, color, normal, uv}` and `uint32_t`
+  triangle indices. Both indexed and non-indexed triangles work; empty
+  meshes clear the surface. Indexed `MeshBatch` ranges bind their own
+  diffuse texture (or `texture_index=-1` for the one-pixel white fallback).
+  Empty batches retain the previous untextured whole-mesh behavior.
+  Reject non-finite fields including normals and UVs, invalid camera/FOV,
+  out-of-range indices/batches, partial triangles, invalid texture indices,
+  inconsistent RGBA8 sizes, and oversized inputs before upload.
+- Actual sampled-image textures accept CPU-decoded, tightly packed RGBA8
+  data from the asset component. SRGB and linear UNORM formats are selected
+  from metadata. UVs are used as supplied (V=0 corresponds to decoded
+  row 0); repeat address mode. For each changed texture, a complete
+  box-filtered mip chain is generated on CPU and uploaded through a
+  mapped staging buffer into an optimal-tiled device image. SRGB RGB
+  channels are averaged in linear-light space via a lookup table; alpha
+  and linear textures are byte-averaged. Odd-size rows/columns are kept.
+  Descriptor sets bind all levels, and linear/trilinear mip filtering is
+  used when supported (nearest fallback if the format cannot linear filter).
+  Bounds: 64 textures, max 4096 by 4096 each, 64 MiB total base RGBA8 data;
+  expanded mip-chain total is capped to ~85.33 MiB, plus tiny white fallback.
+  Unusual thin images may have more than 33% relative overhead, but the
+  global expanded byte budget still applies.
+- Static directional + ambient light and distance fog are opt-in via
+  `SceneFrame.terrain_lighting`. Uses imported/derived world-space normals
+  and a zero-normal neutral factor fallback; vertex RGB modulates sampled
+  RGB, alpha remains opaque. Fog starts 20 metres away and blends into
+  clear color with density 0.0065 per metre. These are inspection shaders,
+  not Skyrim weather, lighting, or material semantics.
 - Right-handed Y-up world; yaw=0 faces -Z, yaw/pitch are radians, positive
   yaw faces +X and positive pitch looks up. Matrix uses Vulkan depth [0,1]
   and flips projection Y for a conventional positive-height viewport.
-- One frame in flight, reusable geometrically growing host-visible mapped
-  buffers, explicit flush if memory is not host-coherent. One present
+- One graphics frame in flight, reusable geometrically growing host-visible
+  vertex/index buffers, exact texture-content cache, and one transfer
+  submission for all changed texture images; transient texture staging
+  memory is freed after its upload fence. Explicit flush if memory is not
+  host-coherent. `draw_cached(frame, content_revision)` lets a stable
+  technical probe update camera/clear/light without rescanning or copying
+  the static mesh and texture bytes. The caller must advance the revision
+  for ANY vertex/index/batch/texture change; addresses/sizes are also
+  checked. Legacy `draw(frame)` revalidates/uploads mesh data and compares
+  texture content exactly; stable textures are retained across resize.
+  One present
   semaphore per acquired swapchain image, reused only after acquisition of
   that image. Graphics fence reset only immediately before submission; a
   zero-size surface, acquire timeout, or out-of-date swapchain cannot leave
@@ -44,8 +79,10 @@ if (!renderer.initialize(native_window)) {
     // Surface/device unavailable: report renderer.last_error(), no fallback.
 }
 // Supply real SceneFrame vertex/index data or an intentionally minimal
-// technical test mesh. Call notify_resize() on NativeActivity resize.
-// Handle return status from draw(frame), as described in render.hpp.
+// technical terrain or NIF test mesh. For a stable probe:
+// renderer.draw_cached(frame, revision); // advance revision on content change
+// Otherwise renderer.draw(frame) validates and uploads new content.
+// Call notify_resize() on NativeActivity resize and handle DrawResult.
 // On APP_CMD_TERM_WINDOW:
 renderer.shutdown();
 ```
@@ -72,7 +109,7 @@ g++ -std=c++20 -Wall -Wextra -Werror -Iinclude \\
 /tmp/sky-render-core-test
 ```
 
-Result: **23 checks passed**, including malformed mesh/index/vertex data,
+Result: **44 checks passed**, including malformed mesh/index/vertex/normal/UV fields, texture and batch limits, mip-chain layout,
 camera translation, yaw/pitch, near/far Vulkan depth, aspect ratio, Y flip,
 and explicit rejection of a host presentation fallback.
 
@@ -151,16 +188,23 @@ directory, `LD_LIBRARY_PATH` to the extracted layer's lib directory,
 and `XDG_CACHE_HOME` to a writable /tmp cache. Dependencies must match
 your system. No driver binary is needed in the Android APK.
 
-Result: **21 core checks plus 11 actual Vulkan pixel/lifecycle checks**.
-The test reads back the swapchain image: the foreground red indexed triangle
-remains visible over a later-drawn overlapping blue farther triangle,
-proving depth testing; background corner is green. It then executes 12
-repeated presentations, rejects a bad index and recovers, defers a zero
-extent, resizes 64x64 to 96x72, verifies non-indexed blue geometry and
-magenta clear-only output, and shuts down/reinitializes successfully.
-Khronos validation layer insertion was observed (loader debug output);
-synchronization validation was requested via layer environment settings.
-No validation errors or VUID diagnostics were reported in this run.
+Result: **41 core checks plus 31 actual Vulkan pixel/lifecycle checks**.
+The test reads back the swapchain image: depth sorting, clear/background,
+12 repeated presentations, malformed-index rejection and recovery,
+zero extent, resize, non-indexed geometry, and shutdown/reinitialization.
+M2 additional readback proves UV/row ordering from a 2x2 RGBA texture,
+different sampled textures on two batches, white fallback, actual texture
+change/re-upload, cached camera/resize frames with zero geometry/texture
+reuploads (test-only counters), normal-dependent light including zero
+normals, distance fog, and sRGB vs linear texture views. A heavily minified
+63x65 checker matches the gamma-aware average reference at two separated
+pixels; a linear checker matches byte-average reference, proving mip
+minification. Bulk test-only readback returns `HeadlessTestImage
+{width,height,rgba8}` in standard RGBA top-to-bottom order for actual
+technical fixture previews. Khronos validation layer insertion was observed
+(loader debug output); synchronization validation was requested via layer
+environment settings. No validation errors or VUID diagnostics were
+reported in this run.
 
 ## Limitations and future work
 
@@ -174,13 +218,20 @@ No validation errors or VUID diagnostics were reported in this run.
   present fences where supported, and deferred swapchain retirement on
   older drivers. Per-image semaphore reuse in normal frames is not subject
   to that limitation.
-- No DDS sampling, UV/material bindings, lighting model, shadows, fog,
-  weather, skeletal skinning, asset caching, occlusion/LOD, or device-local
-  staging yet. The current pipeline renders imported colored triangles only.
-  DDS parsing/decoding and NIF structural parsing are separate components;
-  neither alone means the original Skyrim materials render.
-- Only minimal generated validation geometry was used. Compatibility with
-  original Skyrim Data is untested until the legal game files are supplied.
+- RGBA8 diffuse-only sampling, not full Skyrim shaders: no normal/specular/
+  parallax maps, alpha/cutout semantics, cubemaps, animated material state,
+  original authored mip levels, anisotropy, material blending, shadows,
+  weather, skeletal skinning, occlusion/LOD, or multi-frame streaming.
+  Image staging uses device-local-preferred texture memory; geometry uses
+  mapped host-visible memory in M2. A swapchain SRGB format is preferred;
+  the non-SRGB fallback does not perform explicit output transfer encoding
+  yet, so color appearance can vary by surface format.
+- Technical terrain verification uses synthetic WRLD/CELL/LAND and legally
+  open CC0 test texture data assembled through the genuine format parsers;
+  no original Skyrim Data file has been supplied or rendered.
+- DDS parsing/decoding and NIF structural parsing are separate components.
+  M2's ability to draw their supported subset does not establish Skyrim
+  material, world, quest or gameplay compatibility.
 
 ## Primary references
 

@@ -362,10 +362,11 @@ void attach_texture_paths(Bytes bytes, const NifHeader& h, NifMesh& mesh, MeshBu
     const auto shader = std::size_t(mesh.shader_property);
     if (type_name(h, shader) != "BSLightingShaderProperty") return;
     auto r = block_reader(bytes, h, shader);
-    (void)r.u32(); // BSLightingShaderProperty shader type (NiObjectNET prefix)
+    mesh.lighting_shader_type = r.u32(); // NiObjectNET prefix in these streams
     (void)read_object_net(r, h);
     r.skip(8); // shader flags 1/2
-    for (int i = 0; i != 4; ++i) (void)r.f32(); // UV offset and scale
+    mesh.shader_uv_offset = {r.f32(),r.f32()};
+    mesh.shader_uv_scale = {r.f32(),r.f32()};
     const auto tex = ref(r, h);
     // Material extraction uses only the documented common prefix, not its
     // many shader-dependent trailing fields.
@@ -662,7 +663,56 @@ NifDocument parse_nif(Bytes bytes, const Limits& limits) {
     return doc;
 }
 
-void append_nif_mesh(const NifMesh& mesh, sky::SceneFrame& frame, float units) {
+namespace {
+using D3 = std::array<double,3>;
+D3 cross(D3 a, D3 b) {
+    return {a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]};
+}
+double dot(D3 a, D3 b) { return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+D3 difference(sky::Vec3 a, sky::Vec3 b) {
+    return {double(a.x)-b.x,double(a.y)-b.y,double(a.z)-b.z};
+}
+sky::Vec3 direction(D3 v) {
+    const auto len = std::hypot(v[0],v[1],v[2]);
+    if (!std::isfinite(len)) fail("NIF normal transform overflow");
+    if (len == 0) return {0,0,0};
+    return {float(v[0]/len),float(v[1]/len),float(v[2]/len)};
+}
+bool zero_normal(sky::Vec3 n) { return n.x==0 && n.y==0 && n.z==0; }
+struct NormalTransform {
+    // Cofactor columns are proportional to inverse-transpose columns.
+    // Removing only the absolute determinant and absolute uniform scale
+    // is safe because normals are normalized after transformation.
+    D3 cofactor_x, cofactor_y, cofactor_z;
+    bool flip{};
+    explicit NormalTransform(const NifTransform& t) {
+        for (auto v : t.rotation) if (!std::isfinite(v)) fail("invalid NIF rotation");
+        if (!std::isfinite(t.scale) || t.scale==0) fail("singular or invalid NIF scale");
+        const auto& r=t.rotation;
+        const D3 x{r[0],r[1],r[2]},y{r[3],r[4],r[5]},z{r[6],r[7],r[8]};
+        cofactor_x=cross(y,z);cofactor_y=cross(z,x);cofactor_z=cross(x,y);
+        const auto det=dot(x,cofactor_x);
+        if (!std::isfinite(det)||det==0) fail("singular or invalid NIF rotation");
+        flip = (det<0) != (t.scale<0);
+    }
+    sky::Vec3 apply(sky::Vec3 n) const {
+        finite(n);
+        D3 v{};
+        for(std::size_t i=0;i<3;++i) {
+            v[i]=cofactor_x[i]*n.x+cofactor_y[i]*n.y+cofactor_z[i]*n.z;
+            if(flip)v[i]=-v[i];
+        }
+        return direction({v[0],v[2],-v[1]});
+    }
+};
+void validate_texture_index(const sky::SceneFrame& frame, std::int32_t index) {
+    if (index < -1 || (index>=0 && std::size_t(index)>=frame.textures.size()))
+        fail("SceneFrame texture index out of range");
+}
+} // namespace
+
+void append_nif_mesh(const NifMesh& mesh, sky::SceneFrame& frame, float units,
+                     std::int32_t texture_index) {
     if (!mesh.world_transform_valid || mesh.has_skin) fail("cannot append unresolved or skinned NIF mesh");
     if (!std::isfinite(units) || units <= 0) fail("invalid NIF unit conversion");
     if (mesh.indices.empty() || mesh.vertices.empty() || mesh.indices.size()%3)
@@ -670,27 +720,68 @@ void append_nif_mesh(const NifMesh& mesh, sky::SceneFrame& frame, float units) {
     constexpr auto max_index = std::size_t(std::numeric_limits<std::uint32_t>::max());
     const auto base = frame.vertices.size();
     if (base > max_index || mesh.vertices.size() > max_index - base) fail("SceneFrame index overflow");
+    const auto first_index = frame.indices.size();
+    if (first_index > max_index || mesh.indices.size() > max_index-first_index || first_index%3)
+        fail("SceneFrame index-list range overflow or alignment");
+    validate_texture_index(frame,texture_index);
+    if (texture_index>=0 && (!mesh.has_uv || !normalised_diffuse_texture_path(mesh)))
+        fail("textured NIF append requires source UVs and safe diffuse-slot metadata");
+    std::size_t covered=0;
+    for (const auto& batch : frame.batches) {
+        validate_texture_index(frame,batch.texture_index);
+        if (batch.first_index!=covered || batch.index_count==0 || batch.index_count%3 ||
+            batch.index_count>first_index-covered)
+            fail("existing SceneFrame batches do not cover contiguous triangle ranges");
+        covered+=batch.index_count;
+    }
+    if (!frame.batches.empty() && covered!=first_index)
+        fail("existing SceneFrame batches do not cover all prior indices");
+    const bool legacy_prefix=frame.batches.empty()&&first_index!=0;
+    const NormalTransform normal_matrix(mesh.world_transform);
     std::vector<sky::Vertex> verts;
     verts.reserve(mesh.vertices.size());
+    bool need_geometry_normals=false;
     for (const auto& v : mesh.vertices) {
         const auto p = transform_point(mesh.world_transform, v.position);
         sky::Vec3 pos{p.x/units,p.z/units,-p.y/units};
         finite(pos);
         for (auto c : v.color) if (!std::isfinite(c)) fail("invalid vertex color");
+        auto normal=mesh.has_normals?normal_matrix.apply(v.normal):sky::Vec3{};
+        need_geometry_normals=need_geometry_normals||zero_normal(normal);
+        auto uv=mesh.has_uv?v.uv:std::array<float,2>{0,0};
+        for(auto c:uv)if(!std::isfinite(c))fail("invalid vertex UV");
         verts.push_back({pos,{std::clamp(v.color[0],0.0f,1.0f),
                              std::clamp(v.color[1],0.0f,1.0f),
-                             std::clamp(v.color[2],0.0f,1.0f)}});
+                             std::clamp(v.color[2],0.0f,1.0f)},normal,uv});
     }
     for (auto i : mesh.indices) if (i >= mesh.vertices.size()) fail("NIF mesh index out of range");
+    if(need_geometry_normals) {
+        // Fill only absent or zero-length source normals from the transformed
+        // triangle area vectors. Unused/degenerate vertices stay zero.
+        std::vector<D3> sums(verts.size());
+        for (std::size_t i=0;i<mesh.indices.size();i+=3) {
+            auto a=mesh.indices[i],b=mesh.indices[i+1],c=mesh.indices[i+2];
+            if(normal_matrix.flip)std::swap(b,c);
+            const auto v=cross(difference(verts[b].position,verts[a].position),
+                               difference(verts[c].position,verts[a].position));
+            for(auto index:{a,b,c})if(zero_normal(verts[index].normal))
+                for(std::size_t j=0;j<3;++j)sums[index][j]+=v[j];
+        }
+        for(std::size_t i=0;i<verts.size();++i)
+            if(zero_normal(verts[i].normal))verts[i].normal=direction(sums[i]);
+    }
     frame.vertices.reserve(add(frame.vertices.size(), verts.size()));
     frame.indices.reserve(add(frame.indices.size(), mesh.indices.size()));
+    frame.batches.reserve(add(frame.batches.size(),legacy_prefix?2:1));
     frame.vertices.insert(frame.vertices.end(),verts.begin(),verts.end());
     for (std::size_t i=0;i<mesh.indices.size();i+=3) {
         frame.indices.push_back(std::uint32_t(base+mesh.indices[i]));
-        const bool flip = mesh.world_transform.scale < 0;
+        const bool flip = normal_matrix.flip;
         frame.indices.push_back(std::uint32_t(base+mesh.indices[i+(flip?2:1)]));
         frame.indices.push_back(std::uint32_t(base+mesh.indices[i+(flip?1:2)]));
     }
+    if(legacy_prefix)frame.batches.push_back({0,std::uint32_t(first_index),-1});
+    frame.batches.push_back({std::uint32_t(first_index),std::uint32_t(mesh.indices.size()),texture_index});
 }
 
 std::optional<std::string> normalise_texture_path(std::string_view raw) {
@@ -716,6 +807,11 @@ std::optional<std::string> normalise_texture_path(std::string_view raw) {
         start=slash+1;
     }
     return out;
+}
+
+std::optional<std::string> normalised_diffuse_texture_path(const NifMesh& mesh) {
+    if (!mesh.lighting_shader_type || mesh.texture_paths.empty()) return std::nullopt;
+    return normalise_texture_path(mesh.texture_paths.front());
 }
 
 DdsImage parse_dds(Bytes bytes, const Limits& limits) {
@@ -1000,6 +1096,40 @@ std::vector<std::uint8_t> make_test_dds() {
     w.u32(0x1000);for(int i=0;i!=4;++i)w.u32(0);
     w.u16(0xf800);w.u16(0x07e0);w.u32(0xe4e4e4e4);
     return std::move(w.bytes);
+}
+
+std::vector<std::uint8_t> make_rgba8_dds(std::uint32_t width,std::uint32_t height,
+                                         Bytes rgba,bool srgb,const Limits& limits) {
+    if(!width||!height)fail("zero-sized DDS texture writer input");
+    bounded_count(width,limits.max_texture_dimension,"DDS writer width");
+    bounded_count(height,limits.max_texture_dimension,"DDS writer height");
+    const auto row=mul(width,4),size=mul(row,height);
+    if(row>std::numeric_limits<std::uint32_t>::max()||rgba.size()!=size)
+        fail("DDS writer input is not tight RGBA8 rows");
+    bounded_count(size,limits.max_decoded_bytes,"DDS writer RGBA8 bytes");
+    bounded_count(add(148,size),limits.max_file_bytes,"DDS writer output bytes");
+    Writer w;w.bytes.reserve(add(148,size));
+    w.u32(fourcc('D','D','S',' '));w.u32(124);w.u32(0x100f);
+    w.u32(height);w.u32(width);w.u32(std::uint32_t(row));w.u32(0);w.u32(1);
+    for(int i=0;i!=11;++i)w.u32(0);
+    w.u32(32);w.u32(4);w.u32(fourcc('D','X','1','0'));
+    for(int i=0;i!=5;++i)w.u32(0);
+    w.u32(0x1000);for(int i=0;i!=4;++i)w.u32(0);
+    w.u32(srgb?29:28); // DXGI R8G8B8A8_UNORM[_SRGB]
+    w.u32(3);w.u32(0);w.u32(1);w.u32(1); // 2D, no cube, one layer, straight alpha
+    w.bytes.insert(w.bytes.end(),rgba.begin(),rgba.end());
+    return std::move(w.bytes);
+}
+
+std::vector<std::uint8_t> make_technical_texture_dds() {
+    constexpr std::uint32_t width=256,height=256;
+    std::vector<std::uint8_t> rgba(std::size_t(width)*height*4);
+    for(std::uint32_t y=0;y<height;++y)for(std::uint32_t x=0;x<width;++x) {
+        const auto i=(std::size_t(y)*width+x)*4;
+        rgba[i+0]=std::uint8_t(x);rgba[i+1]=std::uint8_t(y);
+        rgba[i+2]=((x/32+y/32)&1)?208:48;rgba[i+3]=255;
+    }
+    return make_rgba8_dds(width,height,rgba,true);
 }
 
 } // namespace sky::assets

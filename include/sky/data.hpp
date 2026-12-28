@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <span>
 #include <stdexcept>
@@ -12,6 +13,8 @@
 #include <vector>
 
 namespace sky::data {
+
+namespace detail { struct FileDescriptor; }
 
 // Byte utilities interpret on-disk little-endian data independently of host alignment.
 using Bytes = std::vector<std::uint8_t>;
@@ -104,6 +107,12 @@ struct PluginHeader {
 class Plugin {
 public:
     static Plugin open(const std::filesystem::path&, const Limits& = {});
+    // POSIX/Android: duplicate a borrowed readable regular-file descriptor.
+    // The caller owns its original fd; parser copies retain their own shared
+    // CLOEXEC duplicate. Uses pread (no change to caller offset), never writes.
+    // display_name is a basename for metadata, never reopened as a path.
+    static Plugin open_fd(int borrowed_fd, const std::filesystem::path& display_name,
+                          const Limits& = {});
     [[nodiscard]] const std::filesystem::path& path() const noexcept { return path_; }
     [[nodiscard]] const std::vector<Record>& records() const noexcept { return records_; }
     [[nodiscard]] const std::vector<Group>& groups() const noexcept { return groups_; }
@@ -111,7 +120,10 @@ public:
     [[nodiscard]] RecordPayload read_record(std::size_t index) const;
 private:
     Plugin() = default;
+    static Plugin open_source(const std::filesystem::path&, const Limits&,
+                              std::shared_ptr<const detail::FileDescriptor>);
     std::filesystem::path path_;
+    std::shared_ptr<const detail::FileDescriptor> descriptor_;
     Limits limits_;
     std::uint64_t file_size_ = 0;
     std::vector<Record> records_;
@@ -145,6 +157,9 @@ std::string normalize_asset_path(std::string_view);
 class BsaArchive {
 public:
     static BsaArchive open(const std::filesystem::path&, const Limits& = {});
+    // Same borrowed-fd, read-only and basename contract as Plugin::open_fd.
+    static BsaArchive open_fd(int borrowed_fd, const std::filesystem::path& display_name,
+                              const Limits& = {});
     [[nodiscard]] const std::filesystem::path& path() const noexcept { return path_; }
     [[nodiscard]] const BsaHeader& header() const noexcept { return header_; }
     [[nodiscard]] const std::vector<ArchiveEntry>& entries() const noexcept { return entries_; }
@@ -153,7 +168,10 @@ public:
     [[nodiscard]] Bytes read(std::string_view relative_path) const;
 private:
     BsaArchive() = default;
+    static BsaArchive open_source(const std::filesystem::path&, const Limits&,
+                                  std::shared_ptr<const detail::FileDescriptor>);
     std::filesystem::path path_;
+    std::shared_ptr<const detail::FileDescriptor> descriptor_;
     Limits limits_;
     std::uint64_t file_size_ = 0;
     BsaHeader header_;

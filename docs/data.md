@@ -1,4 +1,4 @@
-# Native Skyrim data layer — M0
+# Native Skyrim data layer — M0–M2
 
 The data module is an original, read-only C++20 implementation for little-endian PC Skyrim-family files. It contains no commercial game resources and does not search for or download them. It is intentionally an interoperability layer, not a claim that the original game engine runs.
 
@@ -49,12 +49,42 @@ g++ -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -I include \
 
 The tests generate all plugin/BSA contents locally. LZ4 reference frames embedded in the tests were produced by installed liblz4 1.10.0 from invented short byte strings and a synthetic linked multi-block input; the engine does not link liblz4. `include/sky/data_fixture.hpp` provides small reusable uncompressed plugin and archive fixtures for integration probes. Native Android builds need the NDK C++20 runtime and `-lz` only. No NDK execution or actual Skyrim game-file test is claimed by this module's host suite.
 
+## M2: multi-resource archive fixture
+
+`sky::data::fixtures::make_test_archive` accepts a vector of `ArchiveFile { std::string path; Bytes bytes; }`, writes a deterministic, named, uncompressed BSA104 or BSA105, and returns its binary bytes. For example:
+
+```cpp
+#include "sky/data_fixture.hpp"
+#include "sky/assets.hpp"
+auto bytes = sky::data::fixtures::make_test_archive({
+    {"meshes/test/probe.nif", sky::assets::make_test_nif()},
+    {"textures/technical_fixture.dds", sky::assets::make_test_dds()}
+}, 105);
+sky::data::fixtures::write_test_file("TechnicalResources.bsa", bytes);
+```
+
+Paths normalize to lowercase ASCII and slash-separated lookup keys; the archive uses backslashes in serialized nested folder names. Members are sorted by standard folder/file hash order, so input order does not change archive bytes. Root-level resources, nested folders, zero-length members, an empty archive, and several resources sharing one folder are supported. Duplicate normalized paths and hash collisions fail explicitly. Folder names (including their NUL) fit the on-disk byte-sized length; hash stems fit their byte-sized length. All counts/lengths and payload offsets fit the BSA representations before serialization. Whole generated output is capped to 256 MiB in memory; the optional third `Limits` argument can impose tighter file, count, metadata, path and per-entry limits. The legacy `make_test_bsa()` fixture remains unchanged. This helper is for invented interoperability tests, not packaging a user's installed Data directory or distributing game resources. The BSA tests verify path, hash, offset and raw payload roundtrips; parsing of NIF/DDS contents is a separate asset-layer responsibility.
+
+## M2: seekable descriptor data source (Android SAF boundary)
+
+The same parsers now accept a borrowed readable descriptor on POSIX/Android:
+
+```cpp
+// fd comes only from an explicitly authorized file selection (for example,
+// a ParcelFileDescriptor returned by Android's Storage Access Framework).
+auto p = sky::data::Plugin::open_fd(fd, "Example.esm", limits);
+// Or: auto a = sky::data::BsaArchive::open_fd(fd, "Example.bsa", limits);
+// The caller remains responsible for closing its original descriptor.
+```
+
+`open_fd` retains its own CLOEXEC duplicate using `F_DUPFD_CLOEXEC`; copies of the parser share that retained handle, and its final owner closes it. `pread` never mutates the caller's file position; lazy record/asset reads still work after closing the original FD. The basename is metadata only and is never reopened as a local path. File length is measured again via `fstat` for lazy reads; selected header and stale-size checks remain in effect. Neither the parser nor the fixture reader writes to these descriptors. Readable regular files with known length are supported; pipes/non-regular descriptors and write-only handles fail before reading payloads. Some document providers are nonseekable, or may block on I/O; no fallback copying, permission bypass, automatic provider download or universal Android-provider support is claimed. The host suite verifies descriptor lifetime, independent cursor, unlinked path access via the retained authorized handle, malformed names, limits and failure modes. Android framework integration and physical-device tests are separate from this host validation.
+
 ## Deliberate limitations
 
 * This is a read-only structural reader, not the original Creation Engine, and it has not been validated against actual installed Skyrim Data files. No support is claimed for all record semantics, merged overrides, light-plugin FE serialization, localized string tables, save compatibility, NIF/Havok or Papyrus here.
 * Earlier 20-byte Oblivion record headers, older archive versions, Fallout BA2/BTDX and big-endian Xbox layouts are outside scope.
 * Version-105 archives must use regular LZ4 frames, without external dictionaries, concatenated/skippable or legacy frames. Such inputs produce a descriptive unsupported/malformed error. More codecs/layouts may be evaluated only using licensed local game data or original synthetic fixtures.
-* Attachment, resource and loose-file overlays are higher-level policy; this module accepts explicit user-authorized filesystem paths only. Parsed data stays on this device unless separately authorized.
+* Attachment, resource and loose-file overlays are higher-level policy; this module accepts explicit user-authorized filesystem paths or readable seekable descriptors only. Parsed data stays on this device unless separately authorized.
 
 ## Technical references and licensing
 

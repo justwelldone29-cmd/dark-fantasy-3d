@@ -1,6 +1,7 @@
 #include <sky/render.hpp>
 
 #include <cmath>
+#include <algorithm>
 #include <stdexcept>
 
 namespace sky::render {
@@ -29,7 +30,28 @@ float dot(Vec3 a, Vec3 b) noexcept { return a.x*b.x + a.y*b.y + a.z*b.z; }
 
 } // namespace
 
-bool validate_scene(const SceneFrame& frame, std::string* reason) {
+std::uint32_t texture_mip_levels(std::uint32_t width,std::uint32_t height) noexcept {
+    if (!width || !height || width > kMaxTextureDimension || height > kMaxTextureDimension) return 0;
+    std::uint32_t levels=1;
+    while (width>1 || height>1) {
+        width=std::max(1u,width/2);height=std::max(1u,height/2);
+        ++levels;
+    }
+    return levels;
+}
+
+std::size_t texture_mip_bytes(std::uint32_t width,std::uint32_t height) noexcept {
+    if (!texture_mip_levels(width,height)) return 0;
+    std::size_t bytes=0;
+    do {
+        bytes+=std::size_t(width)*height*4;
+        if (width==1 && height==1) break;
+        width=std::max(1u,width/2);height=std::max(1u,height/2);
+    } while (true);
+    return bytes;
+}
+
+bool validate_view(const SceneFrame& frame, std::string* reason) {
     auto reject = [reason](const char* text) {
         if (reason) *reason = text;
         return false;
@@ -38,16 +60,56 @@ bool validate_scene(const SceneFrame& frame, std::string* reason) {
     for (const float channel : frame.clear) {
         if (!std::isfinite(channel)) return reject("non-finite clear color");
     }
+    if (reason) reason->clear();
+    return true;
+}
+
+bool validate_scene(const SceneFrame& frame, std::string* reason) {
+    auto reject = [reason](const char* text) {
+        if (reason) *reason = text;
+        return false;
+    };
+    if (!validate_view(frame,reason)) return false;
     if (frame.vertices.size() > kMaxVertices || frame.indices.size() > kMaxIndices)
         return reject("scene exceeds the renderer mesh limits");
     if (frame.indices.size() % 3 != 0) return reject("triangle indices are not a multiple of three");
     if (frame.indices.empty() && !frame.vertices.empty() && frame.vertices.size() % 3 != 0)
         return reject("non-indexed triangle vertices are not a multiple of three");
     for (const Vertex& v : frame.vertices) {
-        if (!finite(v.position) || !finite(v.color)) return reject("non-finite vertex data");
+        if (!finite(v.position) || !finite(v.color) || !finite(v.normal) ||
+            !std::isfinite(v.uv[0]) || !std::isfinite(v.uv[1]))
+            return reject("non-finite vertex data");
     }
     for (const auto i : frame.indices) {
         if (i >= frame.vertices.size()) return reject("mesh index outside vertex array");
+    }
+    if (frame.textures.size() > kMaxTextures) return reject("texture count exceeds renderer limit");
+    std::size_t total_bytes = 0, mip_bytes = 0;
+    for (const auto& texture : frame.textures) {
+        if (!texture.width || !texture.height || texture.width > kMaxTextureDimension ||
+            texture.height > kMaxTextureDimension)
+            return reject("invalid or oversized texture dimensions");
+        const std::size_t bytes = std::size_t(texture.width) * texture.height * 4;
+        if (bytes != texture.rgba8.size()) return reject("RGBA8 texture size mismatch");
+        if (bytes > kMaxTextureBytes - total_bytes) return reject("scene texture budget exceeded");
+        total_bytes += bytes;
+        const auto expanded = texture_mip_bytes(texture.width,texture.height);
+        if (expanded > kMaxTextureMipBytes - mip_bytes)
+            return reject("scene mipmapped texture budget exceeded");
+        mip_bytes += expanded;
+    }
+    if (frame.batches.size() > kMaxBatches) return reject("mesh batch count exceeds renderer limit");
+    if (!frame.batches.empty() && frame.indices.empty())
+        return reject("textured mesh batches require indexed triangles");
+    for (const auto& batch : frame.batches) {
+        if (batch.first_index % 3 || !batch.index_count || batch.index_count % 3)
+            return reject("invalid batch triangle range");
+        if (batch.first_index > frame.indices.size() ||
+            batch.index_count > frame.indices.size() - batch.first_index)
+            return reject("batch index range outside mesh");
+        if (batch.texture_index < -1 ||
+            (batch.texture_index >= 0 && static_cast<std::size_t>(batch.texture_index) >= frame.textures.size()))
+            return reject("batch texture index outside scene texture array");
     }
     if (reason) reason->clear();
     return true;
@@ -93,6 +155,7 @@ bool Renderer::initialize(void*) { return false; }
 void Renderer::shutdown() noexcept {}
 void Renderer::notify_resize() noexcept {}
 DrawResult Renderer::draw(const SceneFrame&) { return DrawResult::Fatal; }
+DrawResult Renderer::draw_cached(const SceneFrame&, std::uint64_t) { return DrawResult::Fatal; }
 bool Renderer::ready() const noexcept { return false; }
 std::string Renderer::last_error() const { return impl_->error; }
 #endif

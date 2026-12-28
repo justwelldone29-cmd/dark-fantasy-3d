@@ -22,6 +22,7 @@ $(BUILD)/test_%: tests/test_%.cpp $(BUILD)/libskycore.a
 test: all
 	@set -e; for t in $(TEST_BINS); do echo "=== $$t ==="; "$$t"; done
 	$(BUILD)/skyprobe --self-test $(BUILD)/synthetic
+	$(BUILD)/skyprobe --terrain-test $(BUILD)/synthetic-terrain
 clean:
 	rm -rf $(BUILD)
 -include $(OBJECTS:.o=.d)
