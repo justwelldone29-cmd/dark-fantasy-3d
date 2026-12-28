@@ -1,4 +1,4 @@
-# TES5 world-space / cell interoperability (M1–M2)
+# TES5 world-space / cell interoperability (M1–M3)
 
 **Scope:** this module is a C++20 technical reader and cell-streaming adapter for the user's future legally supplied Skyrim plugins. It does not create an RPG, story, NPCs, or a runnable Skyrim game. Original synthetic format fixtures generated on demand are numerical protocol probes, not original Skyrim geography or assets. No original Skyrim data has been available to validate this implementation.
 
@@ -49,7 +49,32 @@ for (const auto& cell : window.cells)
 
 `sky_terrain_probe.esp` is a synthetic TES5 binary format test with one WRLD (`0x200`), nine exterior CELLs at `x,y ∈ [-1,1]`, and one LAND per cell. CELL ID is `0x201 + 2*((y+1)*3+(x+1))` and LAND ID is CELL ID + 1. Exterior block and sub-block grouping follows floor-divided negative/positive coordinates and signed packed grid labels, including cross-group neighbours. Each LAND carries actual DATA/VNML/VHGT bytes generated from the same deterministic scalar field. The reader decodes those bytes exactly as for other plugins; rendering does not procedurally regenerate or substitute a field. Quantized shared borders match for heights, normals, positions and UVs. The field includes broad varying slopes and a low basin to exercise geometry depth, interpolation, lighting and texture repeat; at the default units its footprint is approximately 175.54×175.54 m, engine X in [-58.51,117.03] m, Z in [-117.03,58.51] m and heights in [-6.74,43.20] m. No placed models, gameplay, NPCs, story or original Skyrim terrain are included. The fixture has no VCLR, so colour remains neutral, ready for a diagnostic texture from the renderer. It neither purports to be a complete game plugin nor has it been tested in the original game engine. The M1 one-cell fixture remains byte-unchanged.
 
-Both fixture writers require an explicit writable directory. Existing files are reused only if byte-exact and regular, and unknown content/symlinks are refused.
+### M3 compact ESM/BSA import and movement probe
+
+```cpp
+auto path = sky::world::write_location_probe_fixture(writable_directory);
+auto index = sky::world::Index::build(sky::data::Plugin::open(path));
+const auto window = index.stream_window(sky::world::location_probe_world,{0,0},1);
+auto spawn = sky::world::to_engine_position(sky::world::location_probe_spawn_game_units);
+if (const auto height = index.sample_height(sky::world::location_probe_world,spawn))
+    spawn.y = *height;
+// Render the nine loaded CELL/LAND records and their actual REFR/STAT MODL paths.
+// The importer separately reads the original test NIF bytes from the companion BSA.
+```
+
+`sky_location_probe.esm` is a distinct original test input (master flag, form version 44) with WRLD `0x300`, the same nine-cell coverage as M2, CELL IDs `0x301 + 2*((y+1)*3+(x+1))`, and corresponding LAND IDs CELL+1. Three STAT base IDs and their imported asset paths are:
+
+| Base ID | Normalized MODL |
+|---|---|
+| `0x320` | `meshes/test/boulder.nif` |
+| `0x321` | `meshes/test/conifer.nif` |
+| `0x322` | `meshes/test/shrub.nif` |
+
+The ESM has exactly 184 temporary REFRs (33 boulders, 93 conifers and 58 shrubs), each a deterministic jittered sample position, actual NAME/DATA/XSCL subrecords, a unique FormID, 16 possible rotation angles and scale between 0.65 and 1.5. Every reference origin is on the decoded LAND surface, inside its own CELL. Models are original technical mesh byte vectors provided by `sky::assets`, packed by the integration probe into a BSA105; no original game assets are bundled and the world parser does not fetch files itself. Expected total static+terrain geometry with these three model fixtures is 62,241 vertices / 120,392 triangles (not including separate diagnostics or avatar). This is a bounded integration/placement fixture, not an actual tree/rock simulation or a new RPG.
+
+The terrain's global shared scalar field adds a gently graded curved route through varying relief. All cells carry actual VNML, VHGT and VCLR bytes (LAND DATA flags bits 0/1). A warm VCLR strip indicates the route; this is a vertex-colour test, not real Skyrim terrain layer/dirt material support. Actual height queries use the imported triangular mesh for movement. Every shared edge matches the neighbouring LAND's position, height, normal, UV and color. The route is reserved from placed references by at least five native terrain sample intervals horizontally from its curved centre (~9.14m with the default units); there is still no obstacle collision/avoidance implementation here. The test camera/movement spawn is at TES game X=1408, Y=-2048, ground Z=472 (engine X≈20.114m, Y≈6.743m, Z≈29.257m), recommended initial yaw 0.5rad. Route sample-grid waypoints from spawn are `(11,-16), (20,0), (23,16), (18,32), (9,48)`; multiply by 128 game units per interval, convert TES Y to negative engine Z and query the decoded terrain for height. Host checks confirm the sampled route (straight interpolation between waypoints) has grade <0.35 and crosses cell boundaries. All M1/M2 fixture bytes remain unchanged.
+
+All three fixture writers require an explicit writable directory. Existing files are reused only if byte-exact and regular, and unknown content/symlinks are refused.
 
 ## Test evidence
 
@@ -61,7 +86,7 @@ g++ -std=c++20 -O2 -Wall -Wextra -Wpedantic -I include \
 /tmp/test-world
 ```
 
-126 assertions passed on synthetic binary records only (77 original M1 checks + 49 M2 checks), covering:
+150 assertions passed on synthetic binary records only (77 original M1 checks + 49 M2 checks + 24 M3 checks), covering:
 - signed gradient decoding, row boundaries, malformed/overflow height offsets;
 - coordinate conversion, negative/rounded boundary cells, mesh counts/winding/colors;
 - piecewise triangle height queries and no invented terrain;
@@ -71,8 +96,9 @@ g++ -std=c++20 -O2 -Wall -Wextra -Wpedantic -I include \
 - refusal of ESL/light plugins, malformed load order, and excessive index/radius/mesh budgets.
 - all nine M2 imported terrain cells, correct signed negative block labels, strict total triangle/vertex counts, expected world/height bounds, and no fabricated outside cells;
 - exactly matching all 33 samples across each of the 12 shared cell edges (position, height, normal, texture UV and neutral colour); decoded VNML, derived and rotated normals, world texture repeat, bounded stream/cached cells and immutable caller-retained snapshots.
+- M3 master flag, HEDR record/group count and next ID, nine imported exterior terrain cells and all 184 distinct reference IDs, expected model paths, counts, scale/yaw, parent cell and exact surface height; adjacent borders including VCLR, clear route and grade/height samples, spawn, and bounded 12-reference stream.
 
-AddressSanitizer + UndefinedBehaviorSanitizer also passed all 126 assertions with `ASAN_OPTIONS=detect_leaks=0`. LeakSanitizer could not run under this sandbox (ptrace restriction), so a leak check is not claimed. This is host evidence; Android compilation/render behavior and original-game compatibility are **not** established by these tests.
+AddressSanitizer + UndefinedBehaviorSanitizer also passed all 150 assertions with `ASAN_OPTIONS=detect_leaks=0`. LeakSanitizer could not run under this sandbox (ptrace restriction), so a leak check is not claimed. The host integration command `build/host/skyprobe --location-test /tmp/sky-world-m3-integration` separately passed 3/3 checks, importing 184/184 actual BSA NIF references, 9 LAND cells and the CC0 DDS into 62,241 vertices / 120,392 triangles with a valid frame and live height callback. This is host evidence; Android execution/render behavior and original-game compatibility are **not** established by these tests.
 
 ## Known gaps / next integration
 

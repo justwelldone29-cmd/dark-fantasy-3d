@@ -15,8 +15,8 @@ CC="$TOOLCHAIN/aarch64-linux-android26-clang"
 CXX="$TOOLCHAIN/aarch64-linux-android26-clang++"
 GLUE="$NDK/sources/android/native_app_glue"
 BUILD=${SKY_ANDROID_BUILD_DIR:-"$ROOT/android/.build"}
-VERSION_CODE=${SKY_VERSION_CODE:-2}
-VERSION_NAME=${SKY_VERSION_NAME:-0.1.1-m2}
+VERSION_CODE=${SKY_VERSION_CODE:-3}
+VERSION_NAME=${SKY_VERSION_NAME:-0.1.2-m3}
 if [[ ! $VERSION_NAME =~ ^[A-Za-z0-9._-]+$ || ! $VERSION_CODE =~ ^[1-9][0-9]*$ ]]; then
   echo 'Invalid version code/name' >&2; exit 1
 fi
@@ -116,7 +116,10 @@ print('ELF ABI: ARM64; PT_LOAD alignment:', ', '.join(hex(v) for v in loads))
 PY
 grep -q 'ANativeActivity_onCreate' "$BUILD/output/native-elf.txt"
 grep -q 'Java_org_skycompat_engine_SkyActivity_nativeResetCamera' "$BUILD/output/native-elf.txt"
-grep -q "Java_org_skycompat_engine_SkyActivity_nativeToggleProbe" "$BUILD/output/native-elf.txt"
+grep -q "Java_org_skycompat_engine_SkyActivity_nativeSelectMode" "$BUILD/output/native-elf.txt"
+grep -q "Java_org_skycompat_engine_SkyActivity_nativeImportGameZip" "$BUILD/output/native-elf.txt"
+grep -q "Java_org_skycompat_engine_SkyActivity_nativePrepareImportedData" "$BUILD/output/native-elf.txt"
+grep -q "Java_org_skycompat_engine_SkyActivity_nativeShowImportedData" "$BUILD/output/native-elf.txt"
 grep -q "Java_org_skycompat_engine_SkyActivity_nativeIndexDocument" "$BUILD/output/native-elf.txt"
 if grep -q 'libc++_shared.so' "$BUILD/output/native-elf.txt"; then echo 'Unexpected shared libc++ dependency' >&2; exit 1; fi
 
@@ -132,7 +135,7 @@ if command -v jar >/dev/null; then
 else
   JAR=(java -m jdk.jartool/sun.tools.jar.Main)
 fi
-"${JAVAC[@]}" -Xlint:-options -source 8 -target 8 -bootclasspath "$ANDROID_JAR" -d "$WORK/classes" "$JAVA_SRC"
+"${JAVAC[@]}" -encoding UTF-8 -Xlint:-options -source 8 -target 8 -bootclasspath "$ANDROID_JAR" -d "$WORK/classes" "$JAVA_SRC"
 "${JAR[@]}" cf "$WORK/classes.jar" -C "$WORK/classes" .
 "$BUILD_TOOLS/d8" --min-api 26 --lib "$ANDROID_JAR" --output "$WORK/dex" "$WORK/classes.jar"
 cp "$WORK/dex/classes.dex" "$WORK/stage/classes.dex"

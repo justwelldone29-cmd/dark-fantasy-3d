@@ -8,6 +8,7 @@
 #include <fstream>
 #include <iostream>
 #include <limits>
+#include <set>
 #include <stdexcept>
 #include <string_view>
 
@@ -274,6 +275,104 @@ void test_terrain_probe(const fs::path& dir) {
     check(fs::file_size(occupied)==3,"occupied file unchanged");
 }
 
+void test_location_probe(const fs::path& dir) {
+    const auto path=write_location_probe_fixture(dir);
+    check(path.filename()=="sky_location_probe.esm"&&write_location_probe_fixture(dir)==path,"M3 ESM deterministic repeat");
+    auto plugin=data::Plugin::open(path);
+    check(plugin.header().master()&&plugin.header().has_hedr&&plugin.header().next_object_id==0x544,"M3 ESM header/next ID");
+    check(plugin.records().size()==207&&plugin.groups().size()==29&&plugin.header().declared_record_count==235,"M3 record/group framing and HEDR count");
+    auto index=Index::build(std::move(plugin));
+    check(index.stats().worlds==1&&index.stats().cells==9&&index.stats().land_records==9&&index.stats().reference_records==184,"M3 imported record counts");
+    const auto window=index.stream_window(location_probe_world,{0,0},1);
+    check(window.cells.size()==9&&window.total_references==184&&!window.reference_budget_exhausted&&!window.cell_budget_exhausted,"M3 streamed all connected cells and references");
+    std::array<std::shared_ptr<const CellData>,9> cells{};
+    std::array<std::size_t,9> offsets{};
+    std::set<FormId> ids;
+    std::array<unsigned,3> counts{};
+    SceneFrame frame;
+    bool resolved=true,grounded=true,cell_coords=true,scale=true,route_clear=true;
+    // Independent straight segments approximate the original fixed-point curved
+    // route (maximum deviation below one LAND interval). Check clearance to that
+    // corridor and grade along it using *decoded* heights, not fixture formula.
+    constexpr std::array<std::array<float,2>,5> waypoints{{{11,-16},{20,0},{23,16},{18,32},{9,48}}};
+    const auto distance_to_route=[](float x,float y) {
+        float distance=std::numeric_limits<float>::max();
+        const auto points=std::array<std::array<float,2>,7>{{{9,-36},{11,-16},{20,0},{23,16},{18,32},{9,48},{13,68}}};
+        for(std::size_t i=1;i<points.size();++i) {
+            const auto a=points[i-1],b=points[i];
+            const float dx=b[0]-a[0],dy=b[1]-a[1];
+            const float t=std::clamp(((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy),0.f,1.f);
+            distance=std::min(distance,std::hypot(x-(a[0]+t*dx),y-(a[1]+t*dy)));
+        }
+        return distance;
+    };
+    for(const auto& cell:window.cells) {
+        const auto grid=*cell->cell.grid;
+        const auto k=static_cast<std::size_t>((grid.y+1)*3+(grid.x+1));
+        check(cell->cell.id==0x301+2*k&&cell->terrain&&cell->terrain->id==cell->cell.id+1&&cell->terrain->colors_rgb&&cell->terrain->normals_xyz,"M3 CELL/LAND identity and VNML/VCLR bytes");
+        offsets[k]=frame.vertices.size();cells[k]=cell;
+        append_terrain_mesh(*cell->terrain,grid,frame);
+        for(const auto& ref:cell->references) {
+            const auto base=ref.base;
+            const std::string expected=base==location_probe_boulder?"meshes/test/boulder.nif":base==location_probe_conifer?"meshes/test/conifer.nif":"meshes/test/shrub.nif";
+            const bool known=base>=location_probe_boulder&&base<=location_probe_shrub;
+            resolved=resolved&&known&&ref.type==fourcc("REFR")&&ref.base_type==fourcc("STAT")&&!ref.unresolved_base
+                &&ref.model_path==expected&&ref.child_group_type==9&&ref.cell==cell->cell.id&&ids.insert(ref.id).second;
+            if(known)++counts[base-location_probe_boulder];
+            const auto p=to_engine_position(ref.position_game_units);
+            const auto h=index.sample_height(location_probe_world,p);
+            grounded=grounded&&h&&near(*h,p.y);
+            cell_coords=cell_coords&&grid_at(p)==grid;
+            scale=scale&&ref.scale>=.65f&&ref.scale<=1.5f&&ref.rotation_radians.x==0&&ref.rotation_radians.y==0&&ref.rotation_radians.z>=0&&ref.rotation_radians.z<6.283186f;
+            route_clear=route_clear&&distance_to_route(ref.position_game_units.x/128.f,ref.position_game_units.y/128.f)>3.25f;
+        }
+    }
+    check(resolved&&ids.size()==184,"all 184 REFRs resolve unique and correct STAT/MODL paths");
+    check(counts==std::array<unsigned,3>{33,93,58},"technical base instance counts");
+    check(grounded&&cell_coords&&scale,"all REFR origins contact imported height in same cell; bounded scales/yaw");
+    check(route_clear,"all reference origins clear approximately six-metre polyline corridor");
+    check(frame.vertices.size()==9801&&frame.indices.size()==55296,"M3 terrain geometry exact counts");
+    const auto edge_equal=[&](std::size_t a,std::size_t ai,std::size_t b,std::size_t bi) {
+        const auto& av=frame.vertices[offsets[a]+ai];const auto& bv=frame.vertices[offsets[b]+bi];
+        return cells[a]->terrain->heights_game_units[ai]==cells[b]->terrain->heights_game_units[bi]
+            &&same(av.position,bv.position)&&same(av.normal,bv.normal)&&same(av.color,bv.color)&&av.uv==bv.uv;
+    };
+    bool seam=true;
+    for(std::size_t y=0;y<3;++y)for(std::size_t x=0;x<3;++x) {
+        const auto k=y*3+x;
+        if(x<2)for(std::size_t i=0;i<land_side;++i)seam=seam&&edge_equal(k,i*land_side+land_side-1,k+1,i*land_side);
+        if(y<2)for(std::size_t i=0;i<land_side;++i)seam=seam&&edge_equal(k,(land_side-1)*land_side+i,k+3,i);
+    }
+    check(seam,"M3 all twelve shared cell edges retain exact positions, heights, normals, VCLR and UVs");
+    const auto spawn=to_engine_position(location_probe_spawn_game_units);
+    const auto sh=index.sample_height(location_probe_world,spawn);
+    check(sh&&near(*sh,472.f/70)&&grid_at(spawn)==CellGrid{0,-1},"M3 exact imported spawn height and grid");
+    const auto spawncell=index.find_exterior(location_probe_world,{0,-1});
+    const auto terrain=index.load_cell(spawncell->id)->terrain;
+    constexpr auto color_idx=(16*land_side+11)*3;
+    check(terrain&&terrain->colors_rgb&&(*terrain->colors_rgb)[color_idx]==223&&(*terrain->colors_rgb)[color_idx+1]==164&&(*terrain->colors_rgb)[color_idx+2]==108,"warm route VCLR preserved at spawn");
+
+    bool walkable=true;std::optional<float> previous_height;Vec3 previous{};
+    for(std::size_t k=1;k<waypoints.size();++k) {
+        const auto a=waypoints[k-1],b=waypoints[k];
+        for(int i=0;i<=32;++i) {
+            const float t=static_cast<float>(i)/32;
+            const Vec3 p=to_engine_position({128*(a[0]+t*(b[0]-a[0])),128*(a[1]+t*(b[1]-a[1])),0});
+            const auto h=index.sample_height(location_probe_world,p);walkable=walkable&&h.has_value();
+            if(previous_height&&h) {
+                const float dist=std::hypot(p.x-previous.x,p.z-previous.z);
+                if(dist>.001f)walkable=walkable&&std::abs(*h-*previous_height)/dist<.35f;
+            }
+            previous=p;previous_height=h;
+        }
+    }
+    check(walkable,"decoded sampled route remains gentle crossing negative/positive CELL boundaries");
+    Limits cap;cap.max_stream_references=12;
+    auto limited=Index::build(data::Plugin::open(path),cap);
+    const auto subset=limited.stream_window(location_probe_world,{0,0},1);
+    check(subset.cells.size()==1&&subset.total_references==12&&subset.reference_budget_exhausted,"M3 stream reference budget enforced before reading extra cells");
+}
+
 void test_load_order(const fs::path& dir,const fs::path& base) {
     Bytes p=header("SKY_WORLD_PROBE.ESP");
     Bytes mb=model(0x103,"Meshes\\Test\\OverRide.NIF");
@@ -348,6 +447,7 @@ int main() {
         test_heights_coords();
         test_fixture(dir.path,base);
         test_terrain_probe(dir.path);
+        test_location_probe(dir.path);
         test_load_order(dir.path,base);
         std::cout << "world: " << checks << " checks passed (synthetic TES5 fixtures only)\n";
         return 0;

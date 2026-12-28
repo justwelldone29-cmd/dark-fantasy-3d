@@ -23,6 +23,7 @@ test: all
 	@set -e; for t in $(TEST_BINS); do echo "=== $$t ==="; "$$t"; done
 	$(BUILD)/skyprobe --self-test $(BUILD)/synthetic
 	$(BUILD)/skyprobe --terrain-test $(BUILD)/synthetic-terrain
+	$(BUILD)/skyprobe --location-test $(BUILD)/synthetic-location
 clean:
 	rm -rf $(BUILD)
 -include $(OBJECTS:.o=.d)

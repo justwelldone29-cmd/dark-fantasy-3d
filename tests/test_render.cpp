@@ -111,6 +111,31 @@ int main() {
     require(!texture_mip_levels(0,8) && !texture_mip_bytes(kMaxTextureDimension+1,8),
             "invalid mip-chain dimensions accepted");
 
+    DynamicMesh posed;
+    require(validate_dynamic_mesh(posed,&reason) && reason.empty(),"empty dynamic proxy rejected");
+    posed.vertices=frame.vertices;
+    posed.indices={0,1,2};
+    require(validate_dynamic_mesh(posed),"valid indexed dynamic mesh rejected");
+    posed.indices[2]=3;
+    require(!validate_dynamic_mesh(posed),"out-of-bounds dynamic index accepted");
+    posed.indices={0,1};
+    require(!validate_dynamic_mesh(posed),"partial dynamic index triangle accepted");
+    posed.indices.clear();
+    require(validate_dynamic_mesh(posed),"valid non-indexed dynamic mesh rejected");
+    posed.vertices.pop_back();
+    require(!validate_dynamic_mesh(posed),"partial dynamic vertex triangle accepted");
+    posed.vertices.push_back({{0,0,-1},{1,1,1}});
+    posed.vertices[0].position.y=std::numeric_limits<float>::quiet_NaN();
+    require(!validate_dynamic_mesh(posed),"non-finite posed vertex accepted");
+    posed.vertices[0].position.y=0;
+    posed.vertices[0].normal.z=std::numeric_limits<float>::infinity();
+    require(!validate_dynamic_mesh(posed),"non-finite posed normal accepted");
+    posed.vertices.resize(kMaxDynamicVertices+1);
+    require(!validate_dynamic_mesh(posed),"oversized proxy vertex array accepted");
+    posed.vertices.clear();
+    posed.indices.resize(kMaxDynamicIndices+1);
+    require(!validate_dynamic_mesh(posed),"oversized proxy index array accepted");
+
     Camera camera;
     camera.position={0,0,0};
     camera.fov_degrees=90;
@@ -152,6 +177,7 @@ int main() {
     require(!renderer.initialize(nullptr) && !renderer.ready(),"host incorrectly claims Android renderer active");
     require(renderer.draw(SceneFrame{})==DrawResult::Fatal,"host must not substitute a software renderer");
     require(renderer.draw_cached(SceneFrame{},1)==DrawResult::Fatal,"cached host renderer incorrectly active");
+    require(renderer.draw_cached(SceneFrame{},1,DynamicMesh{})==DrawResult::Fatal,"dynamic host renderer incorrectly active");
 #endif
     std::cout << "render core: " << checks << " checks passed (mesh validation, camera; not Android GPU execution)\n";
 #ifdef SKY_RENDER_TEST_HEADLESS
@@ -386,6 +412,73 @@ int main() {
     const auto linear_reference=vk.test_readback_pixel(44,34);
     require(std::abs(int(minified_linear[0])-int(linear_reference[0]))<5,
             "heavily minified linear checker did not converge to mip average");
+
+    // Independent dynamic world-space proxy test. A static textured blue
+    // surface must remain bound in its own buffers while a green posed
+    // triangle moves, and static depth must occlude the proxy behind it.
+    window.width=64;window.height=64;vk.notify_resize();
+    SceneFrame static_world;
+    static_world.camera=uv.camera;static_world.clear={0,0,0,1};
+    static_world.textures={{1,1,{0,0,255,255},true}};
+    make_quad(static_world,-1.8f,1.8f,-1.8f,1.8f,-2,0);
+    DynamicMesh actor;
+    actor.vertices={
+        {{-.22f,-.5f,-1},{0,1,0}},{{.22f,-.5f,-1},{0,1,0}},{{0,.5f,-1},{0,1,0}}
+    };
+    actor.indices={0,1,2};
+    auto present_actor = [&](const SceneFrame& world,const DynamicMesh& mesh,uint64_t revision=100) {
+        for(int attempt=0;attempt<20;++attempt) {
+            auto outcome=vk.draw_cached(world,revision,mesh);
+            if(outcome==DrawResult::Presented) return;
+            if(outcome!=DrawResult::Retry) throw std::runtime_error(vk.last_error());
+        }
+        throw std::runtime_error("dynamic Vulkan smoke: presentation never completed");
+    };
+    present_actor(static_world,actor);
+    require(color_is(vk.test_readback_pixel(32,32),1) && color_is(vk.test_readback_pixel(10,32),2),
+            "dynamic proxy did not use independent white material/buffers and depth");
+    const auto actor_initial=vk.test_stats();
+    require(actor_initial.dynamic_geometry_uploads>0 && actor_initial.dynamic_buffer_reallocations==2,
+            "dynamic triangle did not allocate/upload both actor buffers");
+    for(auto& v:actor.vertices) v.position.x+=.6f;
+    present_actor(static_world,actor);
+    require(color_is(vk.test_readback_pixel(32,32),2) && color_is(vk.test_readback_pixel(51,32),1),
+            "pose update did not move dynamic proxy independently of terrain");
+    const auto actor_moved=vk.test_stats();
+    require(actor_moved.geometry_uploads==actor_initial.geometry_uploads &&
+            actor_moved.texture_image_uploads==actor_initial.texture_image_uploads &&
+            actor_moved.texture_upload_submissions==actor_initial.texture_upload_submissions &&
+            actor_moved.dynamic_geometry_uploads>actor_initial.dynamic_geometry_uploads &&
+            actor_moved.dynamic_buffer_reallocations==actor_initial.dynamic_buffer_reallocations,
+            "dynamic pose caused static upload or resized its unchanged-capacity buffers");
+    for(auto& v:actor.vertices) {v.position.x-=.6f;v.position.z=-3;}
+    present_actor(static_world,actor);
+    require(color_is(vk.test_readback_pixel(32,32),2),"static terrain failed to occlude dynamic mesh");
+    for(auto& v:actor.vertices) v.position.z=-1;
+    actor.indices.clear();
+    present_actor(static_world,actor);
+    require(color_is(vk.test_readback_pixel(32,32),1),"non-indexed dynamic mesh failed");
+    actor.indices={0,1,3};
+    require(vk.draw_cached(static_world,100,actor)==DrawResult::InvalidFrame && vk.ready(),
+            "malformed dynamic indices were accepted or poisoned renderer state");
+    actor.indices={0,1,2};
+    static_world.camera.position.x=.02f;
+    window.width=96;window.height=72;vk.notify_resize();
+    present_actor(static_world,actor);
+    require(color_is(vk.test_readback_pixel(48,36),1),"dynamic mesh missing after camera change/resize");
+    require(vk.test_stats().geometry_uploads==actor_initial.geometry_uploads &&
+            vk.test_stats().dynamic_buffer_reallocations==actor_initial.dynamic_buffer_reallocations,
+            "dynamic camera/resize invalidated stable GPU capacities");
+    present_actor(static_world,DynamicMesh{});
+    require(color_is(vk.test_readback_pixel(48,36),2),"empty dynamic mesh failed to hide previous actor");
+    present_cached(static_world,100);
+    require(color_is(vk.test_readback_pixel(48,36),2),"legacy cached overload displayed stale proxy");
+    require(vk.test_stats().geometry_uploads==actor_initial.geometry_uploads,
+            "hiding dynamic actor affected static cache");
+    SceneFrame empty_world;
+    empty_world.camera=uv.camera;empty_world.clear={0,0,0,1};
+    present_actor(empty_world,actor,101);
+    require(color_is(vk.test_readback_pixel(48,36),1),"dynamic-only scene failed to bind graphics pipeline");
     vk.shutdown();
     std::cout << "headless Vulkan WSI: " << (checks-previous_checks)
               << " pixel/lifecycle checks passed (host-only Vulkan driver, not Android GPU validation)\n";

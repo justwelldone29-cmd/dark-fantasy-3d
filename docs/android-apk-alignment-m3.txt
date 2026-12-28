@@ -1,0 +1,10 @@
+Verifying alignment of /workspace/scratch/414c3cebbb5f/skyrim-native/android/.build/output/SkyCompat-0.1.2-m3-arm64-debug.apk.tmp (4)...
+      49 AndroidManifest.xml (OK - compressed)
+    1148 resources.arsc (OK)
+    1236 classes.dex (OK)
+   49152 lib/arm64-v8a/libskycompat.so (OK)
+ 1919076 assets/THIRD_PARTY_NOTICES.txt (OK - compressed)
+ 2049130 META-INF/SKYCOMPA.SF (OK - compressed)
+ 2049603 META-INF/SKYCOMPA.RSA (OK - compressed)
+ 2050743 META-INF/MANIFEST.MF (OK - compressed)
+Verification succesful

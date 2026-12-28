@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="org.skycompat.engine"
-    android:versionCode="2"
-    android:versionName="0.1.1-m2">
+    android:versionCode="3"
+    android:versionName="0.1.2-m3">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
     <!-- Optional in manifest to let unsupported Vulkan devices show diagnostics. -->
     <uses-feature android:name="android.hardware.vulkan.level" android:required="false" />
     <uses-feature android:name="android.hardware.vulkan.version" android:version="0x00400000" android:required="false" />
-    <application android:label="Sky Compatibility Probe"
+    <application android:label="Sky Compatibility"
         android:hasCode="true"
         android:allowBackup="false"
         android:extractNativeLibs="false"

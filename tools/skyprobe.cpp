@@ -4,8 +4,21 @@
 #include <charconv>
 #include <iostream>
 #include <string_view>
+#include <fcntl.h>
+#include <unistd.h>
+#include "sky/zip_import.hpp"
 int main(int argc,char** argv){
  try{
+   if(argc>=2&&std::string_view(argv[1])=="--zip-import"){
+    if(argc!=4){std::cerr<<"Usage: skyprobe --zip-import GAME_ZIP PRIVATE_IMPORT_ROOT\n";return 2;}
+    struct Fd{int fd=-1;~Fd(){if(fd>=0)close(fd);}} file{open(argv[2],O_RDONLY|O_CLOEXEC)};
+    if(file.fd<0)throw std::runtime_error("cannot open local ZIP");
+    const auto imported=sky::zipimport::import_fd(file.fd,argv[3]);
+    std::cout<<"Imported "<<imported.extracted_files<<" files / "<<imported.extracted_bytes<<" bytes, "<<imported.skipped_files<<" skipped.\nData: "<<imported.data_directory<<"\n";
+    auto report=sky::probe::run_imported_cell_probe(imported.data_directory);
+    std::cout<<report.summary()<<"\n";
+    return report.frame.vertices.empty()?1:0;
+   }
    if(argc>=2&&std::string_view(argv[1])=="--import-cell"){
     if(argc!=5){std::cerr<<"Usage: skyprobe --import-cell DATA_DIR ORDERED_PLUGINS_CSV CELL_FORMID_HEX\n";return 2;}
     sky::importer::Request req;
@@ -18,11 +31,13 @@ int main(int argc,char** argv){
     for(auto& d:imported.diagnostics)std::cerr<<"Unsupported: "<<d<<"\n";
     return imported.frame.vertices.empty()?1:0;
    }
-   if(argc!=3){std::cerr<<"Usage: skyprobe --self-test WRITABLE_DIRECTORY\n       skyprobe --terrain-test WRITABLE_DIRECTORY\n       skyprobe --data LEGAL_SKYRIM_DATA_DIRECTORY\n       skyprobe --import-cell DATA_DIR ORDERED_PLUGINS_CSV CELL_FORMID_HEX\n";return 2;}
+   if(argc!=3){std::cerr<<"Usage: skyprobe --self-test WRITABLE_DIRECTORY\n       skyprobe --terrain-test WRITABLE_DIRECTORY\n       skyprobe --location-test WRITABLE_DIRECTORY\n       skyprobe --data LEGAL_SKYRIM_DATA_DIRECTORY\n       skyprobe --zip-import GAME_ZIP PRIVATE_IMPORT_ROOT\n       skyprobe --import-cell DATA_DIR ORDERED_PLUGINS_CSV CELL_FORMID_HEX\n";return 2;}
    sky::probe::Report r;
    std::string_view mode=argv[1];
    if(mode=="--self-test")r=sky::probe::run_technical_probe(argv[2]);
    else if(mode=="--terrain-test")r=sky::probe::run_terrain_probe(argv[2]);
+   else if(mode=="--location-test")r=sky::probe::run_location_probe(argv[2]);
+   else if(mode=="--preview-data")r=sky::probe::run_imported_cell_probe(argv[2]);
    else if(mode=="--data")r=sky::probe::probe_directory(argv[2]);
    else {std::cerr<<"Unknown option\n";return 2;}
    std::cout<<r.summary()<<"\n";

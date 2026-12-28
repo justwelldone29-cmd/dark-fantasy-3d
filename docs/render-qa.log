@@ -43,3 +43,30 @@ ARM64 renderer strict NDK API26 cross-compile and shared link repeated:
 ELF AArch64 API26; --no-undefined, system libvulkan/libandroid/liblog;
 all LOAD alignment = 0x4000.
 Physical Android execution and original Skyrim Data rendering remain untested.
+
+M3 separate posed-mesh streaming update:
+Host core: 55 assertions passed. Host Vulkan: 51 core + 44 actual WSI
+pixel/lifecycle assertions passed. Independent world-space dynamic mesh
+uses static camera/light/fog/depth and opaque vertex colors; moving pose
+updates center/shifted readback pixels while static textured mesh remains.
+Static depth correctly occludes the actor. Verified non-indexed dynamic
+mesh, invalid index rejection/recovery, camera change/resize, hidden actor,
+legacy cached overload, dynamic-only scene. Test counters confirm zero
+static geometry/texture uploads and zero dynamic buffer reallocations after
+initial actor allocation during repeated stable-size pose and camera changes.
+Khronos validation layer inserted, sync validation requested; no validation
+or VUID diagnostics observed. ARM64 NDK r27d API26 strict cross-compile and
+link (--no-undefined) passed; ELF AArch64 and all LOAD alignment 0x4000;
+DT_NEEDED system libvulkan/libandroid/liblog/libm/libdl/libc.
+Physical Android execution and original Skyrim Data rendering remain untested.
+Integrated host M3 preview (`tools/location_preview.cpp`): actual imported
+TES5 9 LAND cells, 184/184 synthetic placed references from BSA/NIF, decoded
+CC0 DDS, 62,241 vertices / 120,392 triangles; all 3 location checks passed.
+120 fixed-step runtime ticks: 9.63006m displacement, 5.4m/s, grounded/unblocked,
+4.2m camera boom, gait phase 2.24897. Ten imported rigid NIF parts assembled
+into 1144 vertices / 2248 triangles. Seven real Vulkan WSI presentations
+(960x540 readback), one static geometry upload, seven dynamic uploads and two
+initial buffer allocations; no further static uploads/reallocations.
+Alternate 240-tick run: 20.4301m, 5.39999m/s, grounded/unblocked; thirteen
+presented poses, one static geometry upload, two dynamic allocations.
+No physical Android device or original Skyrim Data involved.

@@ -21,4 +21,10 @@ struct Result {
 // colored, not full Skyrim materials or skinned animations. Unsupported data is
 // reported, never replaced with invented scenery.
 Result import_cell(const library::DataLibrary&, const Request&);
+// Reuse an already indexed load order for multiple cells; caller owns index.
+Result import_indexed_cell(const library::DataLibrary&, world::Index&, const Request&);
+struct PreviewResult {Result imported; world::FormId cell=0; std::string world_name;};
+// One bounded exterior cell from the unique Skyrim.esm master. No plugins or
+// DLC load order inferred, no gameplay or fabricated fallback content.
+PreviewResult preview_skyrim_master(const library::DataLibrary&);
 }

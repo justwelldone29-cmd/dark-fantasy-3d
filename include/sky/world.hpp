@@ -210,4 +210,15 @@ inline constexpr FormId terrain_probe_world = 0x200;
 inline constexpr std::int32_t terrain_probe_min_cell = -1, terrain_probe_max_cell = 1;
 std::filesystem::path write_terrain_probe_fixture(const std::filesystem::path& writable_directory);
 
+// M3: separate compact import fixture in an ESM. The route and reference
+// positions are deterministic numerical integration data, not Skyrim geography.
+// Nine [-1,1] cells with IDs 0x301 + 2*((y+1)*3+(x+1)), LAND ID = CELL+1.
+inline constexpr FormId location_probe_world = 0x300;
+inline constexpr FormId location_probe_boulder = 0x320, location_probe_conifer = 0x321,
+                        location_probe_shrub = 0x322;
+// Position is horizontally on the test route; query the imported LAND for Y.
+inline constexpr Vec3 location_probe_spawn_game_units{1408,-2048,0};
+inline constexpr float location_probe_spawn_yaw = 0.5f;
+std::filesystem::path write_location_probe_fixture(const std::filesystem::path& writable_directory);
+
 } // namespace sky::world

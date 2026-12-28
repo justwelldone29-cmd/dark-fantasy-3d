@@ -4,6 +4,7 @@
 #include <bit>
 #include <cmath>
 #include <limits>
+#include <numbers>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -1130,6 +1131,274 @@ std::vector<std::uint8_t> make_technical_texture_dds() {
         rgba[i+2]=((x/32+y/32)&1)?208:48;rgba[i+3]=255;
     }
     return make_rgba8_dds(width,height,rgba,true);
+}
+
+namespace {
+// Small authored parametric geometry used only to exercise import, placement,
+// depth/lighting and articulation. It is not a reconstruction of game art.
+struct TechnicalGeometry {
+    std::vector<sky::Vertex> vertices;
+    std::vector<std::uint32_t> indices;
+};
+struct Profile {
+    float y,rx,rz,x,z;
+    sky::Vec3 rgb;
+};
+float noise(std::uint32_t seed,std::uint32_t ring,std::uint32_t sector) {
+    auto n=seed*0x85ebca6bu+ring*0xc2b2ae35u+sector*0x27d4eb2fu;
+    n^=n>>16;n*=0x7feb352du;n^=n>>15;n*=0x846ca68bu;n^=n>>16;
+    return float(n&0xffffu)/32767.5f-1.f;
+}
+sky::Vec3 varied_rgb(sky::Vec3 c,float d) {
+    return {std::clamp(c.x+d,0.f,1.f),std::clamp(c.y+d,0.f,1.f),std::clamp(c.z+d,0.f,1.f)};
+}
+void add_profile(TechnicalGeometry& out,std::span<const Profile> profile,std::uint32_t sectors,
+                 std::uint32_t seed,float radial_jitter=0,float height_jitter=0,float color_jitter=0) {
+    if(profile.size()<2||sectors<3||sectors>64)fail("invalid technical ring profile");
+    const auto base=std::uint32_t(out.vertices.size());
+    for(std::size_t k=0;k<profile.size();++k) {
+        const auto& p=profile[k];
+        if(p.rx<=0||p.rz<=0||(k&&p.y<=profile[k-1].y))fail("invalid technical profile dimensions");
+        for(std::uint32_t i=0;i<sectors;++i) {
+            const float a=2.f*std::numbers::pi_v<float>*float(i)/float(sectors);
+            const float r=1.f+radial_jitter*(.65f*noise(seed,0,i)+.35f*noise(seed,std::uint32_t(k),i));
+            const float y=p.y+(k&&k+1<profile.size()?height_jitter*noise(seed+7,std::uint32_t(k),i):0.f);
+            auto c=varied_rgb(p.rgb,color_jitter*noise(seed+31,std::uint32_t(k),i));
+            out.vertices.push_back({{p.x+r*p.rx*std::cos(a),y,p.z+r*p.rz*std::sin(a)},c,{0,0,0}});
+        }
+    }
+    auto tri=[&](std::uint32_t a,std::uint32_t b,std::uint32_t c){out.indices.insert(out.indices.end(),{a,b,c});};
+    for(std::uint32_t k=0;k+1<profile.size();++k)for(std::uint32_t i=0;i<sectors;++i) {
+        const auto a=base+k*sectors+i,b=base+k*sectors+(i+1)%sectors;
+        const auto c=a+sectors,d=b+sectors;
+        tri(a,c,d);tri(a,d,b);
+    }
+    const auto bottom=std::uint32_t(out.vertices.size());
+    out.vertices.push_back({{profile.front().x,profile.front().y,profile.front().z},profile.front().rgb,{0,0,0}});
+    const auto top=std::uint32_t(out.vertices.size());
+    out.vertices.push_back({{profile.back().x,profile.back().y,profile.back().z},profile.back().rgb,{0,0,0}});
+    const auto last=base+std::uint32_t(profile.size()-1)*sectors;
+    for(std::uint32_t i=0;i<sectors;++i) {
+        const auto n=(i+1)%sectors;
+        tri(bottom,base+i,base+n);tri(top,last+n,last+i);
+    }
+}
+void normals(TechnicalGeometry& g) {
+    std::vector<D3> area(g.vertices.size());
+    for(std::size_t j=0;j<g.indices.size();j+=3) {
+        const auto a=g.indices[j],b=g.indices[j+1],c=g.indices[j+2];
+        const auto n=cross(difference(g.vertices[b].position,g.vertices[a].position),
+                           difference(g.vertices[c].position,g.vertices[a].position));
+        if(dot(n,n)==0)fail("degenerate technical fixture triangle");
+        for(auto i:{a,b,c})for(std::size_t k=0;k<3;++k)area[i][k]+=n[k];
+    }
+    for(std::size_t i=0;i<g.vertices.size();++i) {
+        g.vertices[i].normal=direction(area[i]);
+        if(zero_normal(g.vertices[i].normal))fail("undefined technical fixture normal");
+    }
+}
+TechnicalGeometry boulder() {
+    TechnicalGeometry g;
+    const std::array<Profile,5> p{{
+        {0,.45f,.40f,-.08f,0,{.32f,.37f,.31f}},
+        {.16f,.74f,.60f,-.05f,.04f,{.38f,.42f,.38f}},
+        {.58f,.78f,.62f,.02f,0,{.45f,.46f,.43f}},
+        {.96f,.53f,.45f,.09f,-.07f,{.49f,.50f,.46f}},
+        {1.19f,.17f,.20f,.02f,-.04f,{.53f,.53f,.50f}}}};
+    add_profile(g,p,16,19,.23f,.08f,.055f);
+    return g;
+}
+TechnicalGeometry conifer() {
+    TechnicalGeometry g;
+    const std::array<Profile,5> trunk{{
+        {0,.24f,.21f,0,0,{.33f,.21f,.13f}},
+        {.35f,.17f,.16f,.02f,.01f,{.38f,.27f,.17f}},
+        {1.8f,.14f,.12f,-.025f,.02f,{.40f,.29f,.19f}},
+        {4.0f,.08f,.075f,.05f,-.025f,{.43f,.31f,.20f}},
+        {6.1f,.025f,.025f,.02f,.025f,{.47f,.35f,.23f}}}};
+    add_profile(g,trunk,12,53,.13f,.025f,.045f);
+    // Overlapping irregular branch-crown profiles with asymmetric tips and
+    // varying color from shaded undersides to light outer branch surfaces.
+    constexpr std::array<float,4> levels{.90f,1.95f,3.03f,4.18f};
+    constexpr std::array<float,4> radius{1.62f,1.32f,1.00f,.69f};
+    constexpr std::array<float,4> height{2.1f,2.0f,1.90f,2.27f};
+    for(std::uint32_t i=0;i<4;++i) {
+        const float y=levels[i],r=radius[i],h=height[i],x=.12f*noise(91,i,0),z=.12f*noise(91,i,1);
+        const float shade=.013f*float(i);
+        const std::array<Profile,5> crown{{
+            {y,r*.61f,r*.54f,x,z,{.075f+shade,.175f+shade,.085f+shade}},
+            {y+.22f,r,r*.91f,x,z,{.11f+shade,.27f+shade,.125f+shade}},
+            {y+h*.30f,r*.78f,r*.73f,x+.06f,z-.03f,{.15f+shade,.34f+shade,.145f+shade}},
+            {y+h*.68f,r*.40f,r*.37f,x-.03f,z+.04f,{.17f+shade,.39f+shade,.17f+shade}},
+            {y+h,r*.045f,r*.04f,x+.025f,z,{.20f+shade,.42f+shade,.19f+shade}}}};
+        add_profile(g,crown,18,101+i*29,.21f,.09f,.035f);
+    }
+    return g;
+}
+TechnicalGeometry shrub() {
+    TechnicalGeometry g;
+    constexpr std::array<float,4> xs{-.25f,.24f,.04f,-.04f},zs{.08f,-.09f,.24f,-.23f};
+    for(std::uint32_t i=0;i<4;++i) {
+        const float h=.59f+.18f*float(i%2),x=xs[i],z=zs[i],r=.25f+.04f*float(i%2);
+        const std::array<Profile,4> p{{
+            {0,r*.36f,r*.34f,x*.8f,z*.8f,{.17f,.24f,.09f}},
+            {h*.28f,r,r*.87f,x,z,{.20f,.36f,.11f}},
+            {h*.72f,r*.83f,r*.75f,x+.045f,z-.02f,{.27f,.46f,.13f}},
+            {h,r*.17f,r*.14f,x-.025f,z,{.34f,.49f,.16f}}}};
+        add_profile(g,p,10,321+i*11,.14f,.035f,.055f);
+    }
+    return g;
+}
+
+TechnicalGeometry avatar_torso() {
+    TechnicalGeometry g;
+    // Practical reference silhouette: hip, waist, ribcage, shoulders and neck.
+    const std::array<Profile,9> p{{
+        {0,.155f,.105f,0,.005f,{.15f,.19f,.22f}},
+        {.07f,.174f,.11f,0,.005f,{.18f,.22f,.24f}},
+        {.11f,.175f,.112f,0,0,{.31f,.29f,.22f}}, // narrow belt separates torso/legs in the pose test
+        {.145f,.16f,.108f,0,0,{.17f,.24f,.28f}},
+        {.26f,.173f,.115f,0,0,{.20f,.34f,.39f}},
+        {.425f,.211f,.131f,0,0,{.21f,.38f,.43f}},
+        {.50f,.224f,.116f,0,.005f,{.24f,.40f,.44f}},
+        {.563f,.137f,.092f,0,0,{.22f,.32f,.35f}},
+        {.62f,.067f,.064f,0,0,{.24f,.29f,.31f}}}};
+    add_profile(g,p,20,401,0,0,.008f);
+    return g;
+}
+TechnicalGeometry avatar_head() {
+    TechnicalGeometry g;
+    const std::array<Profile,8> p{{
+        {0,.058f,.05f,0,0,{.66f,.50f,.37f}},
+        {.045f,.061f,.055f,0,0,{.70f,.55f,.42f}},
+        {.075f,.077f,.082f,0,-.013f,{.76f,.61f,.48f}},
+        {.13f,.106f,.097f,0,-.013f,{.77f,.63f,.50f}},
+        {.205f,.113f,.102f,0,-.004f,{.75f,.61f,.49f}},
+        {.258f,.098f,.088f,0,.006f,{.70f,.57f,.44f}},
+        {.296f,.061f,.058f,0,.008f,{.66f,.52f,.40f}},
+        {.31f,.025f,.027f,0,.007f,{.65f,.51f,.39f}}}};
+    add_profile(g,p,20,409,0,0,.006f);
+    return g;
+}
+TechnicalGeometry avatar_upper_arm() {
+    TechnicalGeometry g;
+    const std::array<Profile,5> p{{
+        {-.325f,.058f,.056f,0,0,{.16f,.25f,.30f}},
+        {-.275f,.06f,.06f,0,0,{.18f,.32f,.36f}},
+        {-.148f,.074f,.069f,0,0,{.21f,.37f,.41f}},
+        {-.025f,.087f,.079f,0,.003f,{.24f,.40f,.45f}},
+        {.037f,.055f,.054f,0,0,{.23f,.38f,.42f}}}};
+    add_profile(g,p,14,419,0,0,.006f);
+    return g;
+}
+TechnicalGeometry avatar_lower_arm() {
+    TechnicalGeometry g;
+    // Hand volume is rigidly fused into the forearm proxy; no finger rig.
+    const std::array<Profile,7> p{{
+        {-.342f,.032f,.037f,0,-.007f,{.76f,.61f,.49f}},
+        {-.302f,.046f,.044f,0,-.009f,{.75f,.59f,.46f}},
+        {-.253f,.041f,.039f,0,0,{.70f,.54f,.42f}},
+        {-.231f,.044f,.042f,0,0,{.15f,.23f,.27f}},
+        {-.18f,.054f,.053f,0,0,{.18f,.30f,.34f}},
+        {-.052f,.066f,.065f,0,0,{.21f,.35f,.39f}},
+        {.029f,.054f,.053f,0,0,{.19f,.30f,.34f}}}};
+    add_profile(g,p,14,431,0,0,.006f);
+    return g;
+}
+TechnicalGeometry avatar_thigh() {
+    TechnicalGeometry g;
+    const std::array<Profile,6> p{{
+        {-.453f,.068f,.063f,0,0,{.19f,.24f,.28f}},
+        {-.385f,.072f,.067f,0,0,{.20f,.27f,.30f}},
+        {-.26f,.089f,.078f,0,0,{.23f,.30f,.34f}},
+        {-.115f,.098f,.089f,0,0,{.24f,.32f,.35f}},
+        {-.031f,.100f,.095f,0,0,{.22f,.28f,.32f}},
+        {.025f,.085f,.087f,0,0,{.19f,.25f,.29f}}}};
+    add_profile(g,p,16,443,0,0,.006f);
+    return g;
+}
+TechnicalGeometry avatar_shin() {
+    TechnicalGeometry g;
+    // At rest the sole is 0.90 m below the hip (-.43-.47); the toe extends
+    // along the renderer's forward axis (-Z). The ankle and foot share a part.
+    const std::array<Profile,8> p{{
+        {-.47f,.071f,.139f,0,-.063f,{.105f,.125f,.14f}},
+        {-.437f,.076f,.145f,0,-.065f,{.18f,.20f,.21f}},
+        {-.394f,.068f,.115f,0,-.045f,{.21f,.23f,.24f}},
+        {-.344f,.054f,.064f,0,-.01f,{.18f,.22f,.25f}},
+        {-.265f,.055f,.061f,0,0,{.19f,.27f,.30f}},
+        {-.125f,.072f,.073f,0,.004f,{.22f,.30f,.33f}},
+        {-.037f,.068f,.063f,0,0,{.19f,.26f,.29f}},
+        {.026f,.061f,.060f,0,0,{.18f,.24f,.28f}}}};
+    add_profile(g,p,16,457,0,0,.006f);
+    return g;
+}
+
+// Encode the generated metres/Y-up proxy into actual Skyrim stream-100
+// BSTriShape bytes. The subsequent loader independently decodes these bytes;
+// no direct geometry shortcut is used by the integration path.
+std::vector<std::uint8_t> encode_technical_nif(TechnicalGeometry g,std::string_view name) {
+    if(g.vertices.empty()||g.vertices.size()>65535||g.indices.empty()||g.indices.size()%3||g.indices.size()/3>65535)
+        fail("technical fixture vertex/triangle count");
+    normals(g);
+    const float u=technical_mesh_units_per_meter;
+    sky::Vec3 lo=g.vertices.front().position,hi=lo;
+    for(const auto& v:g.vertices) {
+        lo.x=std::min(lo.x,v.position.x);lo.y=std::min(lo.y,v.position.y);lo.z=std::min(lo.z,v.position.z);
+        hi.x=std::max(hi.x,v.position.x);hi.y=std::max(hi.y,v.position.y);hi.z=std::max(hi.z,v.position.z);
+    }
+    const sky::Vec3 center{(lo.x+hi.x)*.5f,(lo.y+hi.y)*.5f,(lo.z+hi.z)*.5f};
+    float radius=0;
+    for(const auto& v:g.vertices)radius=std::max(radius,std::hypot(v.position.x-center.x,v.position.y-center.y,v.position.z-center.z));
+    auto pack=[](float v){return std::uint8_t(std::lround(std::clamp(v,0.f,1.f)*255.f));};
+    Writer node,shape;av_fixture(node,0);node.u32(1);node.i32(1);node.u32(0);
+    av_fixture(shape,1);shape.vec(center.x*u,-center.z*u,center.y*u);shape.f(radius*u);
+    shape.i32(-1);shape.i32(-1);shape.i32(-1); // skin, shader, alpha
+    constexpr std::uint64_t desc=6ull|(4ull<<16)|(5ull<<24)|(0x429ull<<44);
+    shape.u64(desc);shape.u16(std::uint16_t(g.indices.size()/3));shape.u16(std::uint16_t(g.vertices.size()));
+    shape.u32(std::uint32_t(g.vertices.size()*24+g.indices.size()*2));
+    for(const auto& v:g.vertices) {
+        shape.vec(v.position.x*u,-v.position.z*u,v.position.y*u);shape.u32(0);
+        shape.u8(pack(v.normal.x*.5f+.5f));shape.u8(pack(-v.normal.z*.5f+.5f));shape.u8(pack(v.normal.y*.5f+.5f));shape.u8(128);
+        shape.u8(pack(v.color.x));shape.u8(pack(v.color.y));shape.u8(pack(v.color.z));shape.u8(255);
+    }
+    for(auto i:g.indices) {if(i>=g.vertices.size())fail("technical fixture index range");shape.u16(std::uint16_t(i));}
+    shape.u32(0);
+    Writer out;out.str("Gamebryo File Format, Version 20.2.0.7\n");
+    out.u32(0x14020007);out.u8(1);out.u32(12);out.u32(2);out.u32(100);
+    out.export_empty();out.export_empty();out.export_empty();out.u16(2);out.s("NiNode");out.s("BSTriShape");
+    out.u16(0);out.u16(1);out.u32(std::uint32_t(node.bytes.size()));out.u32(std::uint32_t(shape.bytes.size()));
+    constexpr std::string_view root_name="Technical Root";
+    out.u32(2);out.u32(std::uint32_t(std::max(root_name.size(),name.size())));out.s(root_name);out.s(name);out.u32(0);
+    out.buf(node);out.buf(shape);out.u32(1);out.i32(0);return std::move(out.bytes);
+}
+} // namespace
+
+std::vector<std::uint8_t> make_technical_mesh_nif(TechnicalMesh kind) {
+    switch(kind) {
+    case TechnicalMesh::boulder:return encode_technical_nif(boulder(),"Technical Boulder");
+    case TechnicalMesh::conifer:return encode_technical_nif(conifer(),"Technical Conifer");
+    case TechnicalMesh::shrub:return encode_technical_nif(shrub(),"Technical Shrub");
+    }
+    fail("unknown technical mesh kind");
+}
+
+std::array<sky::SceneFrame,10> make_technical_avatar_parts() {
+    std::array<sky::SceneFrame,10> out;
+    auto decode=[](TechnicalGeometry g,std::string_view name){
+        auto bytes=encode_technical_nif(std::move(g),name);
+        auto doc=parse_nif(bytes);
+        if(doc.meshes.size()!=1||!doc.diagnostics.empty())fail("technical avatar NIF import failed");
+        sky::SceneFrame frame;
+        append_nif_mesh(doc.meshes.front(),frame,technical_mesh_units_per_meter);
+        return frame;
+    };
+    out[0]=decode(avatar_torso(),"Technical Torso");out[1]=decode(avatar_head(),"Technical Head");
+    out[2]=decode(avatar_upper_arm(),"Technical Upper Arm L");out[3]=decode(avatar_lower_arm(),"Technical Lower Arm L");
+    out[4]=decode(avatar_upper_arm(),"Technical Upper Arm R");out[5]=decode(avatar_lower_arm(),"Technical Lower Arm R");
+    out[6]=decode(avatar_thigh(),"Technical Thigh L");out[7]=decode(avatar_shin(),"Technical Shin L");
+    out[8]=decode(avatar_thigh(),"Technical Thigh R");out[9]=decode(avatar_shin(),"Technical Shin R");
+    return out;
 }
 
 } // namespace sky::assets

@@ -410,11 +410,125 @@ void terrain_motion_tests() {
     r=step_terrain_motion({0,0,0},{0,0,0},0,flat,lim);
     check(!r.grounded&&r.status==TerrainMotionStatus::InvalidInput,"invalid slope cap rejected");
 }
+void third_person_tests() {
+    const TerrainHeight flat=[](Vec3){return std::optional<float>(2.0f);};
+    const TerrainHeight absent=[](Vec3)->std::optional<float>{return std::nullopt;};
+    ThirdPersonLimits limits;
+    ThirdPersonState s;
+    check(!initialize_third_person(s,{0,0,0},0,absent)&&!s.initialized,"third-person no invented ground");
+    check(initialize_third_person(s,{0,99,0},0,flat)&&s.initialized&&s.grounded&&s.feet.y==2,
+          "third-person initialized from ground sampler");
+    check(!s.camera_obstructed&&approx(s.camera_distance,limits.orbit_distance)&&s.camera.position.z>3.9f&&
+          s.camera.position.y>s.feet.y+limits.pivot_height&&approx(s.camera.yaw,0),"orbit camera behind ground avatar");
+    const auto rest=s;
+    ThirdPersonInput forward;forward.move_y=1;
+    bool ok=true;
+    for(int i=0;i<60;++i)ok=update_third_person(s,forward,1.0f/60,flat)&&ok;
+    check(ok&&s.grounded&&!s.blocked&&s.feet.z<-1.8f&&s.feet.z> -2.3f&&approx(s.feet.x,0)&&
+          approx(s.speed,limits.walk_speed),"camera-relative walk with acceleration");
+    check(s.camera_focus.z>s.feet.z&&s.camera_focus.z<s.feet.z+.3f&&s.gait_weight>.99f&&s.gait_phase>0,
+          "smooth camera follow and distance-driven gait");
+    auto walk=s;
+    s=rest;forward.run=true;ok=true;
+    for(int i=0;i<60;++i)ok=update_third_person(s,forward,1.0f/60,flat)&&ok;
+    check(ok&&s.feet.z<-4.0f&&s.feet.z> -5.5f&&s.feet.z<walk.feet.z*2&&approx(s.speed,limits.run_speed)&&s.run_weight>.95f,
+          "run speed and gait blend genuinely differ from walk");
+    auto running=s;
+    ThirdPersonState diagonal=rest;
+    ThirdPersonInput diagonal_input;diagonal_input.move_x=1;diagonal_input.move_y=1;ok=true;
+    for(int i=0;i<60;++i)ok=update_third_person(diagonal,diagonal_input,1.0f/60,flat)&&ok;
+    check(ok&&diagonal.feet.x>1&&diagonal.feet.z< -1&&approx(diagonal.feet.x,-diagonal.feet.z)&&
+          approx(std::hypot(diagonal.feet.x,diagonal.feet.z),-walk.feet.z),"diagonal normalized, no faster walk");
+    constexpr float half_pi=1.5707963267948966192f;
+    check(initialize_third_person(s,{0,0,0},half_pi,flat),"quarter-turn initialization");
+    forward.run=false;ok=true;
+    for(int i=0;i<60;++i)ok=update_third_person(s,forward,1.0f/60,flat)&&ok;
+    check(ok&&s.feet.x>1.8f&&approx(s.feet.z,0)&&std::abs(s.facing_yaw-half_pi)<.01f,
+          "camera yaw controls world direction");
+    ThirdPersonState turn;
+    check(initialize_third_person(turn,{0,0,0},3.12f,flat),"yaw seam setup");
+    ThirdPersonInput look;look.look_yaw=.2f;look.look_pitch=100.0f;
+    check(update_third_person(turn,look,.03f,flat)&&turn.target_yaw<0&&
+          std::abs(std::remainder(turn.orbit_yaw-3.12f,6.28318530718f))<.2f&&
+          turn.target_pitch==limits.max_pitch&&turn.orbit_pitch<=limits.max_pitch,
+          "short-arc orbit smoothing and pitch clamp");
+    auto before=turn;
+    check(!update_third_person(turn,look,-.1f,flat)&&turn.orbit_yaw==before.orbit_yaw&&turn.feet.x==before.feet.x,
+          "negative frame time rejected without mutation");
+    look.look_yaw=std::numeric_limits<float>::quiet_NaN();
+    check(!update_third_person(turn,look,.1f,flat),"nonfinite input rejected");
+    s=rest;forward.run=true;
+    check(update_third_person(s,forward,10,flat)&&-s.feet.z<=limits.run_speed*.25f+1e-4f,
+          "third-person large dt bounded");
+    s=running;ok=true;
+    for(int i=0;i<120;++i)ok=update_third_person(s,{},1.0f/60,flat)&&ok;
+    const auto stopped=s;
+    check(ok&&s.speed==0&&s.gait_weight<.001f&&s.run_weight<.001f,"decelerates and blends gait toward idle");
+    check(update_third_person(s,{},.1f,flat)&&s.gait_phase==stopped.gait_phase&&
+          s.feet.x==stopped.feet.x&&s.feet.z==stopped.feet.z,"idle no fake running phase");
+    const TerrainHeight short_ground=[](Vec3 p)->std::optional<float>{return p.z<-.8f?std::nullopt:std::optional<float>(0);};
+    check(initialize_third_person(s,{0,0,0},0,short_ground),"terrain edge test setup");
+    ok=true;forward.run=true;
+    for(int i=0;i<60;++i)ok=update_third_person(s,forward,1.0f/60,short_ground)&&ok;
+    check(ok&&s.grounded&&s.blocked&&s.feet.z>=-.51f&&s.feet.z<-.1f&&s.speed==0,"movement blocked by missing footprint; remains grounded");
+    before=s;
+    check(update_third_person(s,forward,.1f,short_ground)&&s.gait_phase==before.gait_phase,
+          "blocked movement doesn't fake distance/gait");
+    check(!update_third_person(s,forward,.1f,absent)&&!s.grounded&&s.blocked&&s.feet.z==before.feet.z,
+          "loss of loaded ground freezes motion");
+    bool hill=true;
+    const TerrainHeight camera_hill=[&](Vec3 p){return std::optional<float>(hill&&p.z>=1?3.0f:0.0f);};
+    check(initialize_third_person(s,{0,0,0},0,camera_hill)&&s.camera_obstructed&&s.camera_distance<1.3f&&
+          s.camera.position.z<1,"heightfield boom shortened before hill");
+    const auto shortened=s.camera_distance;hill=false;
+    check(update_third_person(s,{},.05f,camera_hill)&&!s.camera_obstructed&&s.camera_distance>shortened&&
+          s.camera_distance<limits.orbit_distance,"boom recovers smoothly");
+    hill=true;
+    check(update_third_person(s,{},.05f,camera_hill)&&s.camera_obstructed&&s.camera_distance<=shortened+.0001f,
+          "camera obstruction takes effect immediately");
+    auto pose=third_person_proxy_pose(rest);
+    check(pose.size()==proxy_part_count&&approx(pose[0].translation.y,2.9f)&&approx(pose[1].translation.y,3.52f)&&
+          approx(pose[2].translation.x,-.26f)&&approx(pose[4].translation.x,.26f),"ten local pivot rest poses");
+    check(approx(pose[6].translation.y,2.90f)&&approx(pose[7].translation.y,2.47f)&&
+          approx(pose[7].translation.x,-.12f)&&approx(pose[9].translation.x,.12f),"rest leg joint lengths");
+    running.gait_phase=half_pi;running.gait_weight=running.run_weight=1;running.facing_yaw=0;
+    pose=third_person_proxy_pose(running);
+    check(pose[6].rotation.x*pose[8].rotation.x<0&&pose[2].rotation.x*pose[4].rotation.x<0&&
+          pose[2].rotation.x*pose[6].rotation.x<0,"opposite limb swing during run");
+    for(const auto& bone:pose) {
+        const auto q=bone.rotation;
+        check(approx(q.x*q.x+q.y*q.y+q.z*q.z+q.w*q.w,1)&&std::isfinite(bone.translation.y),"finite unit limb rotations");
+    }
+    std::array<sky::SceneFrame,proxy_part_count> meshes;
+    for(auto& part:meshes) {
+        part.vertices={{{0,0,0},{.4f,.5f,.6f},{0,0,-1}},{{0,0,-.1f},{.4f,.5f,.6f},{0,0,-1}},
+                       {{.1f,0,0},{.4f,.5f,.6f},{0,0,-1}}};
+        part.indices={0,1,2};
+    }
+    check(initialize_third_person(s,{1,0,3},half_pi,flat),"mesh pose setup");
+    std::vector<sky::Vertex> v;std::vector<std::uint32_t> ix;
+    check(build_third_person_proxy_mesh(s,meshes,v,ix)&&v.size()==30&&ix.size()==30&&ix[27]==27&&ix.back()==29,
+          "all ten part vertices and indices assembled with rebasing");
+    check(approx(v[0].position.x,1)&&approx(v[0].position.y,2.9f)&&approx(v[1].position.x,1.1f)&&
+          approx(v[1].position.z,3)&&approx(v[0].normal.x,1)&&approx(v[0].normal.z,0),
+          "position and normal rotated in camera-compatible heading");
+    const auto vertex_capacity=v.capacity(),index_capacity=ix.capacity();
+    check(build_third_person_proxy_mesh(running,meshes,v,ix)&&v.capacity()==vertex_capacity&&ix.capacity()==index_capacity,
+          "dynamic arrays reused without static scene edits");
+    meshes[2].indices[1]=100;
+    check(!build_third_person_proxy_mesh(s,meshes,v,ix)&&v.empty()&&ix.empty(),"bad imported index rejected");
+    meshes[2].indices[1]=1;meshes[3].textures.resize(1);
+    check(!build_third_person_proxy_mesh(s,meshes,v,ix),"textured proxy unsupported explicitly");
+    meshes[3].textures.clear();
+    check(!build_third_person_proxy_mesh(s,std::span<const sky::SceneFrame>(meshes).first(9),v,ix),"wrong joint count rejected");
+    meshes[4].vertices[0].position.y=std::numeric_limits<float>::infinity();
+    check(!build_third_person_proxy_mesh(s,meshes,v,ix),"nonfinite imported mesh rejected");
+}
 }
 
 int main() {
     try {
-        parser_tests();vm_tests();ess_tests();math_tests();terrain_motion_tests();
+        parser_tests();vm_tests();ess_tests();math_tests();terrain_motion_tests();third_person_tests();
         std::string detail;check(technical_self_test(&detail),"technical probe");
         std::cout<<"runtime: "<<checks<<" checks passed; "<<detail<<'\n';
         return 0;

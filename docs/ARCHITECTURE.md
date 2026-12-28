@@ -22,3 +22,8 @@
 3. User supplies legally obtained original Data files; identify game edition and plugin/asset versions. Do not fetch files elsewhere.
 4. Integration tests for real cell/mesh streaming, complete load order/ESL semantics, shader/material/texture uploads, animations/physics and Papyrus native bindings.
 5. Quest and save compatibility, Skyrim core mechanics and performance testing on actual devices; not a promise of full compatibility or timeframe.
+
+## M3 runtime/data flow
+- Android system ZIP document picker -> read-only descriptor -> streaming C++ ZIP import -> unique app-private Data tree. Windows code is not loaded. Extraction and parsing are separate; report failure and preserve prior imports.
+- Imported-data mode -> DataLibrary -> unique Skyrim.esm index -> candidate exterior LAND -> actual static NIF references / supported diffuse DDS -> Vulkan preview; no guessed mod load order or replacement demo content. Missing assets or unsupported records are not fabricated.
+- Technical test location -> generated ESM/BSA/NIF/DDS -> same CELL importer -> one cached static Vulkan scene; third-person movement samples actual decoded LAND, and independently updates a ten-part technical avatar. This is numeric gait and heightfield testing, not Havok or Skyrim character animation.

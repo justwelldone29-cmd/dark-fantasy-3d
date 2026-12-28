@@ -64,6 +64,27 @@ bool validate_view(const SceneFrame& frame, std::string* reason) {
     return true;
 }
 
+bool validate_dynamic_mesh(const DynamicMesh& mesh, std::string* reason) {
+    auto reject = [reason](const char* text) {
+        if (reason) *reason = text;
+        return false;
+    };
+    if (mesh.vertices.size() > kMaxDynamicVertices || mesh.indices.size() > kMaxDynamicIndices)
+        return reject("dynamic mesh exceeds the renderer limits");
+    if (mesh.indices.size() % 3 || (mesh.indices.empty() && mesh.vertices.size() % 3))
+        return reject("dynamic mesh has partial triangles");
+    for (const Vertex& v : mesh.vertices) {
+        if (!finite(v.position) || !finite(v.color) || !finite(v.normal) ||
+            !std::isfinite(v.uv[0]) || !std::isfinite(v.uv[1]))
+            return reject("non-finite dynamic vertex data");
+    }
+    for (const auto i : mesh.indices) {
+        if (i >= mesh.vertices.size()) return reject("dynamic index outside vertex array");
+    }
+    if (reason) reason->clear();
+    return true;
+}
+
 bool validate_scene(const SceneFrame& frame, std::string* reason) {
     auto reject = [reason](const char* text) {
         if (reason) *reason = text;
@@ -156,6 +177,7 @@ void Renderer::shutdown() noexcept {}
 void Renderer::notify_resize() noexcept {}
 DrawResult Renderer::draw(const SceneFrame&) { return DrawResult::Fatal; }
 DrawResult Renderer::draw_cached(const SceneFrame&, std::uint64_t) { return DrawResult::Fatal; }
+DrawResult Renderer::draw_cached(const SceneFrame&, std::uint64_t, const DynamicMesh&) { return DrawResult::Fatal; }
 bool Renderer::ready() const noexcept { return false; }
 std::string Renderer::last_error() const { return impl_->error; }
 #endif

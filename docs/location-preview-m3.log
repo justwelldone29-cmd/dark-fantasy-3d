@@ -1,0 +1,7 @@
+PASS M3 original-format location fixture: generated TES5 world and BSA105 with 3 synthetic NIF meshes and CC0 diffuse DDS
+PASS M3 CELL/LAND/REFR/STAT -> BSA/NIF/DDS scene: 9 connected LAND cells, 184/184 placed references; 62241 vertices, 120392 triangles
+PASS M3 terrain sample / spawn and Vulkan frame: live LAND height callback, valid third-person starting point, indexed render batches
+3/3 checks passed. Technical interoperability only; Skyrim gameplay not tested.
+Native controller: 120 fixed simulation steps, 9.63006m displacement, 5.4m/s, gait phase 2.24897, grounded 1, blocked 0, camera boom 4.2m
+Technical proxy 1144 vertices / 2248 triangles; static geometry uploads=1, dynamic uploads=7, dynamic buffer allocations=2
+Headless Vulkan location preview: 960x540 (host software Vulkan, not Android device)

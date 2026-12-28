@@ -61,6 +61,25 @@ void check_pixel(const B& rgba,std::size_t pixel,std::array<std::uint8_t,4> expe
 std::size_t header_line_end(const B& b) {
     return std::size_t(std::find(b.begin(),b.end(),'\n')-b.begin())+1;
 }
+std::pair<sky::Vec3,sky::Vec3> technical_bounds(const sky::SceneFrame& f) {
+    check(!f.vertices.empty(),"technical fixture has no vertices");
+    sky::Vec3 lo=f.vertices.front().position,hi=lo;
+    for(const auto& v:f.vertices) {
+        lo={std::min(lo.x,v.position.x),std::min(lo.y,v.position.y),std::min(lo.z,v.position.z)};
+        hi={std::max(hi.x,v.position.x),std::max(hi.y,v.position.y),std::max(hi.z,v.position.z)};
+        check(near(std::hypot(v.normal.x,v.normal.y,v.normal.z),1.f),"technical fixture unit normal");
+        check(v.color.x>=0&&v.color.x<=1&&v.color.y>=0&&v.color.y<=1&&v.color.z>=0&&v.color.z<=1,"technical fixture RGB range");
+    }
+    check(!f.indices.empty()&&f.indices.size()%3==0,"technical fixture triangle list");
+    for(auto i:f.indices)check(i<f.vertices.size(),"technical fixture index range");
+    for(std::size_t i=0;i<f.indices.size();i+=3) {
+        const auto a=f.vertices[f.indices[i]].position,b=f.vertices[f.indices[i+1]].position,c=f.vertices[f.indices[i+2]].position;
+        const sky::Vec3 u{b.x-a.x,b.y-a.y,b.z-a.z},v{c.x-a.x,c.y-a.y,c.z-a.z};
+        check(std::hypot(u.y*v.z-u.z*v.y,u.z*v.x-u.x*v.z,u.x*v.y-u.y*v.x)>0,"technical fixture contains degenerate triangle");
+    }
+    check(f.textures.empty()&&f.batches.size()==1&&f.batches[0].first_index==0&&f.batches[0].index_count==f.indices.size()&&f.batches[0].texture_index==-1,"technical fixture one untextured batch");
+    return {lo,hi};
+}
 }
 int main(){
  try{
@@ -271,6 +290,39 @@ int main(){
         rejects([&]{(void)make_rgba8_dds(1,1,pixels);});
         rejects([&]{(void)make_rgba8_dds(0,4,pixels);});
         Limits lim;lim.max_decoded_bytes=15;rejects([&]{(void)make_rgba8_dds(2,2,pixels,false,lim);});
+    });
+    test("M3 placed-object NIF fixtures deterministic and grounded, bounded actual meshes",[]{
+        constexpr std::array kinds{TechnicalMesh::boulder,TechnicalMesh::conifer,TechnicalMesh::shrub};
+        constexpr std::array<std::size_t,3> verts{82,430,168},triangles{160,840,320};
+        constexpr std::array<float,3> heights{1.19f,6.45f,.77f};
+        for(std::size_t i=0;i<kinds.size();++i) {
+            const auto bytes=make_technical_mesh_nif(kinds[i]);
+            check(bytes==make_technical_mesh_nif(kinds[i]),"non-deterministic NIF generation");
+            auto d=parse_nif(bytes);
+            check(d.header.bs_version==100&&d.header.blocks.size()==2&&d.meshes.size()==1&&d.diagnostics.empty(),"technical NIF metadata");
+            auto& m=d.meshes.front();
+            check(m.world_transform_valid&&!m.has_skin&&m.has_normals&&m.has_colors&&!m.has_uv&&!normalised_diffuse_texture_path(m),"technical vertex layout/source metadata");
+            sky::SceneFrame f;append_nif_mesh(m,f,technical_mesh_units_per_meter);
+            auto [lo,hi]=technical_bounds(f);
+            check(f.vertices.size()==verts[i]&&f.indices.size()==triangles[i]*3,"placed fixture exact counts");
+            check(near(lo.y,0)&&near(hi.y,heights[i])&&lo.x<0&&hi.x>0&&lo.z<0&&hi.z>0,"ground-relative physical bounds");
+        }
+        rejects([]{(void)make_technical_mesh_nif(static_cast<TechnicalMesh>(999));});
+    });
+    test("M3 articulated technical avatar part geometry in exact pivot-local order",[]{
+        const auto parts=make_technical_avatar_parts();
+        constexpr std::array<float,10> ymin{0,0,-.325f,-.342f,-.325f,-.342f,-.453f,-.47f,-.453f,-.47f};
+        constexpr std::array<float,10> ymax{.62f,.31f,.037f,.029f,.037f,.029f,.025f,.026f,.025f,.026f};
+        std::size_t vertices=0,triangles=0;
+        for(std::size_t i=0;i<parts.size();++i) {
+            auto [lo,hi]=technical_bounds(parts[i]);
+            check(near(lo.y,ymin[i])&&near(hi.y,ymax[i]),"avatar joint-local Y bounds");
+            check(lo.x<0&&hi.x>0&&lo.z<0&&hi.z>0,"avatar joint-local horizontal bounds");
+            if(i==7||i==9)check(lo.z<-.20f&&hi.z<.1f,"avatar toes along -Z forward axis");
+            vertices+=parts[i].vertices.size();triangles+=parts[i].indices.size()/3;
+        }
+        check(vertices==1144&&triangles==2248,"avatar exact geometry budget");
+        check(parts[2].indices==parts[4].indices&&parts[3].indices==parts[5].indices&&parts[6].indices==parts[8].indices&&parts[7].indices==parts[9].indices,"symmetric part topology");
     });
     test("DDS legacy BC1 and exact known red/green block colors",[]{
         const auto b=make_test_dds();const auto image=parse_dds(b);

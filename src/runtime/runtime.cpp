@@ -1017,6 +1017,235 @@ TerrainMotionResult step_terrain_motion(Vec3 feet,Vec3 horizontal_velocity,float
 }
 
 namespace {
+constexpr double pi=3.1415926535897932384626433832795;
+constexpr double tau=2*pi;
+float wrapped_angle(double angle) noexcept {return static_cast<float>(std::remainder(angle,tau));}
+float blend_angle(float a,float b,float t) noexcept {
+    return wrapped_angle(double(a)+double(wrapped_angle(double(b)-a))*t);
+}
+float response(float rate,float dt) noexcept {return float(-std::expm1(-double(rate)*dt));}
+Vec3 vector_lerp(Vec3 a,Vec3 b,float t) noexcept {
+    return {std::lerp(a.x,b.x,t),std::lerp(a.y,b.y,t),std::lerp(a.z,b.z,t)};
+}
+Quat axis_x(float radians) noexcept {return {std::sin(radians*.5f),0,0,std::cos(radians*.5f)};}
+Quat axis_z(float radians) noexcept {return {0,0,std::sin(radians*.5f),std::cos(radians*.5f)};}
+Quat heading_rotation(float yaw) noexcept {return {0,-std::sin(yaw*.5f),0,std::cos(yaw*.5f)};}
+
+bool valid_third_limits(const ThirdPersonLimits& l) noexcept {
+    auto in=[](float x,float lo,float hi){return std::isfinite(x)&&x>=lo&&x<=hi;};
+    return valid_motion_limits(l.terrain) && in(l.walk_speed,.01f,64) &&
+        in(l.run_speed,l.walk_speed,64) && l.run_speed<=l.terrain.max_speed &&
+        in(l.acceleration,.01f,1000) && in(l.deceleration,.01f,1000) &&
+        in(l.facing_rate,.01f,1000) && in(l.orbit_rate,.01f,1000) &&
+        in(l.follow_rate,.01f,1000) && in(l.boom_return_rate,.01f,1000) &&
+        in(l.pivot_height,.1f,5) && l.pivot_height<=l.terrain.body_height &&
+        in(l.orbit_distance,.1f,100) && in(l.camera_clearance,0,l.pivot_height*.9f) &&
+        in(l.min_pitch,-1.45f,0) && in(l.max_pitch,l.min_pitch,1.45f) &&
+        in(l.max_look_delta,.001f,6.3f) && in(l.walk_stride,.1f,10) &&
+        in(l.run_stride,l.walk_stride,10) && in(l.fov_degrees,20,120) &&
+        l.boom_samples>0 && l.boom_samples<=64;
+}
+
+bool valid_third_state(const ThirdPersonState& s) noexcept {
+    return s.initialized && finite(s.feet) && finite(s.velocity) && finite(s.camera_focus) &&
+        finite(s.camera.position) && std::isfinite(s.camera.yaw) && std::isfinite(s.camera.pitch) &&
+        std::isfinite(s.camera.fov_degrees) && std::isfinite(s.facing_yaw) &&
+        std::isfinite(s.orbit_yaw) && std::isfinite(s.orbit_pitch) &&
+        std::isfinite(s.target_yaw) && std::isfinite(s.target_pitch) &&
+        std::isfinite(s.camera_distance) && s.camera_distance>=0 &&
+        std::isfinite(s.gait_phase) && s.gait_phase>=0 && s.gait_phase<float(tau)+1e-4f &&
+        std::isfinite(s.gait_weight) && s.gait_weight>=0 && s.gait_weight<=1 &&
+        std::isfinite(s.run_weight) && s.run_weight>=0 && s.run_weight<=1 &&
+        std::isfinite(s.speed) && s.speed>=0;
+}
+
+bool camera_sample_safe(Vec3 p,const TerrainHeight& height,const ThirdPersonLimits& l) {
+    if(!finite(p) || p.x<l.terrain.bounds.min.x || p.x>l.terrain.bounds.max.x ||
+       p.y<l.terrain.bounds.min.y || p.y>l.terrain.bounds.max.y ||
+       p.z<l.terrain.bounds.min.z || p.z>l.terrain.bounds.max.z) return false;
+    const auto h=height(p);
+    return h && std::isfinite(*h) && double(p.y)>=double(*h)+l.camera_clearance;
+}
+
+// The boom is conservatively shortened against the sampled heightfield, not a
+// collision trace against imported objects. Shoulder target smoothing is separate.
+bool update_orbit_camera(ThirdPersonState& s,const TerrainHeight& height,
+                         const ThirdPersonLimits& l,float dt,bool initial) {
+    const Vec3 wanted_focus{s.feet.x,s.feet.y+l.pivot_height,s.feet.z};
+    s.camera_focus=initial?wanted_focus:vector_lerp(s.camera_focus,wanted_focus,response(l.follow_rate,dt));
+    if(!camera_sample_safe(s.camera_focus,height,l)) s.camera_focus=wanted_focus;
+    if(!camera_sample_safe(s.camera_focus,height,l)) return false;
+    const float cos_pitch=std::cos(s.orbit_pitch);
+    const Vec3 forward{std::sin(s.orbit_yaw)*cos_pitch,std::sin(s.orbit_pitch),-std::cos(s.orbit_yaw)*cos_pitch};
+    float available=0;
+    for(std::uint32_t i=1;i<=l.boom_samples;++i) {
+        const float d=l.orbit_distance*float(i)/float(l.boom_samples);
+        if(!camera_sample_safe(add(s.camera_focus,mul(forward,-d)),height,l)) break;
+        available=d;
+    }
+    s.camera_obstructed=available+1e-5f<l.orbit_distance;
+    if(initial || available<s.camera_distance) s.camera_distance=available;
+    else s.camera_distance=std::min(available,std::lerp(s.camera_distance,available,response(l.boom_return_rate,dt)));
+    s.camera.position=add(s.camera_focus,mul(forward,-s.camera_distance));
+    if(!camera_sample_safe(s.camera.position,height,l)) {
+        // Defensive against a nonstationary callback: do not report an unsafe camera pose.
+        s.camera.position=s.camera_focus;
+        s.camera_distance=0;
+        s.camera_obstructed=true;
+    }
+    s.camera.yaw=s.orbit_yaw;
+    s.camera.pitch=s.orbit_pitch;
+    s.camera.fov_degrees=l.fov_degrees;
+    return finite(s.camera.position);
+}
+} // namespace
+
+bool initialize_third_person(ThirdPersonState& state,Vec3 spawn_feet,float yaw,
+                             const TerrainHeight& height,const ThirdPersonLimits& l) {
+    if(!std::isfinite(yaw)||!height||!valid_third_limits(l)) return false;
+    const auto ground=step_terrain_motion(spawn_feet,{},0,height,l.terrain);
+    if(!ground.grounded||ground.blocked) return false;
+    ThirdPersonState s;
+    s.feet=ground.feet;
+    s.facing_yaw=s.orbit_yaw=s.target_yaw=wrapped_angle(yaw);
+    s.orbit_pitch=s.target_pitch=std::clamp(-.30f,l.min_pitch,l.max_pitch);
+    s.grounded=true;
+    s.initialized=true;
+    if(!update_orbit_camera(s,height,l,0,true)) return false;
+    state=s;
+    return true;
+}
+
+bool update_third_person(ThirdPersonState& state,const ThirdPersonInput& in,float dt,
+                         const TerrainHeight& height,const ThirdPersonLimits& l) {
+    if(!valid_third_state(state)||!height||!valid_third_limits(l)||!std::isfinite(dt)||dt<0 ||
+       !std::isfinite(in.move_x)||!std::isfinite(in.move_y)||
+       !std::isfinite(in.look_yaw)||!std::isfinite(in.look_pitch)) return false;
+    ThirdPersonState s=state;
+    dt=std::min({dt,l.terrain.max_dt,.25f});
+    s.target_yaw=wrapped_angle(double(s.target_yaw)+std::clamp(in.look_yaw,-l.max_look_delta,l.max_look_delta));
+    s.target_pitch=std::clamp(s.target_pitch+std::clamp(in.look_pitch,-l.max_look_delta,l.max_look_delta),l.min_pitch,l.max_pitch);
+    const float orbit_response=response(l.orbit_rate,dt);
+    s.orbit_yaw=blend_angle(s.orbit_yaw,s.target_yaw,orbit_response);
+    s.orbit_pitch=std::clamp(std::lerp(s.orbit_pitch,s.target_pitch,orbit_response),l.min_pitch,l.max_pitch);
+    const double input_length=std::hypot(double(in.move_x),double(in.move_y));
+    const float inv=static_cast<float>(1.0/std::max(1.0,input_length));
+    const float mx=in.move_x*inv, mz=in.move_y*inv;
+    const float target_speed=in.run?l.run_speed:l.walk_speed;
+    const float sn=std::sin(s.orbit_yaw),cs=std::cos(s.orbit_yaw);
+    const Vec3 wanted{(cs*mx+sn*mz)*target_speed,0,(sn*mx-cs*mz)*target_speed};
+    const float rate=input_length>0?l.acceleration:l.deceleration;
+    const auto dx=double(wanted.x)-s.velocity.x,dz=double(wanted.z)-s.velocity.z;
+    const auto difference=std::hypot(dx,dz);
+    if(difference>0) {
+        const double ratio=std::min(1.0,double(rate)*dt/difference);
+        s.velocity={float(double(s.velocity.x)+dx*ratio),0,float(double(s.velocity.z)+dz*ratio)};
+    } else s.velocity=wanted;
+    const auto before=s.feet;
+    const auto movement=step_terrain_motion(s.feet,s.velocity,dt,height,l.terrain);
+    if(!movement.grounded) {
+        state.grounded=false;state.blocked=true;state.speed=0;state.velocity={};
+        return false;
+    }
+    s.feet=movement.feet;
+    s.grounded=true;
+    s.blocked=movement.blocked;
+    const double actual_dx=double(s.feet.x)-before.x,actual_dz=double(s.feet.z)-before.z;
+    const double travelled=std::hypot(actual_dx,actual_dz);
+    s.speed=dt>0?float(std::min(double(l.run_speed),travelled/dt)):state.speed;
+    if(dt>0 && movement.blocked) {
+        // Do not accumulate velocity against a blocked edge; retain sliding motion.
+        if(travelled>0) s.velocity={float(actual_dx/travelled*s.speed),0,float(actual_dz/travelled*s.speed)};
+        else s.velocity={};
+    }
+    if(travelled>1e-7) {
+        const float desired_facing=float(std::atan2(actual_dx,-actual_dz));
+        s.facing_yaw=blend_angle(s.facing_yaw,desired_facing,response(l.facing_rate,dt));
+    }
+    const float target_run=l.run_speed>l.walk_speed?std::clamp((s.speed-l.walk_speed)/(l.run_speed-l.walk_speed),0.0f,1.0f):0.0f;
+    s.run_weight=std::lerp(s.run_weight,target_run,response(12,dt));
+    s.gait_weight=std::lerp(s.gait_weight,std::clamp(s.speed/l.walk_speed,0.0f,1.0f),response(14,dt));
+    const float stride=std::lerp(l.walk_stride,l.run_stride,s.run_weight);
+    s.gait_phase=float(std::fmod(double(s.gait_phase)+travelled/stride*tau,tau));
+    if(!update_orbit_camera(s,height,l,dt,false)) return false;
+    state=s;
+    return true;
+}
+
+std::array<Transform,proxy_part_count> third_person_proxy_pose(const ThirdPersonState& s) {
+    if(!valid_third_state(s)) throw std::invalid_argument("invalid technical avatar motion state");
+    std::array<Transform,proxy_part_count> p{};
+    auto part=[&](ProxyPart which)->Transform&{return p[static_cast<std::size_t>(which)];};
+    constexpr float thigh=.43f,upper_arm=.30f;
+    const float phase=s.gait_phase;
+    const float weight=s.gait_weight,run=s.run_weight;
+    const float left_swing=std::sin(phase),right_swing=-left_swing;
+    // Slight root lift prevents an approximate sole passing below the sampled foot plane.
+    const float bounce=weight*(.016f+.027f*run)*(1-std::cos(2*phase));
+    const Transform root{{s.feet.x,s.feet.y+.90f+bounce,s.feet.z},heading_rotation(s.facing_yaw),1};
+    const float lean=(.045f+.14f*run)*weight;
+    part(ProxyPart::Torso)=compose_transform(root,{{},axis_x(-lean),1});
+    part(ProxyPart::Head)=compose_transform(part(ProxyPart::Torso),{{0,.62f,0},axis_x(lean*.65f),1});
+    auto arm=[&](ProxyPart upper,ProxyPart lower,float side,float leg_swing) {
+        const float swing=-leg_swing*weight*(.34f+.38f*run);
+        const float elbow=weight*(.22f+.63f*run+std::max(0.0f,-leg_swing)*.20f);
+        const Quat shoulder=multiply(axis_x(swing),axis_z(side*.08f));
+        part(upper)=compose_transform(part(ProxyPart::Torso),{{side*.26f,.48f,0},shoulder,1});
+        part(lower)=compose_transform(part(upper),{{0,-upper_arm,0},axis_x(elbow),1});
+    };
+    arm(ProxyPart::LeftUpperArm,ProxyPart::LeftLowerArm,-1,left_swing);
+    arm(ProxyPart::RightUpperArm,ProxyPart::RightLowerArm,1,right_swing);
+    auto leg=[&](ProxyPart upper,ProxyPart lower,float side,float swing) {
+        const float hip=swing*weight*(.44f+.49f*run);
+        const float knee=-weight*(.10f+std::max(0.0f,-swing)*(.55f+.42f*run));
+        part(upper)=compose_transform(root,{{side*.12f,0,0},axis_x(hip),1});
+        part(lower)=compose_transform(part(upper),{{0,-thigh,0},axis_x(knee),1});
+    };
+    leg(ProxyPart::LeftThigh,ProxyPart::LeftShin,-1,left_swing);
+    leg(ProxyPart::RightThigh,ProxyPart::RightShin,1,right_swing);
+    return p;
+}
+
+bool build_third_person_proxy_mesh(const ThirdPersonState& s,std::span<const SceneFrame> parts,
+                                  std::vector<Vertex>& vertices,std::vector<std::uint32_t>& indices) {
+    vertices.clear();indices.clear();
+    constexpr std::size_t max_vertices=100'000,max_indices=300'000;
+    if(!valid_third_state(s)||parts.size()!=proxy_part_count)return false;
+    std::size_t vertex_count=0,index_count=0;
+    for(const auto& part:parts) {
+        if(part.vertices.empty()||part.indices.empty()||part.indices.size()%3||!part.textures.empty()||
+            part.vertices.size()>max_vertices-vertex_count||part.indices.size()>max_indices-index_count)
+            return false;
+        for(const auto& batch:part.batches) if(batch.texture_index!=-1)return false;
+        for(const auto i:part.indices) if(i>=part.vertices.size())return false;
+        for(const auto& v:part.vertices) {
+            if(!finite(v.position)||!finite(v.color)||!finite(v.normal)||
+               !std::isfinite(v.uv[0])||!std::isfinite(v.uv[1]) ||
+               std::hypot(double(v.normal.x),double(v.normal.y),double(v.normal.z))==0)return false;
+        }
+        vertex_count+=part.vertices.size();index_count+=part.indices.size();
+    }
+    const auto pose=third_person_proxy_pose(s);
+    vertices.reserve(vertex_count);indices.reserve(index_count);
+    for(std::size_t i=0;i<parts.size();++i) {
+        const auto base=static_cast<std::uint32_t>(vertices.size());
+        const auto& t=pose[i];
+        for(auto v:parts[i].vertices) {
+            v.position=add(t.translation,rotate(t.rotation,mul(v.position,t.scale)));
+            v.normal=rotate(t.rotation,v.normal);
+            const double n=std::hypot(double(v.normal.x),double(v.normal.y),double(v.normal.z));
+            if(!finite(v.position)||!finite(v.normal)||!std::isfinite(n)||n==0) {
+                vertices.clear();indices.clear();return false;
+            }
+            v.normal={float(v.normal.x/n),float(v.normal.y/n),float(v.normal.z/n)};
+            vertices.push_back(v);
+        }
+        for(const auto index:parts[i].indices)indices.push_back(base+index);
+    }
+    return true;
+}
+
+namespace {
 struct FixtureWriter {
     std::vector<std::uint8_t> b;
     void byte(std::uint8_t x){b.push_back(x);}

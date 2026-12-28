@@ -173,4 +173,17 @@ std::vector<std::uint8_t> make_rgba8_dds(std::uint32_t width, std::uint32_t heig
                                          Bytes rgba, bool srgb = true,
                                          const Limits& limits = {});
 
+// Original static geometry diagnostics for M3. Every model is serialized to
+// BS100 NIF and decoded by the real asset path; native units are 70 per metre.
+// Ground-origin natural proxies exercise placed references, not Skyrim art.
+enum class TechnicalMesh { boulder, conifer, shrub };
+inline constexpr float technical_mesh_units_per_meter=70.0f;
+std::vector<std::uint8_t> make_technical_mesh_nif(TechnicalMesh kind);
+
+// Ten independent joint-local meshes for a non-game technical mannequin.
+// Same order as runtime third-person pose; each immutable part is imported
+// through the static NIF parser then converted to engine Y-up metres.
+// These are rigid articulated proxy pieces, not skin/HKX animation assets.
+std::array<sky::SceneFrame,10> make_technical_avatar_parts();
+
 } // namespace sky::assets

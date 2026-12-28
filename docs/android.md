@@ -1,15 +1,16 @@
-# Android ARM64 build and native application boundary (M2)
+# Android ARM64 build and native application boundary (M3)
 
 **This is an interoperability test application, not a standalone RPG or a Skyrim launch.**
 The APK contains the original C++20 loaders/probe, native Vulkan renderer and a
 small Android Java `NativeActivity` wrapper for diagnostics and Storage Access
 Framework (SAF). It contains no Bethesda game executables or resources and no
-Winlator/Wine/Box64 compatibility layer. M2 defaults to a nine-cell technical
-LAND heightfield, streamed from a newly generated TES5-format fixture; the
-CC0 photo texture is extracted from a synthetic BSA105 and decoded from DDS.
-The original M1 format/mesh probe remains selectable. Neither contains a
-playable world, Bethesda data, cities, characters or gameplay. Nothing is
-substituted when imported technical geometry is missing or rejected.
+Winlator/Wine/Box64 compatibility layer. M3's main menu offers a technical
+location comprising nine synthetic TES5 CELL/LAND records and imported test
+NIF placements, with a third-person original test mannequin. M1 and M2 probe
+modes remain separate. Original game data can be imported from the user's
+whole-game ZIP for a limited **real** Skyrim.esm exterior CELL preview. It is
+not a complete game launch, and the test location is never substituted for
+failed original-data import. No original game resources are bundled.
 
 ## Build (Linux x86_64 host)
 
@@ -48,13 +49,13 @@ published. For a CI runner, use the same commands and a securely supplied
 `SKY_ANDROID_KEYPASS` if signing with a separate authorized key. A newly generated
 CI debug key does not update an installation signed by the local key.
 
-The version defaults are **0.1.1-m2**, version code **2**, package
-`org.skycompat.engine`, compatible with the M1 installation if the same local
+The version defaults are **0.1.2-m3**, version code **3**, package
+`org.skycompat.engine`, compatible with the M1/M2 installations if the same local
 signing key is reused. The native binary is compiled via Android NDK `aarch64-linux-android26-clang++`
 and links Android, log, Vulkan, zlib, and platform C libraries; C++ runtime is
 statically linked. It exports `ANativeActivity_onCreate` (official NDK
-`android_native_app_glue.c`) and JNI methods for reset, mode switching, and
-read-only document metadata indexing. The SDK's
+`android_native_app_glue.c`) and JNI methods for reset, mode switching, read-only document metadata indexing,
+whole-game ZIP Data extraction, and actual imported CELL preparation/display. The SDK's
 `aapt2`, `d8`, `zipalign` and `apksigner` build the real native APK. `extractNativeLibs=false`,
 linker `max-page-size`/`common-page-size=16384`, and `zipalign -P 16` address
 Android 15+ devices that use 16 KiB pages. Structural alignment is verified;
@@ -62,55 +63,95 @@ actual behavior on a 16 KiB physical Android device is still untested.
 
 ## Native lifecycle / input
 
-- `android_main` creates only the app-private technical fixtures. The default
-  `sky::probe::run_terrain_probe` imports nine adjacent exterior CELL/LAND
-  heightfields, with a DDS texture decoded through the BSA resource path;
-  M1 `run_technical_probe` remains a separate format-test mode. Each selected
-  fixture is prepared once per native activity and validated; failed terrain
-  checks are not mislabeled as a successful landscape render.
+- At launch the Activity presents a Russian-friendly main menu: **Тестовая
+  локация**, **Импортировать ZIP игры**, **Открыть импортированные данные**,
+  M2 terrain survey, M1 format tests, and separate Data folder diagnostics.
+  The default technical mode imports the synthetic test-location fixture from
+  generated ESM/BSA/NIF/DDS records. The test mannequin consists of ten separate
+  original NIF parts, posed by the native runtime; it is not a Skyrim actor.
 - `APP_CMD_INIT_WINDOW` initializes Vulkan using `ANativeWindow`; resize/config
   events notify renderer; `APP_CMD_TERM_WINDOW` and destruction release
   resources. Lost surface waits for a new native window. Render and lifecycle
   events stay serialized on the NDK app_glue native worker thread. Focus/pause
   controls the drawing loop. `DrawResult::Presented` is the only success
   condition for a rendered native frame; no GPU-independent fallback is claimed.
-- Right-half drag orbits the terrain target with safe pitch limits; left-half
-  drag pans over its bounds. Pinching using two fingers on the right half
-  zooms. In Format Probe mode, the original look/move behavior remains.
-  Reset returns to the actual fixture camera. These are inspection-camera
-  controls, **not gameplay or walking collision**. Stable mesh/texture content
-  is passed through `Renderer::draw_cached` with separate immutable revisions;
-  on idle the native looper sleeps, drawing only on input, mode/surface changes,
-  or transient retry. JNI requests wake the looper instead of polling.
-- M1's `addContentView` overlay was not visible in the user's phone screenshot.
-  M2 uses a separate app-attached non-focusable `PopupWindow` (no overlay or
-  system permissions) with **DIAGNOSTICS / FORMAT or TERRAIN PROBE / RESET VIEW /
-  SELECT DATA**. A four-zone native top-band tap fallback is retained. The
-  compact panel reports actual checks/cell/triangle/texture counts and successful
-  presentations; detailed probe and folder-index results are in Diagnostics.
-  The presentation count is not FPS because idle frames are skipped. Native UI
-  callbacks use JNI, attach to JavaVM as required and dispatch Java views to the
-  UI thread. Popup composition and M2 touch on a physical Android device still
-  need user confirmation.
-- Native status logs use tag `SkyCompat`. Example phone test (after sideloading
-  with explicit user consent): `adb logcat -s SkyCompat`, open diagnostics,
-  verify actual Vulkan successful presentations, move/zoom/reset camera, switch
-  modes, rotate/background/return and confirm no repeated Vulkan failures.
+- In **Test location** mode, left-half drag is an analog movement control;
+  large displacement runs, smaller displacement walks. Right-half drag orbits
+  the camera around the test mannequin. Movement samples imported LAND
+  terrain, follows bounded slope/step/footprint rules, and updates a
+  distance-driven gait and follow camera. A reset returns to the validated
+  spawn. This is technical locomotion, not Skyrim animation/Havok or gameplay.
+  Static terrain and placed geometry stay cached; only the separate dynamic
+  avatar mesh is updated. When fingers lift, the loop finishes deceleration
+  and camera smoothing, then sleeps.
+- M2 terrain survey and real imported CELL mode use left-half pan, right-half
+  orbit and two-finger right-half pinch zoom. M1 format probe keeps look/move.
+  The real imported preview has **no test mannequin and no gameplay**.
+- A separate app-attached non-focusable `PopupWindow` (no overlay or system
+  permissions) supplies **МЕНЮ / ОТЧЁТ / СБРОС / ИМПОРТ ZIP**. Native top-band
+  quarter zones are also available if an OEM hides that panel. Menu and status
+  labels distinguish synthetic test scene from real imported CELL preview.
+  Actual successful presentations are counted, but this count is not FPS.
+  Native JNI callbacks dispatch Java views to the UI thread; game extraction
+  and real CELL preparation use a separate I/O executor. The native looper
+  wakes on explicit mode requests and renders only dirty/active frames.
+- Native status logs use tag `SkyCompat`. Physical phone test: install the APK,
+  choose Test location, drag left to run and right to orbit, reset, choose M2/M1
+  modes, rotate/background/return and verify successful Vulkan presentations.
+  Then choose the user's local legal ZIP, check progress/optional cancellation,
+  open imported data and inspect the actual index before optionally showing
+  a real supported CELL. No complete gameplay or device FPS is claimed.
+
+## Whole-game ZIP import (M3)
+
+**Импортировать ZIP игры** launches `ACTION_OPEN_DOCUMENT`, with read access
+only to the explicitly selected document. A ZIP can contain the entire
+PC installation, including an enclosing game folder; the C++ importer searches
+for an unambiguous supported Skyrim Data root. It never launches or extracts
+Windows EXEs/DLLs, and copies only supported game-data files. ZIP32/ZIP64,
+stored/deflate entries, CRC, path, count, size and free-space checks are handled
+by the native importer. Nonregular/nonseekable provider descriptors are
+rejected; choose a truly local ZIP when a cloud provider supplies a pipe.
+There is no broad-storage/network permission and no download of game resources.
+
+Java opens a temporary read-only `ParcelFileDescriptor`, passes its borrowed
+FD through JNI, and closes it after native extraction returns. `import_fd`
+uses bounded streaming and its own duplicate; `onZipProgress` reports bytes
+and file count with throttled UI updates, while cancellation is polled during
+native staging. The root is app-specific external `files/skyrim_imports`
+(when mounted; otherwise internal app `files/skyrim_imports`). The importer
+commits a new unique private directory only after all checks; failures/cancel
+clean only the current staging data, preserving all prior imports. The saved
+preference contains the committed Data path, checked against app-private roots.
+Original ZIP and game files are never sent to any server. Removing the app's
+data or uninstalling can delete its extracted copy; retain the original ZIP.
+
+**Открыть импортированные данные** takes that previously committed directory
+through `run_imported_cell_probe` on the I/O executor. It uses actual file
+indexes and attempts one supported Skyrim.esm exterior CELL with deterministic
+master-only policy; no guessed mod load order. Report lists real checks and
+limitations. Only if the returned frame passes native geometry validation is a
+**Показать ячейку** action offered. The app then switches to the imported static
+preview with its own cached geometry revision. When geometry cannot be decoded,
+the actual report remains available and no synthetic fixture is substituted.
+No imported actor, quests, Papyrus game runtime or full terrain/shader behavior
+is claimed. Synthetic whole-game ZIP host tests verify the pipeline; user game
+files and Android document-provider behavior are not yet tested on device.
 
 ## User-owned files (SAF)
 
-`SELECT DATA` launches the OS `ACTION_OPEN_DOCUMENT_TREE` picker. It requests a
+The separate menu action **Папка Data** launches the OS `ACTION_OPEN_DOCUMENT_TREE` picker. It requests a
 read grant and persists it when the provider permits it. Only the selected
 folder's immediate child metadata are queried, with a 4096-entry cap. UI
 reports counts for `.esm/.esp/.esl`, `.bsa`, `.nif`, `.dds`, `.pex` and whether
 `Skyrim.esm` is present by name. This is not content verification or full Data
 loading. The app does not request broad filesystem access or network
 permissions. A previous retained grant is released when replaced by a newly
-selected folder; no external game content is copied, uploaded or bundled.
+selected folder; no external game content is copied, uploaded or bundled by this separate folder metadata action.
 
 M2 wires `SkyActivity.openSelectedTopLevelFile(name)` and its common opener
 through JNI to the native format parsers. On explicit folder selection, or the
-Diagnostics **Index Data** action, the I/O worker opens an exact, uniquely
+Diagnostics **Индекс Data** action, the I/O worker opens an exact, uniquely
 listed `Skyrim.esm` (case-insensitive basename) and one deterministic BSA
 (first exact unambiguous listed archive name). `ContentResolver` opens these
 read-only, and Java closes the detached FD after JNI returns. Native
@@ -135,7 +176,8 @@ only enumerates metadata until the user expressly requests Index Data.
   and [NDK downloads](https://developer.android.com/ndk/downloads). Archive IDs
   and SHA-1 checks are recorded in `tools/android-setup.sh`.
 - [Android Storage Access Framework](https://developer.android.com/training/data-storage/shared/documents-files)
-  and [Intent ACTION_OPEN_DOCUMENT_TREE](https://developer.android.com/reference/android/content/Intent#ACTION_OPEN_DOCUMENT_TREE).
+  and [Intent ACTION_OPEN_DOCUMENT_TREE](https://developer.android.com/reference/android/content/Intent#ACTION_OPEN_DOCUMENT_TREE),
+  [ACTION_OPEN_DOCUMENT](https://developer.android.com/reference/android/content/Intent#ACTION_OPEN_DOCUMENT).
 - [PopupWindow](https://developer.android.com/reference/android/widget/PopupWindow)
   and [window focus flags](https://developer.android.com/reference/android/view/WindowManager.LayoutParams).
 - Technical fixture photo: [Leafy Grass](https://polyhaven.com/a/leafy_grass),
@@ -161,7 +203,8 @@ architecture and PT_LOAD alignments, exported native entry points, absence of
 ARM64-only ABI, DEX and absence of bundled `.esm/.esp/.esl/.bsa/.nif/.dds/.pex/.ess`
 game files. Android SDK manifest, signature and alignment reports are provided
 in build output. M1 installation/triangle rendering was confirmed by the user's physical
-phone screenshot. M2 is separately cross-compiled and structurally verified;
-the local ADB environment has no connected device. M2 terrain rendering,
-SAF provider indexing, overlay and touch are not yet verified on a physical
-Android device; no Android FPS or full original-game compatibility is asserted.
+phone screenshot. M3 is separately cross-compiled and structurally verified;
+the local ADB environment has no connected device. M3 location running,
+whole-game ZIP import, real CELL preview, SAF provider indexing, overlay and
+touch are not yet verified on a physical Android device; no Android FPS or
+full original-game compatibility is asserted.

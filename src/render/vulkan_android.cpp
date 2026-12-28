@@ -232,7 +232,7 @@ struct Renderer::Impl {
         void* mapped = nullptr;
         bool coherent = false;
     };
-    Buffer vertices, indices, texture_staging;
+    Buffer vertices, indices, dynamic_vertices, dynamic_indices, texture_staging;
     struct GpuTexture {
         VkImage image = VK_NULL_HANDLE;
         VkDeviceMemory memory = VK_NULL_HANDLE;
@@ -345,6 +345,8 @@ struct Renderer::Impl {
             destroy_swapchain();
             destroy_buffer(vertices);
             destroy_buffer(indices);
+            destroy_buffer(dynamic_vertices);
+            destroy_buffer(dynamic_indices);
             destroy_texture_system();
 #ifdef SKY_RENDER_TEST_HEADLESS
             destroy_buffer(readback);
@@ -1102,7 +1104,8 @@ struct Renderer::Impl {
         cached_texture_count = frame.textures.size();
     }
 
-    void record(const SceneFrame& frame,uint32_t image_index,const Matrix4& matrix) {
+    void record(const SceneFrame& frame,const DynamicMesh* dynamic_mesh,
+                uint32_t image_index,const Matrix4& matrix) {
         check(vkResetCommandBuffer(command,0),"vkResetCommandBuffer");
         VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
         begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
@@ -1117,7 +1120,8 @@ struct Renderer::Impl {
         pass.clearValueCount = static_cast<uint32_t>(clear.size());
         pass.pClearValues = clear.data();
         vkCmdBeginRenderPass(command,&pass,VK_SUBPASS_CONTENTS_INLINE);
-        if (!frame.vertices.empty()) {
+        const bool has_dynamic = dynamic_mesh && !dynamic_mesh->vertices.empty();
+        if (!frame.vertices.empty() || has_dynamic) {
             const VkViewport viewport{0,0,static_cast<float>(extent.width),static_cast<float>(extent.height),0,1};
             const VkRect2D scissor{{0,0},extent};
             vkCmdSetViewport(command,0,1,&viewport);
@@ -1132,7 +1136,6 @@ struct Renderer::Impl {
             vkCmdPushConstants(command,pipeline_layout,VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
                                0,sizeof(constants),&constants);
             const VkDeviceSize offset = 0;
-            vkCmdBindVertexBuffers(command,0,1,&vertices.buffer,&offset);
             VkDescriptorSet bound = VK_NULL_HANDLE;
             const auto bind_texture = [&](int32_t index) {
                 VkDescriptorSet descriptor = index < 0 ? white.descriptor : textures[static_cast<std::size_t>(index)].descriptor;
@@ -1142,20 +1145,36 @@ struct Renderer::Impl {
                     bound = descriptor;
                 }
             };
-            if (!frame.indices.empty()) {
-                vkCmdBindIndexBuffer(command,indices.buffer,0,VK_INDEX_TYPE_UINT32);
-                if (frame.batches.empty()) {
-                    bind_texture(-1);
-                    vkCmdDrawIndexed(command,static_cast<uint32_t>(frame.indices.size()),1,0,0,0);
-                } else {
-                    for (const auto& batch : frame.batches) {
-                        bind_texture(batch.texture_index);
-                        vkCmdDrawIndexed(command,batch.index_count,1,batch.first_index,0,0);
+            if (!frame.vertices.empty()) {
+                vkCmdBindVertexBuffers(command,0,1,&vertices.buffer,&offset);
+                if (!frame.indices.empty()) {
+                    vkCmdBindIndexBuffer(command,indices.buffer,0,VK_INDEX_TYPE_UINT32);
+                    if (frame.batches.empty()) {
+                        bind_texture(-1);
+                        vkCmdDrawIndexed(command,static_cast<uint32_t>(frame.indices.size()),1,0,0,0);
+                    } else {
+                        for (const auto& batch : frame.batches) {
+                            bind_texture(batch.texture_index);
+                            vkCmdDrawIndexed(command,batch.index_count,1,batch.first_index,0,0);
+                        }
                     }
+                } else {
+                    bind_texture(-1);
+                    vkCmdDraw(command,static_cast<uint32_t>(frame.vertices.size()),1,0,0);
                 }
-            } else {
+            }
+            // The actor uses its own buffers but the same attachment and
+            // push constants: static terrain/structures occlude it normally.
+            // Bind an opaque white texture independent of preceding batches.
+            if (has_dynamic) {
+                vkCmdBindVertexBuffers(command,0,1,&dynamic_vertices.buffer,&offset);
                 bind_texture(-1);
-                vkCmdDraw(command,static_cast<uint32_t>(frame.vertices.size()),1,0,0);
+                if (!dynamic_mesh->indices.empty()) {
+                    vkCmdBindIndexBuffer(command,dynamic_indices.buffer,0,VK_INDEX_TYPE_UINT32);
+                    vkCmdDrawIndexed(command,static_cast<uint32_t>(dynamic_mesh->indices.size()),1,0,0,0);
+                } else {
+                    vkCmdDraw(command,static_cast<uint32_t>(dynamic_mesh->vertices.size()),1,0,0);
+                }
             }
         }
         vkCmdEndRenderPass(command);
@@ -1193,10 +1212,13 @@ struct Renderer::Impl {
         check(vkEndCommandBuffer(command),"vkEndCommandBuffer");
     }
 
-    DrawResult render(const SceneFrame& frame,std::optional<uint64_t> revision) {
+    DrawResult render(const SceneFrame& frame,std::optional<uint64_t> revision,
+                      const DynamicMesh* dynamic_mesh = nullptr) {
         if (!active) return surface_lost ? DrawResult::SurfaceLost : DrawResult::Fatal;
         const bool same_content = static_cache_match(frame,revision);
         if (same_content ? !validate_view(frame,&error) : !validate_scene(frame,&error))
+            return DrawResult::InvalidFrame;
+        if (dynamic_mesh && !validate_dynamic_mesh(*dynamic_mesh,&error))
             return DrawResult::InvalidFrame;
         if ((rebuild || !swapchain) && !recreate_swapchain()) return DrawResult::Retry;
         const VkResult waited = vkWaitForFences(device,1,&fence,VK_TRUE,kWaitNs);
@@ -1211,6 +1233,25 @@ struct Renderer::Impl {
             remember_scene(frame,revision);
 #ifdef SKY_RENDER_TEST_HEADLESS
             ++test_stats.geometry_uploads;
+#endif
+        }
+        // All previous graphics access has completed. Reuse geometrically
+        // grown mapped buffer allocations; only the small posed mesh is
+        // copied during camera/actor motion, never the static world buffers.
+        if (dynamic_mesh && !dynamic_mesh->vertices.empty()) {
+#ifdef SKY_RENDER_TEST_HEADLESS
+            const auto prior_vertices_capacity = dynamic_vertices.capacity;
+            const auto prior_indices_capacity = dynamic_indices.capacity;
+#endif
+            upload(dynamic_vertices,VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,dynamic_mesh->vertices.data(),
+                   sizeof(Vertex)*dynamic_mesh->vertices.size());
+            upload(dynamic_indices,VK_BUFFER_USAGE_INDEX_BUFFER_BIT,dynamic_mesh->indices.data(),
+                   sizeof(uint32_t)*dynamic_mesh->indices.size());
+#ifdef SKY_RENDER_TEST_HEADLESS
+            ++test_stats.dynamic_geometry_uploads;
+            test_stats.dynamic_buffer_reallocations +=
+                (dynamic_vertices.capacity != prior_vertices_capacity) +
+                (dynamic_indices.capacity != prior_indices_capacity);
 #endif
         }
 #ifdef SKY_RENDER_TEST_HEADLESS
@@ -1228,7 +1269,7 @@ struct Renderer::Impl {
         if (result == VK_SUBOPTIMAL_KHR) rebuild = true;
         else check(result,"vkAcquireNextImageKHR");
         if (index >= images.size()) throw std::runtime_error("invalid acquired image index");
-        record(frame,index,matrix);
+        record(frame,dynamic_mesh,index,matrix);
         // Reset only after successful acquisition and recording. Resetting
         // before OUT_OF_DATE/TIMEOUT would leave an unsignaled fence.
         check(vkResetFences(device,1,&fence),"vkResetFences");
@@ -1296,6 +1337,16 @@ DrawResult Renderer::draw_cached(const SceneFrame& frame,std::uint64_t content_r
     auto& p = *impl_;
     try {
         return p.render(frame,content_revision);
+    } catch (const std::exception& e) {
+        p.fail(e);
+        return p.surface_lost ? DrawResult::SurfaceLost : DrawResult::Fatal;
+    }
+}
+DrawResult Renderer::draw_cached(const SceneFrame& frame,std::uint64_t content_revision,
+                                 const DynamicMesh& dynamic_mesh) {
+    auto& p = *impl_;
+    try {
+        return p.render(frame,content_revision,&dynamic_mesh);
     } catch (const std::exception& e) {
         p.fail(e);
         return p.surface_lost ? DrawResult::SurfaceLost : DrawResult::Fatal;

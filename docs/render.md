@@ -1,4 +1,4 @@
-# Native Vulkan mesh/material rendering — M2
+# Native Vulkan mesh/material rendering — M3
 
 ## Scope and implementation
 
@@ -6,7 +6,9 @@ This is an original C++20 native Vulkan backend for inspecting imported
 Skyrim-compatible mesh and texture data, **not** an independent game or
 a graphics emulator. The renderer contains no game scenery, art, or
 proprietary data. M2 adds textured imported meshes and technical terrain
-inspection; original Skyrim content is still pending legal local files.
+inspection. M3 adds a small, independently streamed dynamic mesh for the
+third-person controller/animation inspection proxy; original Skyrim content
+is still pending legal local files.
 
 - Android API 26+ on ARM64. `ANativeWindow` is acquired/released by the
   renderer; the caller serializes lifecycle events and rendering on one
@@ -59,7 +61,16 @@ inspection; original Skyrim content is still pending legal local files.
   for ANY vertex/index/batch/texture change; addresses/sizes are also
   checked. Legacy `draw(frame)` revalidates/uploads mesh data and compares
   texture content exactly; stable textures are retained across resize.
-  One present
+  M3 `draw_cached(frame, content_revision, dynamic_mesh)` adds a separate
+  world-space CPU-posed mesh (vertex RGB/normals, white fallback material),
+  indexed or non-indexed, in the same camera/light/fog/depth pass. Dynamic
+  buffers grow geometrically and are reused after the graphics fence; only
+  the pose vertices and indices are copied for actor-camera movement.
+  The static scene revision stays unchanged when the pose changes, and
+  an empty dynamic mesh hides the previous actor. Dynamic mesh bounds are
+  65,536 vertices and 196,608 indices; malformed/non-finite pose geometry
+  returns `InvalidFrame` before touching GPU data. There is no GPU skeletal
+  animation or dynamic texture support in this path. One present
   semaphore per acquired swapchain image, reused only after acquisition of
   that image. Graphics fence reset only immediately before submission; a
   zero-size surface, acquire timeout, or out-of-date swapchain cannot leave
@@ -81,6 +92,10 @@ if (!renderer.initialize(native_window)) {
 // Supply real SceneFrame vertex/index data or an intentionally minimal
 // technical terrain or NIF test mesh. For a stable probe:
 // renderer.draw_cached(frame, revision); // advance revision on content change
+// For an independently posed inspection mesh, fill these two arrays with
+// world-space Y-up vertices and indices. They may change on every frame.
+sky::render::DynamicMesh actor;
+// renderer.draw_cached(frame, revision, actor);
 // Otherwise renderer.draw(frame) validates and uploads new content.
 // Call notify_resize() on NativeActivity resize and handle DrawResult.
 // On APP_CMD_TERM_WINDOW:
@@ -109,9 +124,9 @@ g++ -std=c++20 -Wall -Wextra -Werror -Iinclude \\
 /tmp/sky-render-core-test
 ```
 
-Result: **44 checks passed**, including malformed mesh/index/vertex/normal/UV fields, texture and batch limits, mip-chain layout,
+Result: **55 checks passed**, including malformed mesh/index/vertex/normal/UV fields, texture and batch limits, mip-chain layout,
 camera translation, yaw/pitch, near/far Vulkan depth, aspect ratio, Y flip,
-and explicit rejection of a host presentation fallback.
+dynamic mesh bounds/validation, and explicit rejection of a host presentation fallback.
 
 ### 2. ARM64 compile/link check (real Android NDK)
 
@@ -188,7 +203,7 @@ directory, `LD_LIBRARY_PATH` to the extracted layer's lib directory,
 and `XDG_CACHE_HOME` to a writable /tmp cache. Dependencies must match
 your system. No driver binary is needed in the Android APK.
 
-Result: **41 core checks plus 31 actual Vulkan pixel/lifecycle checks**.
+Result: **51 core checks plus 44 actual Vulkan pixel/lifecycle checks**.
 The test reads back the swapchain image: depth sorting, clear/background,
 12 repeated presentations, malformed-index rejection and recovery,
 zero extent, resize, non-indexed geometry, and shutdown/reinitialization.
@@ -205,6 +220,42 @@ technical fixture previews. Khronos validation layer insertion was observed
 (loader debug output); synchronization validation was requested via layer
 environment settings. No validation errors or VUID diagnostics were
 reported in this run.
+M3 checks actual dynamic draw pixels in front of and behind a static textured
+surface, actor motion, non-indexed pose rendering, invalid pose rejection and
+recovery, camera change and resize, empty/hidden actor, and a dynamic-only
+scene. Test-only counters prove no static geometry/texture reupload or dynamic
+buffer reallocation during stable-size pose and camera movement.
+
+### 4. Integrated M3 location and controller preview
+
+The host-only `tools/location_preview.cpp` exercises the same location
+import, runtime controller, camera and NIF-derived rigid posed-mesh path
+as the Android shell, then reads the actual Vulkan framebuffer. Build with
+the same host headers/ICD setup as above:
+
+```sh
+g++ -std=c++20 -O2 -DSKY_RENDER_TEST_HEADLESS -Iinclude -I"$HEADERS" \
+  tools/location_preview.cpp src/data/*.cpp src/assets/*.cpp \
+  src/world/*.cpp src/runtime/*.cpp src/library.cpp src/import.cpp src/probe.cpp \
+  src/render/render_core.cpp src/render/vulkan_android.cpp \
+  -Wl,-l:libvulkan.so.1 -lz -pthread -o /tmp/sky-location-preview
+# Reuse the Vulkan ICD/layer environment from the headless smoke test.
+/tmp/sky-location-preview /tmp/sky-location-work /tmp/location.ppm 2
+```
+
+The final argument is seconds of forward/run input. The tool performs fixed
+60 Hz simulation ticks and samples actual Vulkan poses every 20 ticks. It
+does not manufacture a screenshot or claim host simulation FPS. It checks
+that the same static mesh, texture uploads and dynamic capacities persist
+through the running sequence. The two-second verification imported all
+184 placed references in nine cells, 62,241 world vertices/120,392
+triangles. Native runtime simulated 120 steps, moved 9.63006 m at 5.4 m/s
+(grounded, unblocked), assembled the 1,144-vertex/2,248-triangle technical
+proxy from ten NIF-imported parts, and rendered seven poses at 960x540:
+one static geometry upload total, seven dynamic uploads, and only the two
+initial dynamic-buffer allocations. This proves technical integration
+through the host Vulkan pipeline, not Android device performance or original
+Skyrim character animation.
 
 ## Limitations and future work
 
@@ -221,7 +272,9 @@ reported in this run.
 - RGBA8 diffuse-only sampling, not full Skyrim shaders: no normal/specular/
   parallax maps, alpha/cutout semantics, cubemaps, animated material state,
   original authored mip levels, anisotropy, material blending, shadows,
-  weather, skeletal skinning, occlusion/LOD, or multi-frame streaming.
+  weather, skeletal skinning, occlusion/LOD, or multi-frame streaming. M3
+  uses a bounded world-space CPU-posed mesh for technical animation tests,
+  not Skyrim skeletons, animation graphs or NPC behavior.
   Image staging uses device-local-preferred texture memory; geometry uses
   mapped host-visible memory in M2. A swapchain SRGB format is preferred;
   the non-SRGB fallback does not perform explicit output transfer encoding

@@ -94,3 +94,36 @@ if (motion.grounded) {
 This is a finite sampled-heightfield approximation, **not Havok compatibility, a true swept capsule or complete character physics**. Features narrower than the sampling pattern may not be detected. There is no gravity, jumping, dynamic collision, rigid bodies, obstacles, ceiling tests, gameplay, NPC behavior or proprietary movement/animation code. Real terrain should be sampled through decoded LAND data, not a secretly generated decorative world. In M2 the module added **25 deterministic test assertions** (383 total) for flat/diagonal movement, consistency across flat-terrain frame partitions, slope/ledge/missing-ground handling, sample/step caps, finite body bounds, sliding and malformed input. The integrated synthetic numerical probe also verifies a sloped heightfield. All previously implemented PEX, ESS, skeleton and ray/AABB tests remain present.
 
 M2 verification also passed ASan + UBSan on the 383-assertion suite (LeakSanitizer disabled due to sandbox process-inspection restrictions). An independent host integration smoke test linked the production runtime, data and world modules, opened the generated 3×3 TES5 technical LAND fixture and provided `world::Index::sample_height` as the callback. From `{29.26, -6.58898, -29.26}` m, 100 updates of 0.1 s at 2.5 m/s reached `{54.26, 4.09544, -29.26}` m with zero blocked or ungrounded updates. This is native host integration of original test-fixture data formats, not a physical Android or original Skyrim corpus test.
+
+## M3 third-person import/locomotion diagnostic
+
+M3 adds a third-person inspection controller for the technical terrain and imported synthetic mannequin. It is not a player actor, new RPG, Skyrim animation implementation, or world simulation. `ThirdPersonState` stores grounded feet, planar velocity, measured speed, facing heading, smoothed orbit camera and gait parameters. `initialize_third_person()` requires a valid walkable loaded footprint; `update_third_person()` accepts analog camera-relative joystick axes and orbit look deltas. `+move_y` advances along the camera heading, `+move_x` moves right, look deltas are radians. Direction normalization prevents a diagonal speed bonus. The controller accelerates and decelerates toward requested walk/run speed (defaults 2.2 and 5.4 m/s), delegates every ground motion to `step_terrain_motion()`, and blends facing toward actual travelled direction. It consumes actual horizontal displacement, not input intent, for gait phase and measured speed; blocked movement cannot invent running progress. If initial terrain support becomes unavailable the current location is retained and velocity is cleared.
+
+The orbit camera uses a 1.35 m shoulder/pivot height, 4.2 m requested boom and 65° FOV by default. Orbit yaw uses shortest-angle smoothing and pitch is clamped to [-1.05, 0.35] radians. Focus tracks the avatar with exponential smoothing. A bounded heightfield sample sweep shortens the boom if available terrain would intersect it; shortening is immediate, length recovery is smoothed. The camera collision test consumes at most the configured 64 sweep samples (24 by default), plus focus/candidate checks. This is a conservative heightfield line-sample approximation only, not a geometric raycast against placed NIF geometry; no collision against trees, buildings or other reference meshes.
+
+`third_person_proxy_pose()` generates ten world-space joint-local rigid transforms from the numeric gait state. The asset-side `assets::make_technical_avatar_parts()` constructs and loads ten original synthetic NIF part resources, independent of this controller. The fixed ordering and pivots are torso (hip), head (neck), left upper/lower arm, right upper/lower arm, left thigh/shin, right thigh/shin. Model parts are Y-up metres, forward = -Z, pivot at the corresponding shoulder/hip/elbow/knee/neck. Torso base is 0.90 m above support, head offset 0.62 m; shoulder local offsets ±0.26 m, +0.48 m; upper arm length 0.30 m; leg hip offsets ±0.12 m; thigh length 0.43 m. The imported meshes remain separate data. Procedural alternating limb swing and knee/arm bend are driven by distance and measured walk/run blend, with modest torso lean and bob. This is a rigid articulated technical mannequin, not skinning, retargeting, original Skyrim animation, inverse kinematics or a fully foot-locked walk cycle.
+
+`build_third_person_proxy_mesh()` assembles the transformed part vertices, transformed unit normals and rebased indices into caller-owned reusable dynamic vectors. It accepts exactly ten nonempty untextured `SceneFrame` part meshes, checks limits (100000 vertices, 300000 indices), finite attributes, index bounds and declared texture use, and never mutates terrain or imported parts. Asset generation/loading occurs once; only the dynamic vertices/indices are updated during inspection. This separates static CELL/LAND/NIF rendering from per-frame avatar motion:
+
+```cpp
+// Model parts are imported once, as part of the test-mode setup.
+auto parts = sky::assets::make_technical_avatar_parts();
+sky::runtime::ThirdPersonState state;
+if (sky::runtime::initialize_third_person(state, spawn, yaw, terrain_height)) {
+    sky::render::DynamicMesh avatar;
+    sky::runtime::ThirdPersonInput input;
+    input.move_y = 1.0f;
+    input.run = true;
+    if (sky::runtime::update_third_person(state, input, dt, terrain_height) &&
+        sky::runtime::build_third_person_proxy_mesh(state, parts, avatar.vertices, avatar.indices)) {
+        terrain_frame.camera = state.camera;
+        renderer.draw_cached(terrain_frame, unchanged_terrain_revision, avatar);
+    }
+}
+```
+
+M3 added **44 runtime checks** (427 total). The host suite checks movement, walk/run target speeds, diagonal normalization, acceleration/deceleration, heading-relative motion, yaw seam and pitch bounds, smoothed camera tracking/boom shortening and recovery, missing terrain, invalid inputs, alternating gait, idle/blocked distance behavior, joint pivots and quaternion normalization, normal/position transforms, mesh index rebasing, array reuse and malformed mesh rejection. All M1 and M2 runtime assertions and malformed PEX mutations remain intact.
+
+An independent host integration run linked the actual runtime/data/world/assets modules, parsed the generated M3 ESM with nine LAND cells, sampled the decoded heightfield, loaded the ten synthetic BS100 NIF mannequin parts and updated/reassembled their dynamic geometry over 120 steps at 1/60 s. Results: 9.63006 m travelled in two seconds, measured speed 5.4 m/s, no blocked updates, final feet `{24.7311, 6.57626, 20.8059}` m, camera `{22.6291, 9.18579, 24.6536}` m, and 1144 dynamic vertices / 2248 triangles. These host update intervals are simulation time steps, **not Android FPS measurements**. Original Skyrim actor geometry, animation, physics, Papyrus events and behavior graph compatibility remain unverified/unimplemented.
+
+The M3 strict-warning C++20 standalone run and AddressSanitizer + UndefinedBehaviorSanitizer run each passed **427/427** assertions (LeakSanitizer disabled because the managed test environment prevents its process inspection). Production runtime source is frozen for integration.

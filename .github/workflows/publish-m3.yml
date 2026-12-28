@@ -1,0 +1,27 @@
+name: Publish SkyCompat M3
+on:
+  push:
+    branches: [skyrim-native-engine]
+    paths:
+      - '.github/workflows/publish-m3.yml'
+      - 'releases/SkyCompat-0.1.2-m3-arm64-debug.apk'
+      - 'releases/SkyCompat-0.1.2-m3-source.zip'
+      - 'releases/SkyCompat-M3-host-vulkan.png'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/skyrim-native-engine'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo "9e951786b0c5660ceeaabc785057794a8b1f38fbf71f27e272f3dfa5d211b448  releases/SkyCompat-0.1.2-m3-arm64-debug.apk" | sha256sum --check
+          echo "482bfd03e0e8fae06853ac4d37d2d23a3cd977a135b07102ce821d288154dbd6  releases/SkyCompat-0.1.2-m3-source.zip" | sha256sum --check
+          echo "82ec8888a2b6f17a157f2b666e9ef06a56015a30c1632738270f4b54117875bb  releases/SkyCompat-M3-host-vulkan.png" | sha256sum --check
+      - name: Publish tested native engine preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create skyrim-native-v0.1.2-m3 releases/SkyCompat-0.1.2-m3-arm64-debug.apk releases/SkyCompat-0.1.2-m3-source.zip releases/SkyCompat-M3-host-vulkan.png --target "$GITHUB_SHA" --title "SkyCompat 0.1.2-m3 — Third-person and Game ZIP" --notes "Native ARM64 C++/Vulkan; original technical CELL/LAND/REFR/BSA/NIF/DDS test location with a ten-part rigid mannequin; whole-game ZIP32/ZIP64 selective private Data extraction, no Windows EXE execution; limited Skyrim.esm-only exterior CELL preview. Original game data and physical M3 phone test pending. No proprietary game assets bundled. Not full Skyrim gameplay." --prerelease --latest=false

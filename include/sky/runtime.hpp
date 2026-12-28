@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -201,6 +202,53 @@ struct TerrainMotionResult {
 TerrainMotionResult step_terrain_motion(Vec3 feet, Vec3 horizontal_velocity, float dt,
                                        const TerrainHeight& height,
                                        const TerrainMotionLimits& limits = {});
+
+// Technical third-person locomotion shell (no player/NPC/game simulation).
+// +move_y is forward along camera yaw; +move_x is right. Look deltas are radians.
+struct ThirdPersonInput {
+    float move_x=0, move_y=0, look_yaw=0, look_pitch=0;
+    bool run=false;
+};
+struct ThirdPersonLimits {
+    TerrainMotionLimits terrain{};
+    float walk_speed=2.2f, run_speed=5.4f, acceleration=12.0f, deceleration=18.0f;
+    float facing_rate=16.0f, orbit_rate=22.0f, follow_rate=13.0f, boom_return_rate=10.0f;
+    float pivot_height=1.35f, orbit_distance=4.2f, camera_clearance=.25f;
+    float min_pitch=-1.05f, max_pitch=.35f, max_look_delta=1.5f;
+    float walk_stride=1.35f, run_stride=2.35f, fov_degrees=65.0f;
+    std::uint32_t boom_samples=24; // maximum 64
+};
+struct ThirdPersonState {
+    Vec3 feet{}, velocity{}, camera_focus{};
+    float facing_yaw=0, orbit_yaw=0, orbit_pitch=-.30f;
+    float target_yaw=0, target_pitch=-.30f, camera_distance=0;
+    float gait_phase=0, gait_weight=0, run_weight=0, speed=0;
+    Camera camera{};
+    bool initialized=false, grounded=false, blocked=false, camera_obstructed=false;
+};
+// Initializes only at an available, walkable footprint; no invented fallback ground.
+bool initialize_third_person(ThirdPersonState&, Vec3 spawn_feet, float yaw,
+                             const TerrainHeight&, const ThirdPersonLimits& = {});
+// Smooth orbit, bounded walk/run movement and distance-driven gait. Invalid input
+// returns false; blocked horizontal movement is a valid update and reports state.blocked.
+bool update_third_person(ThirdPersonState&, const ThirdPersonInput&, float dt,
+                         const TerrainHeight&, const ThirdPersonLimits& = {});
+
+// Original technical mannequin part joint order; Y up, local forward -Z, joint origin.
+// Local pivots are torso at hip, head at neck; upper limbs at shoulders/hips,
+// lower limbs at elbows/knees. Asset meshes remain separate, not sourced from Skyrim.
+enum class ProxyPart : std::size_t {
+    Torso, Head, LeftUpperArm, LeftLowerArm, RightUpperArm, RightLowerArm,
+    LeftThigh, LeftShin, RightThigh, RightShin, Count
+};
+inline constexpr std::size_t proxy_part_count=static_cast<std::size_t>(ProxyPart::Count);
+std::array<Transform,proxy_part_count> third_person_proxy_pose(const ThirdPersonState&);
+// Assembles a posed untextured dynamic mesh from exactly 10 separately imported
+// joint-local part meshes. Reuses output capacities; no static scene mutation.
+// Returns false (and leaves output empty) on malformed parts or invalid state.
+bool build_third_person_proxy_mesh(const ThirdPersonState&, std::span<const SceneFrame> parts,
+                                  std::vector<Vertex>& vertices,
+                                  std::vector<std::uint32_t>& indices);
 
 // Original in-memory format fixture, not sampled from or reconstructed from game assets.
 std::vector<std::uint8_t> make_technical_pex_fixture();

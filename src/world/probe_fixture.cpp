@@ -29,10 +29,10 @@ Bytes zstr(std::string_view name) {
 void sub(Bytes& out,std::string_view name,const Bytes& bytes) {
     tag(out,name);u16(out,static_cast<std::uint16_t>(bytes.size()));append(out,bytes);
 }
-Bytes record(std::string_view t,std::uint32_t id,const Bytes& payload) {
+Bytes record(std::string_view t,std::uint32_t id,const Bytes& payload,std::uint32_t flags=0) {
     Bytes out;
     tag(out,t);u32(out,static_cast<std::uint32_t>(payload.size()));
-    u32(out,0); // flags
+    u32(out,flags);
     u32(out,id);u32(out,0); // form ID, version-control field
     u16(out,44);u16(out,0);
     append(out,payload);return out;
@@ -101,6 +101,47 @@ int synthetic_height_steps(int x,int y) {
         + bump(x,y,34,52,15,62)
         - bump(x,y,16,16,30,125);
 }
+
+// The M3 route is a smooth fixed-point spline through numeric fixture control
+// points. It is an import/movement test strip, not a reconstruction of any
+// Skyrim road. Values are 1/256 of a LAND vertex interval.
+constexpr int fp=256;
+constexpr std::array<std::pair<int,int>,7> route{{{-36,9},{-16,11},{0,20},{16,23},{32,18},{48,9},{68,13}}};
+int smooth_weight(int t) { return (t*t*(3*fp-2*t)+fp*fp/2)/(fp*fp); }
+int route_x_fp(int y) {
+    if(y<=route.front().first)return route.front().second*fp;
+    if(y>=route.back().first)return route.back().second*fp;
+    for(std::size_t n=1;n<route.size();++n) {
+        const auto [y0,x0]=route[n-1];const auto [y1,x1]=route[n];
+        if(y<=y1) {
+            const int t=(y-y0)*fp/(y1-y0);
+            return x0*fp+(x1-x0)*smooth_weight(t);
+        }
+    }
+    throw std::logic_error("route interval missing");
+}
+int route_distance_fp(int x,int y) { return std::abs(x*fp-route_x_fp(y)); }
+int route_blend(int x,int y,int core,int radius) {
+    const int d=route_distance_fp(x,y);
+    if(d<=core)return fp;
+    if(d>=radius)return 0;
+    return smooth_weight((radius-d)*fp/(radius-core));
+}
+int rounded_div_fp(int v) { return (v>=0 ? v+fp/2 : v-fp/2)/fp; }
+int location_height_steps(int x,int y) {
+    const int native=synthetic_height_steps(x,y);
+    const int profile=53+(y-7)*(y-7)/90+(y+32)/16;
+    const int weight=route_blend(x,y,2*fp,11*fp);
+    return rounded_div_fp(native*(fp-weight)+profile*weight);
+}
+std::array<std::uint8_t,3> location_color(int x,int y) {
+    // Imported VCLR diagnostic of the route corridor. It is a warm vertex tint,
+    // NOT a Skyrim LTEX/ATXT material or a substitute for a dirt texture.
+    const int w=route_blend(x,y,fp,3*fp);
+    return {static_cast<std::uint8_t>(255-(32*w+fp/2)/fp),
+            static_cast<std::uint8_t>(255-(91*w+fp/2)/fp),
+            static_cast<std::uint8_t>(255-(147*w+fp/2)/fp)};
+}
 std::uint8_t snorm_byte(int component,std::int64_t length_squared) {
     // Round |127*component|/sqrt(length_squared) using only integer comparisons
     // to half-integer thresholds, so normal bytes are reproducible across libm.
@@ -115,37 +156,44 @@ std::uint8_t snorm_byte(int component,std::int64_t length_squared) {
     }
     return static_cast<std::uint8_t>(component<0 ? -lo : lo);
 }
-Bytes terrain_cell_record(int cellx,int celly,std::uint32_t id) {
+Bytes terrain_cell_record(int cellx,int celly,std::uint32_t id,bool location=false,const Bytes& references={}) {
     Bytes cell;sub(cell,"DATA",Bytes{0,0});
     Bytes xy;u32(xy,static_cast<std::uint32_t>(cellx));u32(xy,static_cast<std::uint32_t>(celly));u32(xy,0);
     sub(cell,"XCLC",xy);
     const int base_x=cellx*static_cast<int>(land_side-1),base_y=celly*static_cast<int>(land_side-1);
-    Bytes heights,normals;f32(heights,static_cast<float>(synthetic_height_steps(base_x,base_y)));
-    int previous_row_first=synthetic_height_steps(base_x,base_y);
+    const auto height_steps=location ? location_height_steps : synthetic_height_steps;
+    Bytes heights,normals,colors;f32(heights,static_cast<float>(height_steps(base_x,base_y)));
+    int previous_row_first=height_steps(base_x,base_y);
     for (int row=0; row<static_cast<int>(land_side); ++row) {
         int previous=previous_row_first;
         for (int col=0; col<static_cast<int>(land_side); ++col) {
             const int x=base_x+col,y=base_y+row;
-            const int h=synthetic_height_steps(x,y),delta=h-previous;
+            const int h=height_steps(x,y),delta=h-previous;
             if(delta < -128 || delta > 127) throw std::logic_error("technical height fixture delta overflow");
             heights.push_back(static_cast<std::uint8_t>(delta));
             if(col==0) previous_row_first=h;
             previous=h;
             // VNML from global centred derivatives; even outer boundary vertices
             // use the same scalar field, not isolated per-CELL finite differences.
-            const int nx=8*(synthetic_height_steps(x-1,y)-synthetic_height_steps(x+1,y));
-            const int ny=8*(synthetic_height_steps(x,y-1)-synthetic_height_steps(x,y+1));
+            const int nx=8*(height_steps(x-1,y)-height_steps(x+1,y));
+            const int ny=8*(height_steps(x,y-1)-height_steps(x,y+1));
             constexpr int nz=256; // Two intervals of 128 game units.
             const auto length_squared=static_cast<std::int64_t>(nx)*nx+static_cast<std::int64_t>(ny)*ny+nz*nz;
             normals.push_back(snorm_byte(nx,length_squared));normals.push_back(snorm_byte(ny,length_squared));
             normals.push_back(snorm_byte(nz,length_squared));
+            if(location) {
+                const auto color=location_color(x,y);
+                colors.insert(colors.end(),color.begin(),color.end());
+            }
         }
     }
     heights.insert(heights.end(),3,0);
-    Bytes land,flags;u32(flags,1); // DATA bit 0: has vertex normals and height map.
+    Bytes land,flags;u32(flags,location ? 3 : 1); // DATA bit 0: has vertex normals and height map; bit 1 vertex colors.
     sub(land,"DATA",flags);sub(land,"VNML",normals);sub(land,"VHGT",heights);
+    if(location)sub(land,"VCLR",colors);
     Bytes result=record("CELL",id,cell);
-    append(result,group(id,6,group(id,9,record("LAND",id+1,land))));
+    Bytes temporary=record("LAND",id+1,land);append(temporary,references);
+    append(result,group(id,6,group(id,9,temporary)));
     return result;
 }
 int floor_div(int a,int d) { const int q=a/d;return a%d<0 ? q-1 : q; }
@@ -184,6 +232,80 @@ Bytes terrain_fixture_bytes() {
     return file;
 }
 
+// Stable public numeric fixture placement. Integer mixer is only for jitter,
+// not security or randomness. One candidate per spaced bin, every position is
+// an exact LAND sample and its Z comes from the same source height field.
+std::uint32_t placement_hash(std::uint32_t n) {
+    n ^= n >> 16; n *= 0x7feb352du; n ^= n >> 15; n *= 0x846ca68bu; n ^= n >> 16;
+    return n;
+}
+struct RefBytes { Bytes bytes; std::uint32_t count=0; };
+RefBytes location_references(int cellx,int celly) {
+    RefBytes out;
+    const auto cell_index=static_cast<std::uint32_t>((celly+1)*3+(cellx+1));
+    for(int row=0;row<6;++row) for(int col=0;col<6;++col) {
+        const auto bin=cell_index*36+static_cast<std::uint32_t>(row*6+col);
+        const auto h=placement_hash(bin+0x513a2u), j=placement_hash(bin+0x8221fu);
+        // A sparse jittered test lattice, max 324 candidates across nine cells.
+        if(h%5>=3)continue;
+        const int x=cellx*32+3+5*col+static_cast<int>(j%3)-1;
+        const int y=celly*32+3+5*row+static_cast<int>((j>>8)%3)-1;
+        // Reserve >9m horizontal clearance to the path centre; tallest test
+        // tree's scaled radius is ~2.55m. No obstacle physics is implied.
+        if(route_distance_fp(x,y)<5*fp)continue;
+        const auto kind=(h>>8)%10;
+        const FormId base=kind<5 ? location_probe_conifer : (kind<8 ? location_probe_shrub : location_probe_boulder);
+        Bytes ref,name,transform,scale;
+        u32(name,base);sub(ref,"NAME",name);
+        f32(transform,static_cast<float>(x*128));f32(transform,static_cast<float>(y*128));
+        f32(transform,static_cast<float>(location_height_steps(x,y)*8));
+        f32(transform,0);f32(transform,0);f32(transform,static_cast<float>((j>>16)&15)*0.392699081698724f);
+        sub(ref,"DATA",transform);f32(scale,static_cast<float>(65+(j>>20)%86)/100.0f);sub(ref,"XSCL",scale);
+        append(out.bytes,record("REFR",0x400+bin,ref));++out.count;
+    }
+    return out;
+}
+Bytes location_fixture_bytes() {
+    using YX=std::pair<int,int>;
+    std::map<YX,std::map<YX,Bytes>> blocks;
+    // WRLD + CELL/LAND records; top+world GRUP; cell/temporary GRUP;
+    // plus three STAT records and the STAT top group.
+    std::uint32_t count=1+9*2+2+9*2+4;
+    for(int y=terrain_probe_min_cell;y<=terrain_probe_max_cell;++y) {
+        for(int x=terrain_probe_min_cell;x<=terrain_probe_max_cell;++x) {
+            const auto id=static_cast<std::uint32_t>(0x301+2*((y+1)*3+(x+1)));
+            auto& payload=blocks[{floor_div(y,32),floor_div(x,32)}][{floor_div(y,8),floor_div(x,8)}];
+            const auto refs=location_references(x,y);count+=refs.count;
+            append(payload,terrain_cell_record(x,y,id,true,refs.bytes));
+        }
+    }
+    Bytes children;
+    for(const auto& [block,subs]:blocks) {
+        Bytes body;
+        for(const auto& [key,cells]:subs) {
+            append(body,group(exterior_label(key.second,key.first),5,cells));++count;
+        }
+        append(children,group(exterior_label(block.second,block.first),4,body));++count;
+    }
+    Bytes stat;
+    auto model=[&](FormId id,std::string_view edid,std::string_view path) {
+        Bytes payload;sub(payload,"EDID",zstr(edid));sub(payload,"MODL",zstr(path));
+        append(stat,record("STAT",id,payload));
+    };
+    model(location_probe_boulder,"ProtocolBoulder","test\\boulder.nif");
+    model(location_probe_conifer,"ProtocolConifer","test\\conifer.nif");
+    model(location_probe_shrub,"ProtocolShrub","test\\shrub.nif");
+    Bytes wrld,defaults;
+    sub(wrld,"EDID",zstr("ProtocolLocation3x3"));f32(defaults,0);f32(defaults,-64);sub(wrld,"DNAM",defaults);
+    Bytes wrld_body=record("WRLD",location_probe_world,wrld);
+    append(wrld_body,group(location_probe_world,1,children));
+    Bytes hed,tes; f32(hed,1.7f);u32(hed,count);u32(hed,0x400+9*36);sub(tes,"HEDR",hed);
+    Bytes file=record("TES4",0,tes,1); // ESM flag.
+    append(file,group(data::fourcc("STAT"),0,stat));
+    append(file,group(data::fourcc("WRLD"),0,wrld_body));
+    return file;
+}
+
 std::filesystem::path write_fixture(const std::filesystem::path& writable_directory,const char* filename,const Bytes& bytes) {
     if (writable_directory.empty())
         throw std::runtime_error("world probe requires an explicit writable directory");
@@ -217,6 +339,10 @@ std::filesystem::path write_probe_fixture(const std::filesystem::path& writable_
 
 std::filesystem::path write_terrain_probe_fixture(const std::filesystem::path& writable_directory) {
     return write_fixture(writable_directory,"sky_terrain_probe.esp",terrain_fixture_bytes());
+}
+
+std::filesystem::path write_location_probe_fixture(const std::filesystem::path& writable_directory) {
+    return write_fixture(writable_directory,"sky_location_probe.esm",location_fixture_bytes());
 }
 
 } // namespace sky::world

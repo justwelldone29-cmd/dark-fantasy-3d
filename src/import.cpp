@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <unordered_set>
 #include <unordered_map>
+#include <tuple>
 namespace sky::importer {
 namespace {
 std::string fold(std::string s){
@@ -52,6 +53,10 @@ Result import_cell(const library::DataLibrary& library,const Request& req){
   plugins.push_back(*match);
  }
  auto index=world::Index::build(std::move(plugins));
+ return import_indexed_cell(library,index,req);
+}
+Result import_indexed_cell(const library::DataLibrary& library,world::Index& index,const Request& req){
+ if(!req.normalized_cell||!req.max_vertices||req.max_vertices>2'000'000||!req.max_indices||req.max_indices>6'000'000||req.max_refs>100'000||req.max_meshes>100'000)throw std::invalid_argument("invalid indexed import request");
  auto cell=index.load_cell(req.normalized_cell);if(!cell)throw std::runtime_error("cell missing or marked deleted");
  Result out;out.refs_total=cell->references.size();
  std::unordered_map<std::string,std::int32_t> texture_cache;
@@ -99,5 +104,37 @@ Result import_cell(const library::DataLibrary& library,const Request& req){
  }
  out.frame.terrain_lighting=true;frame_bounds(out.frame);
  return out;
+}
+PreviewResult preview_skyrim_master(const library::DataLibrary& lib){
+ const data::Plugin* master=nullptr;
+ for(const auto& p:lib.plugins())if(fold(p.path().filename().string())=="skyrim.esm"){
+  if(master)throw std::runtime_error("ambiguous Skyrim.esm");
+  master=&p;
+ }
+ if(!master)throw std::runtime_error("Skyrim.esm not indexed");
+ auto index=world::Index::build(*master);
+ // Prefer Tamriel when present, then cells near each world origin, stable by IDs.
+ std::vector<const world::Cell*> candidates;
+ for(auto& [id,c]:index.cells())if(c.kind==world::CellKind::exterior&&c.grid)candidates.push_back(&c);
+ auto rank=[&](const world::Cell* c){
+  const auto w=index.worldspaces().find(c->worldspace);
+  const bool tamriel=w!=index.worldspaces().end()&&fold(w->second.editor_id)=="tamriel";
+  const auto x=static_cast<std::int64_t>(c->grid->x),y=static_cast<std::int64_t>(c->grid->y);
+  return std::tuple{!tamriel,std::abs(x)+std::abs(y),c->worldspace,c->id};
+ };
+ std::sort(candidates.begin(),candidates.end(),[&](auto a,auto b){return rank(a)<rank(b);});
+ std::string last_error;
+ for(std::size_t n=0;n<std::min<std::size_t>(candidates.size(),64);++n){
+  const auto c=candidates[n];
+  try {
+   auto loaded=index.load_cell(c->id);if(!loaded||!loaded->terrain)continue;
+   Request req;req.normalized_cell=c->id;req.max_refs=128;req.max_meshes=128;
+   auto imported=import_indexed_cell(lib,index,req);
+   if(!imported.terrain_vertices)continue;
+   auto w=index.worldspaces().find(c->worldspace);
+   return {std::move(imported),c->id,w==index.worldspaces().end()?std::string{}:w->second.editor_id};
+  }catch(const std::exception& e){last_error=e.what();}
+ }
+ throw std::runtime_error("no readable exterior LAND in first 64 master cells: "+last_error);
 }
 } // namespace sky::importer
