@@ -1,0 +1,19 @@
+name: Publish KeyVault APK
+on:
+  push:
+    branches: [keyvault-android]
+    paths: ['keyvault-release/**', '.github/workflows/keyvault-release.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify APK and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd keyvault-release
+          sha256sum --check SHA256SUMS
+          gh release create keyvault-v1.0 KeyVault-1.0.apk --target "$GITHUB_SHA" --title "KeyVault 1.0" --notes "Android 8+. Offline license inventory, encrypted local storage, TXT import and backup. Host storage tests passed; not yet tested on a phone." --prerelease --latest=false
