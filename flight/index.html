@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#131b1c">
+<link rel="icon" href="data:,"><title>Истбанк • Свободный полёт</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<symbol id="home" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/><path d="m8 16 4-9 4 9-4-2Z"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><path d="M8.2 8a3.8 3.8 0 1 1 5.2 3.6c-1.1.5-1.4 1.1-1.4 2.4m0 4.1v.15" stroke-width="2.3"/></symbol>
+<symbol id="chevron" viewBox="0 0 24 24"><path d="m5 15 7-7 7 7" stroke-width="2.1"/></symbol>
+<symbol id="level" viewBox="0 0 24 24"><path d="M5 19h14M5 5h14m-7 11V8m-3 3 3-3 3 3m-6 2 3 3 3-3"/></symbol>
+<symbol id="speed" viewBox="0 0 24 24"><path d="M3 18a10 10 0 1 1 18 0M12 15l5-6"/><circle cx="12" cy="15" r="1.5"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="touch" viewBox="0 0 24 24"><path d="M10 19 5 13q.2-2 2-1l2 2V6a1.5 1.5 0 0 1 3 0v5l5 1q2 .5 2 3l-1 5M3 8V5h3m12 0h3v3"/></symbol>
+</defs></svg>
+<canvas id="city" aria-label="Истбанк, трёхмерная панорама города"></canvas>
+<div id="shade"></div>
+<div id="hud">
+ <div class="location">
+  <svg class="logo" viewBox="0 0 37 40"><path fill="currentColor" stroke="none" d="M0 19 8 15 8 34 0 38ZM11 9 20 4 20 28 11 33ZM23 11 31 7 31 22 23 27Z"/><path stroke-width="2.2" d="m15 36 20-11"/></svg>
+  <div><h1>Истбанк</h1><div class="tag">Свободный полёт</div></div>
+ </div>
+ <div id="compass"><div id="tape"></div><i></i></div>
+ <nav>
+  <button id="reset" title="На крышу" aria-label="Вернуться на крышу"><svg><use href="#home"/></svg></button>
+  <button id="fullscreen" title="Во весь экран" aria-label="Во весь экран"><svg><use href="#expand"/></svg></button>
+  <button id="about" title="Управление" aria-label="Управление"><svg><use href="#help"/></svg></button>
+ </nav>
+ <div class="aim"></div>
+ <div id="pad" aria-label="Джойстик движения" role="application">
+  <div class="ring"><i></i><i></i><i></i><i></i></div>
+  <div id="stick"></div>
+ </div>
+ <div class="vertical">
+  <button id="up" aria-label="Набрать высоту"><svg><use href="#chevron"/></svg></button>
+  <button id="down" aria-label="Снизиться"><svg><use href="#chevron"/></svg></button>
+ </div>
+ <div id="telemetry"><div><svg><use href="#level"/></svg><strong id="height">31</strong>м</div><b></b><div><svg><use href="#speed"/></svg><strong id="velocity">0</strong>км/ч</div></div>
+ <div id="hint"><svg><use href="#touch"/></svg><span></span></div>
+</div>
+<dialog id="guide" aria-labelledby="heading">
+ <button id="closeHelp" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
+ <small>Истбанк &nbsp; / &nbsp; Полёт</small>
+ <h2 id="heading">Управление</h2>
+ <p class="mobileHelp">Веди <em>левый джойстик</em>, чтобы лететь. Чем дальше от центра, тем выше скорость.</p>
+ <p class="mobileHelp">Проведи пальцем по небу или зданиям, чтобы <em>повернуть камеру</em>. Стрелки справа меняют высоту.</p>
+ <p class="desktopHelp"><em>W A S D</em> — движение, <em>E / Q</em> — вверх и вниз, <em>Shift</em> — ускорение. Потяни мышью, чтобы осмотреться.</p>
+ <p>Можно управлять движением, высотой и обзором одновременно.</p>
+ <h3>Переместиться</h3>
+ <div id="places"><button data-place="0">Крыша</button><button data-place="1">Башня</button><button data-place="2">Переход</button><button data-place="3">Над городом</button></div>
+</dialog>
+<div id="load">
+ <div id="loadingBox"><small>Истбанк</small><span id="status">Загружаем город…</span><div id="track"><div></div></div><button hidden id="retry">Повторить</button></div>
+</div>
+<script>/*BUNDLE*/</script>
+</body></html>
