@@ -2,11 +2,13 @@
 
 Заброшенный городской квартал после ливня. С крыши над затопленной улицей видны остов биржи, разрушенный переход и заросшие жилые дома.
 
-[**Скачать сцену Blender, 97,4 МБ**](./Eastbank.blend?raw=true)
+[**Скачать сцену Blender, 97,4 МБ**](https://raw.githubusercontent.com/justwelldone29-cmd/dark-fantasy-3d/eastbank/Eastbank.blend)
+
+[**Скачать все три изображения, ZIP, 8,7 МБ**](https://raw.githubusercontent.com/justwelldone29-cmd/dark-fantasy-3d/eastbank/Eastbank-images.zip)
 
 ![Вид с крыши](./Eastbank-1.png)
 
-[Вид с крыши, 2560 × 1440](./Eastbank-1.png?raw=true) · [Башня биржи](./Eastbank-2.png?raw=true) · [Разрушенный переход](./Eastbank-3.png?raw=true)
+[Вид с крыши, 2560 × 1440](https://raw.githubusercontent.com/justwelldone29-cmd/dark-fantasy-3d/eastbank/Eastbank-1.png) · [Башня биржи](https://raw.githubusercontent.com/justwelldone29-cmd/dark-fantasy-3d/eastbank/Eastbank-2.png) · [Разрушенный переход](https://raw.githubusercontent.com/justwelldone29-cmd/dark-fantasy-3d/eastbank/Eastbank-3.png)
 
 ## Просмотр в Blender
 
