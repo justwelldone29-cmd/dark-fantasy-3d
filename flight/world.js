@@ -93,18 +93,16 @@ export async function makeWorld(canvas,assets){
  scene.add(background)
  const frustum=new T.Frustum(),vp=new T.Matrix4()
  const close=scene.children.filter(m=>m.userData.roof)
- let ratio=1
- function resize(){
+ function quality(q){
    const w=canvas.clientWidth,h=canvas.clientHeight
+   if(!w||!h)return
+   const maxPixels=w<1100?830000:2080000
+   const ratio=Math.min(devicePixelRatio,2.1,Math.sqrt(maxPixels/(w*h)))*q
    camera.aspect=w/h
    camera.fov=Math.max(52,Math.min(83,2*Math.atan(.92/camera.aspect)*180/Math.PI))
    camera.updateProjectionMatrix()
-   renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false)
- }
- function quality(q){
-   const maxPixels=innerWidth<1100?830000:2080000
-   ratio=Math.min(devicePixelRatio,2.1,Math.sqrt(maxPixels/(innerWidth*innerHeight)))*q
-   resize()
+   const width=Math.round(w*ratio),height=Math.round(h*ratio)
+   if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false)
  }
  quality(1)
  const focus=new T.Vector3()

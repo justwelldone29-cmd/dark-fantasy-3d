@@ -9,6 +9,23 @@ let quality=1,frames=0,elapsed=0,world
 const position={x:0,y:0,z:31.2},velocity={x:0,y:0,z:0}
 const locations=[[0,0,31.2,0,5.3],[19,55,48,-28.7,5.4],[2,34,20,-2.27,13.8],[5,-42,102,-2,-18]]
 const touch=matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints>0
+let turned=false
+function resize(){
+  const root=document.documentElement
+  const rotate=touch&&innerHeight>innerWidth
+  const width=rotate?innerHeight:innerWidth,height=rotate?innerWidth:innerHeight
+  if(turned!==rotate)clearInputs()
+  turned=rotate
+  root.classList.toggle('turned',turned)
+  root.classList.toggle('narrow',width<=740)
+  root.classList.toggle('short',height<=520)
+  root.style.setProperty('--view-w',width+'px')
+  root.style.setProperty('--view-h',height+'px')
+  world?.quality(quality)
+  dirty=true
+}
+// Undo the clockwise screen rotation before applying gestures to the camera or stick.
+function viewDelta(dx,dy){return turned?[dy,-dx]:[dx,dy]}
 function clearInputs(){
   stickId=null;lookId=null;mx=my=0
   velocity.x=velocity.y=velocity.z=0
@@ -20,7 +37,7 @@ function clearInputs(){
 function jump(n){
   clearInputs()
   let [x,y,z,a,b]=locations[n]
-  if(!n&&innerHeight>innerWidth*1.12){y=-9;z=35.1;a=-5;b=6}
+  if(!n&&canvas.clientHeight>canvas.clientWidth*1.12){y=-9;z=35.1;a=-5;b=6}
   Object.assign(position,{x,y,z})
   yaw=a*d2r;pitch=b*d2r
   if(guide.open)guide.close()
@@ -29,7 +46,7 @@ function jump(n){
 function interact(){hint.classList.add('fade')}
 function vector(e){
   const area=pad.getBoundingClientRect(),radius=area.width*.32
-  const dx=e.clientX-area.left-area.width/2,dy=e.clientY-area.top-area.height/2
+  const [dx,dy]=viewDelta(e.clientX-area.left-area.width/2,e.clientY-area.top-area.height/2)
   const scale=Math.max(radius,Math.hypot(dx,dy))
   mx=dx/scale;my=-dy/scale
   thumb.style.transform='translate('+mx*radius+'px,'+(-my*radius)+'px)'
@@ -56,8 +73,9 @@ capture(canvas,e=>{
 },e=>{
   if(lookId!==e.pointerId)return
   const factor=2.2/Math.max(480,Math.min(900,canvas.clientWidth))
-  yaw+=(e.clientX-x0)*factor
-  pitch=clamp(pitch-(e.clientY-y0)*factor,-1.535,1.535)
+  const [dx,dy]=viewDelta(e.clientX-x0,e.clientY-y0)
+  yaw+=dx*factor
+  pitch=clamp(pitch-dy*factor,-1.535,1.535)
   dirty=true;x0=e.clientX;y0=e.clientY
 },e=>{if(e.pointerId===lookId)lookId=null})
 for(const [id,dir] of [['up',1],['down',-1]]){
@@ -90,12 +108,17 @@ $('closeHelp').onclick=()=>guide.close()
 guide.onclick=e=>{if(e.target===guide){const r=guide.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)guide.close()}}
 for(const b of document.querySelectorAll('[data-place]'))b.onclick=()=>jump(+b.dataset.place)
 const fs=$('fullscreen')
+const inFullscreen=()=>document.fullscreenElement||document.webkitFullscreenElement
 if(!document.fullscreenEnabled&&!document.webkitFullscreenEnabled)fs.hidden=true
 fs.onclick=async()=>{
   clearInputs()
   try{
-    if(document.fullscreenElement||document.webkitFullscreenElement)await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
-    else await (document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement)
+    if(inFullscreen())await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+    else {
+      await (document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement)
+      // The rotated layout stays active if the browser cannot lock orientation.
+      if(touch)try{await screen.orientation?.lock?.('landscape')}catch{}
+    }
   }catch{fs.hidden=true}
 }
 const tape=$('tape')
@@ -151,9 +174,14 @@ function tick(now){
     dirty=false
   }
 }
-function resize(){world?.quality(quality);dirty=true}
+resize()
 window.addEventListener('resize',resize)
 window.visualViewport?.addEventListener('resize',resize)
+screen.orientation?.addEventListener?.('change',()=>{clearInputs();resize()})
+for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,()=>{
+  if(touch&&!inFullscreen())try{screen.orientation?.unlock?.()}catch{}
+  resize()
+})
 canvas.onwebglcontextlost=e=>{e.preventDefault();failure('Графика приостановлена. Перезагрузите город.')}
 $('retry').onclick=()=>location.reload()
 function failure(message){
