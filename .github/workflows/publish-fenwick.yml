@@ -1,0 +1,22 @@
+name: Publish Fenwick City V5
+on:
+  push:
+    branches: [fenwick-city]
+    paths: ['scene-parts/**', 'Fenwick_City_Final_1080p.png', '.github/workflows/publish-fenwick.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble and verify original files
+        run: |
+          cat scene-parts/part-* > Fenwick_City_Final.blend
+          sha256sum --check SHA256SUMS
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create fenwick-city-v5 Fenwick_City_Final.blend Fenwick_City_Final_1080p.png SHA256SUMS --target "$GITHUB_SHA" --title "Fenwick City V5" --notes "Editable Blender scene with packed textures and 1080p render. Original post-apocalyptic city, no official game assets." --latest=false
