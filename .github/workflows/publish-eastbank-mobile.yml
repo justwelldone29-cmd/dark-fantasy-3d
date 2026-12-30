@@ -1,0 +1,23 @@
+name: Publish Eastbank Mobile
+on:
+  push:
+    branches: [eastbank-mobile]
+    paths: ['release-parts/**', '.github/workflows/publish-eastbank-mobile.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble and verify
+        run: |
+          cat release-parts/apk-* > Eastbank-Mobile-0.1.0-arm64.apk
+          cat release-parts/source-* > Eastbank-Mobile-0.1.0-source.zip
+          sha256sum --check SHA256SUMS
+      - name: Publish pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create eastbank-mobile-v0.1.0 Eastbank-Mobile-0.1.0-arm64.apk Eastbank-Mobile-0.1.0-source.zip SHA256SUMS --target "$GITHUB_SHA" --title "Eastbank Mobile 0.1.0" --notes "Android ARM64 playable prototype and editable Godot source. Host traversal tests passed; actual handset FPS not tested." --prerelease --latest=false

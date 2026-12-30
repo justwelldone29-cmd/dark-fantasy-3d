@@ -1,58 +1,9 @@
-# После дождя • Истбанк
+# Eastbank: After the Rain · Mobile prototype 0.1.0
 
-С крыши над затопленной улицей видны остов биржи и разрушенный переход. Развернитесь к реке, чтобы пролететь между опорами подвесного моста. Вверх по течению осталось колесо обозрения, а за грузовым портом стоит поезд на оборванной эстакаде.
+[Get the Android APK and editable Godot project](https://github.com/justwelldone29-cmd/dark-fantasy-3d/releases/tag/eastbank-mobile-v0.1.0).
 
-## Полёт на телефоне
+Native Android ARM64 landscape prototype using the original Eastbank city assets, with a collision-aware third-person controller, touch joystick, camera swipe, 11 original character animations, Ellie playable/follower modes, pier gaps, rooftop climb, car and fence traversal, a building with breakable glass, lever, notes/supplies, flashlight, inventory, health and subtitles. Original fan reconstruction (not commercial-game resources or official model).
 
-[**Запустить 3D-полёт в браузере**](https://rawcdn.githack.com/justwelldone29-cmd/dark-fantasy-3d/fc8261eaf2345ef5c953463b99c2b4920a0db566/docs/index.html) · [Скачать автономную HTML-версию](https://raw.githubusercontent.com/justwelldone29-cmd/dark-fantasy-3d/eastbank/docs/index.html)
+Host Godot 4.5.1 integration tests and Android package signature/checksum/16 KiB alignment passed. A physical phone test and iOS build have not been performed. Compatibility renderer has fog and directional shadow, not fully volumetric fog or baked lightmaps. 30–60 FPS is a target, not a measured handset result.
 
-Страница открывается через GitHack из этого репозитория без входа в аккаунт. Нужен браузер с WebGL 2, например Safari или Chrome. На телефоне полёт открывается в альбомном формате. Если автоповорот отключён, держите телефон верхним краем влево.
-
-Кнопка с четырьмя уголками включает полноэкранный режим в браузерах, которые его поддерживают. При повороте телефона сохраняются положение и направление камеры.
-
-* **Левый джойстик** двигает камеру вперёд, назад и в стороны. Для ускорения выведите палец за край круга.
-* **Свайп по городу** поворачивает камеру. **Стрелки справа** отвечают за подъём и снижение.
-* **Карта** открывается кнопкой со сложенной картой вверху справа или клавишей M. Перетаскивайте карту, меняйте масштаб кнопками «+» и «−». Коснитесь метки, чтобы открыть готовый вид, или любой свободной точки, чтобы перенестись туда. Стрелка показывает вашу позицию и направление взгляда.
-* Нажмите **?**, чтобы переместиться к башне, на крышу, к переходу или выше города. Кнопка с прицелом возвращает на крышу.
-* На компьютере используйте WASD, E и Q. Shift ускоряет полёт, мышь с зажатой кнопкой поворачивает камеру.
-
-По горизонтали можно лететь в любом направлении без границы карты. За старым городом кварталы создаются по мере движения. При возвращении их планировка сохраняется. Высота полёта от 1 до 340 м. Камера проходит сквозь объекты. Здания рассчитаны на осмотр снаружи.
-
-| Подвесной мост | Парк у реки |
-|---|---|
-| [![Пролёт над мостом](./docs/play-bridge.png)](./docs/play-bridge.png) | [![Колесо обозрения](./docs/play-park.png)](./docs/play-park.png) |
-
-## Истбанк в Blender
-
-[**Скачать расширенную сцену, 100,1 МБ**](https://raw.githubusercontent.com/justwelldone29-cmd/dark-fantasy-3d/eastbank/Eastbank-360.blend)
-
-В `Eastbank-360.blend` сохранён участок 1152 × 1152 м. Его можно редактировать без подключения к сети. Сетка города совпадает с браузерной версией. Для Blender окна собраны из отдельных полигонов, а уличные деревья и плющ используют связанные копии моделей. В новой версии панорама освещения имеет размер 2048 × 1024.
-
-| Кадр | Вид | Кадр | Вид | Кадр | Вид |
-|---|---|---|---|---|---|
-| 1 | Крыша | 151 | Панорама | 301 | Порт |
-| 51 | Биржа | 201 | Мост | 351 | Эстакада |
-| 101 | Переход | 251 | Парк | 401 | С севера |
-
-## Исходная сцена и изображения
-
-[**Скачать сцену Blender, 97,4 МБ**](https://raw.githubusercontent.com/justwelldone29-cmd/dark-fantasy-3d/eastbank/Eastbank.blend)
-
-[**Скачать все три изображения, ZIP, 8,7 МБ**](https://raw.githubusercontent.com/justwelldone29-cmd/dark-fantasy-3d/eastbank/Eastbank-images.zip)
-
-![Вид с крыши](./Eastbank-1.png)
-
-[Вид с крыши, 2560 × 1440](https://raw.githubusercontent.com/justwelldone29-cmd/dark-fantasy-3d/eastbank/Eastbank-1.png) · [Башня биржи](https://raw.githubusercontent.com/justwelldone29-cmd/dark-fantasy-3d/eastbank/Eastbank-2.png) · [Разрушенный переход](https://raw.githubusercontent.com/justwelldone29-cmd/dark-fantasy-3d/eastbank/Eastbank-3.png)
-
-## Просмотр в Blender
-
-Оба файла открываются в Blender 4.3.2 и новее. Текстуры и панорама неба встроены в файл.
-
-* Вкладка «Готовый кадр» показывает результат рендера.
-* На вкладке «3D-сцена» можно перемещаться по кварталу. Средняя кнопка мыши вращает вид. Клавиша 0 на цифровой клавиатуре возвращает вид из камеры.
-* Кадры 1, 51 и 101 доступны в обеих версиях. Ещё шесть камер есть в расширенной сцене. Для рендера нажмите F12.
-
-Сцена создана для видов снаружи. Дальние здания имеют упрощённые фасады. Текстуры и освещение взяты из [Poly Haven](https://polyhaven.com) по [лицензии CC0](https://polyhaven.com/license). Список материалов находится в тексте «О сцене» в файле Blender.
-
-![Биржа](./Eastbank-2.png)
-![Переход](./Eastbank-3.png)
+This branch stores release binaries in ordered chunks. Original Eastbank branch remains unchanged.
