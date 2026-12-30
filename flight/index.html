@@ -12,6 +12,7 @@
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs>
+<symbol id="chart" viewBox="0 0 24 24"><path d="M3 5.5 9 3l6 2.5L21 3v15.5L15 21l-6-2.5L3 21ZM9 3v15.5m6-13V21"/></symbol>
 <symbol id="home" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/><path d="m8 16 4-9 4 9-4-2Z"/></symbol>
 <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
 <symbol id="help" viewBox="0 0 24 24"><path d="M8.2 8a3.8 3.8 0 1 1 5.2 3.6c-1.1.5-1.4 1.1-1.4 2.4m0 4.1v.15" stroke-width="2.3"/></symbol>
@@ -30,6 +31,7 @@
  </div>
  <div id="compass"><div id="tape"></div><i></i></div>
  <nav>
+  <button id="openMap" title="Карта (M)" aria-label="Открыть карту"><svg><use href="#chart"/></svg></button>
   <button id="reset" title="На крышу" aria-label="Вернуться на крышу"><svg><use href="#home"/></svg></button>
   <button id="fullscreen" title="Во весь экран" aria-label="Во весь экран"><svg><use href="#expand"/></svg></button>
   <button id="about" title="Управление" aria-label="Управление"><svg><use href="#help"/></svg></button>
@@ -46,16 +48,28 @@
  <div id="telemetry"><div><svg><use href="#level"/></svg><strong id="height">31</strong>м</div><b></b><div><svg><use href="#speed"/></svg><strong id="velocity">0</strong>км/ч</div></div>
  <div id="hint"><svg><use href="#touch"/></svg><span></span></div>
 </div>
+<dialog id="atlas" aria-label="Карта Истбанка">
+ <canvas id="mapView" aria-label="Перетащи карту или коснись нужного места"></canvas>
+ <div id="mapTitle"><small>Истбанк</small><span>Карта города</span></div>
+ <button id="closeMap" aria-label="Закрыть карту"><svg><use href="#close"/></svg></button>
+ <div class="mapTools">
+  <button id="zoomIn" aria-label="Приблизить"><svg><path d="M5 12h14M12 5v14"/></svg></button>
+  <button id="zoomOut" aria-label="Отдалить"><svg><path d="M5 12h14"/></svg></button>
+  <button id="locate" aria-label="Моё положение"><svg><use href="#home"/></svg></button>
+ </div>
+ <div id="markers"></div>
+ <div id="mapNote">Перетащи карту или нажми, чтобы перелететь</div>
+</dialog>
 <dialog id="guide" aria-labelledby="heading">
  <button id="closeHelp" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
  <small>Истбанк &nbsp; / &nbsp; Полёт</small>
  <h2 id="heading">Управление</h2>
- <p class="mobileHelp">Веди <em>левый джойстик</em>, чтобы лететь. Чем дальше от центра, тем выше скорость.</p>
+ <p class="mobileHelp">Двигай <em>джойстик</em> для полёта. Выведи палец за край, чтобы ускориться.</p>
  <p class="mobileHelp">Проведи пальцем по небу или зданиям, чтобы <em>повернуть камеру</em>. Стрелки справа меняют высоту.</p>
  <p class="desktopHelp"><em>W A S D</em> — движение, <em>E / Q</em> — вверх и вниз, <em>Shift</em> — ускорение. Потяни мышью, чтобы осмотреться.</p>
- <p>Можно управлять движением, высотой и обзором одновременно.</p>
+ <p>На <em>карте</em> (M) нажми на метку или любую точку для перелёта.</p>
  <h3>Переместиться</h3>
- <div id="places"><button data-place="0">Крыша</button><button data-place="1">Башня</button><button data-place="2">Переход</button><button data-place="3">Над городом</button></div>
+ <div id="places"><button data-place="0">Крыша</button><button data-place="1">Биржа</button><button data-place="2">Переход</button><button data-place="3">Над городом</button></div>
 </dialog>
 <div id="load">
  <div id="loadingBox"><small>Истбанк</small><span id="status">Загружаем город…</span><div id="track"><div></div></div><button hidden id="retry">Повторить</button></div>

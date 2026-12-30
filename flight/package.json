@@ -4,7 +4,7 @@
   "description": "Explore the Eastbank Blender scene in a mobile web browser.",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --check app.js && node --check shaders.js && node --check world.js && node --check extension.js"
+    "test": "node --check app.js && node --check shaders.js && node --check world.js && node --check atlas.js && node --test test/*.test.js"
   },
   "keywords": [],
   "author": "",

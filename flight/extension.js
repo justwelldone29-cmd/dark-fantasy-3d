@@ -1,198 +1,347 @@
-// The districts south of the roof and either side of the flooded valley.
-// Coordinates stay in the same east, north, elevation system as the Blender file.
-export function outskirts(THREE, scene, material) {
-  let state = 0x98422421
-  const rng = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296
-  const range = (a,b) => a+(b-a)*rng()
-  const pick = array => array[Math.floor(rng()*array.length)]
-  const walls = [
-    [168,150,125,1], [137,139,124,1], [143,131,112,1],
-    [185,149,126,2], [169,119,96,2], [187,162,136,2],
-    [90,110,110,3], [87,108,118,3], [115,126,126,3]
-  ]
-  const glass = [[40,59,62,4],[55,76,80,4],[65,84,86,4],[33,44,47,4],[36,49,53,4],[20,25,24,0],[79,90,90,4]]
-  const iron=[64,68,64,3], girder=[90,70,53,3], slab=[113,113,99,1], coping=[144,139,116,1]
-  const stone=[89,88,77,1], moss=[[58,73,36,6],[59,79,45,6],[49,62,31,6],[74,87,46,6]]
-  const timber=[112,83,55,5]
-  const batches = new Map()
-  let group, cx, cy, c, s
-  function face(color,a,b,d,e) {
-    const n = group.p.length / 3
-    for (const [x,y,z] of e ? [a,b,d,e] : [a,b,d]) {
-      group.p.push(cx+c*x-s*y,cy+s*x+c*y,z)
-      group.t.push(...color)
-    }
-    group.i.push(n,n+1,n+2)
-    if (e) group.i.push(n,n+2,n+3)
-  }
-  function box(color,x,y,z,w,d,h) {
-    const a=x-w/2,b=x+w/2,l=y-d/2,r=y+d/2,top=z+h
-    face(color,[a,l,z],[b,l,z],[b,l,top],[a,l,top])
-    face(color,[b,l,z],[b,r,z],[b,r,top],[b,l,top])
-    face(color,[b,r,z],[a,r,z],[a,r,top],[b,r,top])
-    face(color,[a,r,z],[a,l,z],[a,l,top],[a,r,top])
-    face(color,[a,l,top],[b,l,top],[b,r,top],[a,r,top])
-  }
-  function tank(x,y,z) {
-    for(const i of [-1.6,1.6]) for (const j of [-1.6,1.6])
-      box(girder,x+i,y+j,z,.27,.27,3.8)
-    box(iron,x,y,z+3.5,5.6,5.6,.38)
-    const ring=(i,h,r=2.57)=>[x+r*Math.cos(i*Math.PI/6),y+r*Math.sin(i*Math.PI/6),z+h]
-    for(let i=0;i<12;i++){
-      face(timber,ring(i,3.85),ring(i+1,3.85),ring(i+1,9.3),ring(i,9.3))
-      for(const h of [4.1,6.6,8.85])
-        face(iron,ring(i,h,2.61),ring(i+1,h,2.61),ring(i+1,h+.14,2.61),ring(i,h+.14,2.61))
-      face(girder,ring(i,9.3,2.9),ring(i+1,9.3,2.9),[x,y,z+10.83])
-    }
-  }
-  function aerial(x,y,z,h,close){
-    box(iron,x,y,z,.32,.32,h)
-    if(!close) return
-    for(let j=0;j<4;j++) {
-      const t=z+h*(.48+j*.12)
-      box(j===0 ? girder : iron,x,y,t,3.85-j*.66,.17,.15)
-    }
-    for(const k of [-1,1]) {
-      const p=[x+5*k,y,z]
-      face(iron,p,[x,y,z+h*.66],[x,y,z+h*.62])
-    }
-  }
+import {lot,core,STEP,mod,river,crossing,random} from './grid.js'
+import {Batch,steel,iron,ochre,zinc,stone,pale,slate,tar,glass,black,moss,wood,paint,yellow,red,TAU,tree,vines} from './geometry.js'
+import {car,lamp,landmarks,bridge} from './landmarks.js'
 
-  function build(x,y,w,d,storeys,kind,lod,angle) {
-    // Split the horizon into nine cullable sectors, keeping draw calls low.
-    const sector = y < -79 ? (x < -105 ? 0 : x > 105 ? 2 : 1)
-      : x < 0 ? (y < 48 ? 3 : y < 157 ? 4 : 5)
-      : (y < 48 ? 6 : y < 157 ? 7 : 8)
-    if (!batches.has(sector)) batches.set(sector,{p:[],t:[],i:[]})
-    group=batches.get(sector)
-    cx=x; cy=y; c=Math.cos(angle); s=Math.sin(angle)
-    const floor=range(3.43,4.05), H=storeys*floor
-    const brick=kind>=3 && kind<6, curtain=kind>=6
-    const cladding=walls[kind], top=curtain ? iron : coping
-    box(cladding,0,0,-.8,w,d,H+.8)
-    // Rows of punched openings, ribbon glazing or curtain walls.
-    const bay=brick?range(2.94,3.8):range(3.4,5.13)
-    for (let side=0;side<4;side++) {
-      const A=[-w/2,w/2,w/2,-w/2][side], B=[-d/2,-d/2,d/2,d/2][side]
-      const dx=[1,0,-1,0][side],dy=[0,1,0,-1][side]
-      const width=side%2?d:w
-      const pt=(t,z,q)=>[A+t*dx+q*dy,B+t*dy-q*dx,z]
-      const panel=(col,a,b,z,t,q=.073)=>face(col,pt(a,z,q),pt(b,z,q),pt(b,t,q),pt(a,t,q))
-      const columns=Math.max(2,Math.round((width-1.6)/bay)), step=(width-1.6)/columns
-      const gap=brick ? .29 : curtain ? .036 : .148
-      if (lod===0) {
-        const failed=Math.floor(range(-2,columns)), damage=range(.03,.24)
-        for(let j=0;j<storeys;j++){
-          const bottom=j*floor+(curtain ? .43 : .92), upper=(j+1)*floor-.54
-          for(let k=0;k<columns;k++){
-            const start=.8+(k+gap)*step,end=.8+(k+1-gap)*step
-            const broken=rng()<damage || (k===failed&&rng()<.61)
-            panel(broken ? glass[5] : pick(glass),start,end,bottom,upper)
-            if (brick || k%3===0)
-              panel(brick ? stone : iron,start-.07,end+.07,bottom-.13,bottom,.164)
-            if (!broken && (curtain || (k+j+side)%3===1))
-              panel(iron,start,end,upper-.58,upper-.49,.11)
-            if(broken && rng()<.35)
-              face(glass[2],pt(start,bottom,.096),pt(end,bottom,.096),pt(start,bottom+.9,.096))
-          }
-          if(brick && j%4===0) panel(stone,0,width,bottom-.32,bottom-.07,.122)
-        }
-        if(!brick) for(let j=0;j<=columns;j++){
-          const X=.8+step*j
-          panel(curtain ? iron : coping,X-.1,X+.1,.2,H,.143)
-        }
-        // Irregular runs of vegetation hanging down from sills and parapets.
-        for(let k=0;k<3;k++){
-          const mid=range(.16,.84)*width, z=k===0?H+.52:Math.floor(range(2,storeys))*floor+.84
-          const length=range(2,Math.min(11,z))
-          for(let i=-3;i<=3;i++){
-            const a=mid+i*.54, u=.32+range(0,.15)
-            const f=length*range(.44,1)*(1-.16*Math.abs(i)), v=range(-.62,.62)
-            face(pick(moss),pt(a+v,z-f,.37),pt(a+u,z-.23,.56),pt(a-u,z+.06,.4))
-          }
-        }
-      } else {
-        const stride=lod===1?1:2
-        for(let j=0;j<storeys;j+=stride){
-          const lo=j*floor+.94, hi= Math.min(H-.58,lo+floor*(stride-.41))
-          panel(pick(glass), .74,width-.74,lo,hi,.129)
-        }
-        if(lod===1 && (!curtain || rng()<.4)){
-          const count=brick?columns:Math.ceil(columns/2)
-          for(let j=1;j<count;j++){
-            const X=j*width/count, margin=brick ? .61 : .3
-            panel(cladding,X-margin,X+margin,0,H,.19)
-          }
-        }
-      }
-    }
-    box(top,0,0,H-.07,w+.51,d+.51,.52)
-    const roofType=rng()
-    if(roofType<.27 && !brick) {
-      let z=H+.45
-      const size=range(.68,.89)
-      for(let j=0;j<3;j++){
-        const span=size*(1-.23*j),h=range(3.7,7.8)
-        box(cladding,0,0,z,w*span,d*span,h)
-        z+=h
-      }
-      aerial(0,0,z,range(7,21),lod===0)
-    } else {
-      const h=range(3.1,6.8)
-      box(pick([stone,cladding,slab]),-w*.18,0,H+.39,w*.38,d*.54,h)
-      if(roofType>.68 || (brick && lod===0)){
-        if(lod===0) tank(w*.22,d*.14,H+.42)
-        else box(iron,w*.22,d*.11,H+.43,3.5,4.1,h*.67)
-      } else if(roofType>.36) aerial(-w*.18,0,H+.41+h,range(8,19),lod===0)
-      if(lod===0) {
-        for(let i=0;i<3;i++)
-          box(iron,w*.12+i*1.35,-d*.29,H+.42,.71,.65,range(1.7,3.5))
-      }
-    }
-  }
+const palette=[[168,126,104],[162,154,132],[117,136,135],[119,133,141],[179,175,149]]
+const trim=[iron,pale,steel,zinc,stone]
+const sides=[0,Math.PI/2,Math.PI,-Math.PI/2]
+const signs=[[132,52,29,10],[64,104,101,3],[206,139,62,10],[96,110,82,3]]
+function atFace(b,f,o,j){
+ const a=o.angle+sides[j],depth=(j%2?o.w:o.d)/2
+ const x=o.x+Math.sin(a)*depth,y=o.y-Math.cos(a)*depth
+ b.axes(x,y,a);f.axes(x,y,a)
+ return j%2?o.d:o.w
+}
+function vents(b,r,w,d,h){
+ for(let k=0;k<3;k++){
+   const x=(k-1)*2.65,y=d*.32
+   b.box(zinc,x,y,h,2.1,2.32,1.42)
+   b.cyl(steel,x,y,h+1.42,.79,.18,12)
+   for(let p=0;p<4;p++)b.box(black,x,y+1.18,h+.36+p*.24,1.81,.06,.116)
+ }
+ for(let k=0;k<2;k++)b.box(steel,-w*.22,0,h+.25+k*.38,.23,d*.72,.17)
+ if(r()>.44){
+   b.box(iron,-w*.22,-d*.29,h,2.36,2.34,2.76)
+   b.cyl(steel,-w*.22,-d*.29,h+2.76,.66,1.22)
+ }
+}
+function tank(b,x,y,z){
+ for(const a of [-1,1])for(const d of [-1,1]){
+   b.box(iron,x+a*1.52,y+d*1.52,z,.23,.23,3.8)
+   b.rod(steel,[x+a*1.52,y+d*1.52,z],[x-a*1.52,y+d*1.52,z+3.68],.097)
+ }
+ b.cyl(iron,x,y,z+3.69,2.8,.29,14)
+ b.cyl(wood,x,y,z+3.98,2.5,5.1,14)
+ for(let i=0;i<5;i++)b.cyl(steel,x,y,z+4.22+i*1.14,2.56,.092,14)
+ b.cyl(iron,x,y,z+9,2.84,1.56,14,.13)
+}
+function entrance(b,f,r,w,h){
+ const u=r(-.16,.16)*w
+ b.box(slate,u,-.27,.53,7.64,.6,3.7)
+ b.box(glass,u,-.61,.62,6.64,.11,3.38)
+ for(let i=-2;i<=2;i++)b.box(zinc,u+1.59*i,-.69,.62,.107,.115,3.45)
+ const fabric=signs[Math.floor(r(0,4))]
+ b.box(fabric,u,-1.34,3.72,8.35,2.87,.46)
+ for(const k of [-1,1]){
+   b.box(iron,u+3.8*k,-2.36,.47,.165,.185,3.34)
+   b.box(fabric,u+3.8*k,-2.36,.47,.36,.33,.41)
+ }
+ vines(f,r,u+1.2,-2.78,4.14,4.61,2.46)
+ for(let i=0;i<9;i++){
+   const x=(r()>.5?1:-1)*r(.19,.46)*w
+   b.box(r()>.5?stone:iron,x,r(-2.39,-1.28),.53,r(.18,.63),r(.21,.41),r(.1,.42))
+ }
+ if(h>15&&w>20){
+   const x=u+(u>0?-7:7)
+   b.box(iron,x,-.74,4.57,1.52,1.62,6.39)
+   for(let k=0;k<6;k++)b.box(ochre,x,-1.57,5.1+k*.93,.91,.08,.51)
+ }
+}
+function escape(b,r,w,height,floor){
+ const x=r(-.24,.24)*w
+ for(let k=1;k<Math.min(11,Math.floor(height/floor));k++){
+   const z=k*floor+.67
+   if(r()<.1)continue
+   b.box(iron,x,-1.02,z,5.42,1.94,.18)
+   for(let i=-3;i<=3;i++)b.box(steel,x+i*.876,-1.95,z+.18,.05,.05,1)
+   b.box(steel,x,-1.95,z+1.163,5.45,.09,.078)
+   for(const t of [-1.4,-.54])b.rod(iron,[x-1.75,t,z],[x+1.75,t,z+floor],.112)
+   for(let j=0;j<10;j++)b.box(steel,x-1.75+j*.35,-.96,z+floor*j*.1,.33,.98,.088)
+ }
+}
+function building(b,f,o,level,seed){
+ const {w,d,x,y,h,n,angle,kind,floor,step}=o
+ const r=random(seed,o.n,171)
+ const tint=r(.78,1.16)
+ const cladding=[...palette[kind].map(v=>v*tint),20+kind],rail=trim[kind]
+ const tiers=step? [Math.floor(n*.61),n-Math.floor(n*.61)] : [n]
+ const roof=r()
+ const lightWell=r()>.5
+ let z=.64
+ for(let t=0;t<tiers.length;t++){
+   const width=w*(t?.74:1),depth=d*(t?.74:1),floors=tiers[t],end=z+floors*floor
+   b.axes(x,y,angle);f.axes(x,y,angle)
+   if(level===0){
+     b.box(rail,0,0,end-.2,width+.51,depth+.51,.52)
+     b.flat(slate,0,0,end+.34,width-.36,depth-.36)
+   }else if(level===1){
+     for(const k of [-1,1]){
+       b.box(rail,0,k*depth/2,end+.31,width,.29,.69)
+       b.box(rail,k*width/2,0,end+.31,.29,depth,.69)
+     }
+     if(Math.min(width,depth)>21&&t===tiers.length-1){
+       if(roof<.33)tank(b,width*.22,-depth*.19,end+.33)
+       if(roof>.54){
+         b.box(moss,width*.29,0,end+.34,4.28,depth*.7,.19)
+         for(let j=0;j<4;j++)tree(b,f,r,width*.29,r(-.34,.34)*depth,end+.45,r(3.2,9),true)
+       }
+     }
+   }else if(t===tiers.length-1)vents(b,r,width,depth,end+.36)
+   for(let j=0;j<4;j++){
+     const span=atFace(b,f,{x,y,w:width,d:depth,angle},j)
+     const cols=Math.ceil(span/[2.57,3.05,2.42,1.95,3.34][kind]),unit=span/cols,a=-span/2
+     if(level===0){
+       b.quad(cladding,[a,0,z],[a+span,0,z],[a+span,0,end],[a,0,end],cols,floors)
+     }else if(level===1){
+       const gap=kind===2?3:kind===3?4:kind===1?2:5
+       for(let p=0;p<cols;p+=gap)b.box(rail,a+unit*p,0,z,kind===1?.43:.22,.46,end-z+.57)
+       for(let i=1;i<floors;i+=kind===2?2:5)b.box(rail,0,-.09,z+i*floor-.18,span+.27,.48,.29)
+       for(let k=0;k<Math.ceil(span/9);k++){
+         const X=r(-.39,.39)*span,Z=k<2?end+1:z+floor*Math.floor(r(2,floors))
+         vines(f,r,X,-.35,Z,r(4,11),r(4.5,Math.min(20,Z+3)))
+       }
+       if(kind===4 && j%2===0){
+         for(let p=1;p<floors;p++){
+           const v=z+p*floor+.16
+           b.box(stone,0,-.88,v,span*.7,1.8,.22)
+           b.box(steel,0,-1.75,v+1.12,span*.7,.12,.124)
+           b.box(glass,0,-1.73,v+.25,span*.69,.046,.83)
+           if((p+j)%4===1)vines(f,r,span*.18,-1.74,v+1,4.33,4)
+         }
+       }
+       if(!t&&r()>.45){
+         const u=r(-.32,.32)*span,v=z+floor*Math.floor(r(1,floors))
+         b.box(steel,u,-.55,v-.22,5.41,1.26,.4)
+         tree(b,f,r,u,-1.08,v,r(3,6.1),true)
+       }
+     }else{
+       for(let p=0;p<Math.min(12,floors);p++){
+         if(kind!==3&&p%5!==1)b.box(rail,0,-.07,z+p*floor+.07,span,.36,.124)
+         if(r()<.64){
+           const u=a+(Math.floor(r(0,cols))+.49)*unit,v=z+p*floor+.46
+           b.box(zinc,u,-.41,v,1.15,.84,.68)
+           b.box(steel,u,-.85,v+.08,.98,.07,.45)
+         }
+       }
+       if(!t&&(j===0||j===2))entrance(b,f,r,span,h)
+       if(!t&&j===3&&kind<2)escape(b,r,span,h,floor)
+     }
+   }
+   z=end
+ }
+ b.axes(x,y,angle)
+ if(level===0){
+   const rw=w*(step?.74:1),rd=d*(step?.74:1)
+   const H=roof>.75?6:3.64
+   b.box(stone,-rw*.118,-.06*rd,h+.32,rw*.356,rd*.32,H)
+   b.box(steel,-rw*.118,-.06*rd,h+H+.22,rw*.38,rd*.353,.38)
+   if(n>=8&&roof<.198){
+     // A partially stripped frame above the plant floor.
+     const rows=2+Math.floor(roof*9)
+     for(let k=-2;k<=2;k++)for(let q of [-1,1]){
+       const u=rw*k*.2,v=q*rd*.4
+       b.box(slate,u,v,h+.3,.71,.67,rows*floor+r(-1,2))
+       for(let j=1;j<=rows;j++){
+         const Z=h+j*floor
+         if(k<2&&!(j===rows&&k>=1))b.box(stone,u+.1*rw,v,Z,.2*rw,.56,.57)
+         if(k%2===0&&q===1)b.box(iron,u,0,Z,.43,.8*rd,.54)
+       }
+     }
+     b.box(slate,0,0,h+floor,rw*.84,rd*.84,.51)
+     b.box(steel,-rw*.14,0,h+floor*2,rw*.53,rd*.84,.34)
+   }
+   if(lightWell){
+     if(n>=19){
+       b.box(rail,-rw*.118,-.06*rd,h+H+.6,rw*.237,rd*.26,5)
+       b.cyl(rail,-rw*.118,-.06*rd,h+H+5.6,2.71,7.35,8,.35)
+     }
+     b.cyl(steel,-rw*.118,-.06*rd,h+H+.59,.19,n>=19?24:8,5,.066)
+   }
+ }
+}
+function original(b,f,o,k,level){
+ const r=random(311,k,1)
+ const {x,y,w,d,h,angle}=o
+ b.axes(x,y,angle);f.axes(x,y,angle)
+ // Small, separately rotated quays leave the original flooded avenue intact.
+ if(level===0){
+   b.box(slate,0,0,-.55,w+5.45,d+5.6,1.04)
+   b.box(stone,0,0,.49,w+5.65,d+5.73,.14)
+   return
+ }
+ if(k>=14&&level===1){
+   for(const j of [-1,1]){
+     b.box(steel,0,j*(d*.5-.2),h+.16,w,.45,.77)
+     b.box(steel,j*(w*.5-.2),0,h+.16,.45,d,.77)
+   }
+   b.flat(slate,0,0,h+.36,w-.85,d-.85)
+   for(let j=0;j<4;j++)tree(b,f,r,r(-w*.4,w*.4),-d*.39,h+.39,r(3,8),true)
+ }
+ for(let j=0;j<4;j++){
+   const span=atFace(b,f,o,j)
+   if(level===1){
+     if(j===2||j===(x<0?3:1)||k>=14){
+       for(let u=0;u<Math.max(3,span*h/420);u++){
+         const Z=u<2?h+.4:3.63*Math.floor(r(2,h/3.63))
+         vines(f,r,r(-.39,.39)*span,-.5,Z,r(5.2,11),r(6,16))
+       }
+     }
+     if(k!==0&&r()<.86)tree(b,f,r,r(-.4,.4)*span,-2.24,.52,r(5.6,14),true)
+   }else{
+     if(j===2&&k!==0)entrance(b,f,r,span,h)
+     if(j===3&&k%3===0)escape(b,r,span,h,3.63)
+     if(j%2===0)lamp(b,span*.41,-2.26,.57)
+     for(let q=0;q<7;q++){
+       const u=r(-.49,.49)*span
+       b.box(moss,u,-2.44,.55,r(.7,3),r(.62,.95),r(.05,.35))
+       vines(f,r,u,-2.91,.73,r(1,4),1.2)
+     }
+   }
+ }
+}
+function district(b,f,i,j,level){
+ const tile=lot(i,j),{land,x,y,buildings}=tile,r=random(i,j,47+level)
+ b.axes(x,y);f.axes(x,y)
+ if(land==='water'){
+   if(mod(j+2,19)===0&&crossing(i))bridge(b,f,x-32,y-32,level)
+   return
+ }
+ if(land==='old')return
+ if(!level){
+   b.box(tar,0,0,-.55,64,64,.86)
+   b.box(stone,0,0,.31,51.25,51.25,.25)
+   b.box(land==='grove'?moss:slate,0,0,.56,48.69,48.69,.08)
+   if(land==='town'&&buildings.length>0){
+     b.flat(moss,0,0,.65,47.78,47.78)
+   }
+ }else if(level===1){
+   const garden=land==='grove'||land==='wheel'
+   if(land!=='port'){
+     for(let k=0;k<(garden?19:5);k++){
+       const t=k%4,q=r(-22.8,22.8)
+       const u=(t<2?q:(t===2?22:-22)),v=(t>=2?q:(t===0?22:-22))
+       tree(b,f,r,land==='grove'?r(-23,23):u,land==='grove'?r(-23,23):v,.53,r(garden?8:5,garden?21:15),true)
+     }
+   }
+   for(const a of [0,Math.PI/2]){
+     b.axes(x,y,a)
+     if((a===0&&river(j-1))||(a>0&&river(j)))continue
+     for(let k=-3;k<=3;k++){
+       if(r()>.12)b.flat(yellow,1.36+k*7.2,-31.79,.335,3.8,.155)
+     }
+     b.flat(paint,0,-26.46,.337,50.77,.16)
+     for(let k=0;k<6;k++)b.flat(paint,23.91,-26.3-.94*k,.332,3.46,.46)
+     b.axes(x,y,a+Math.PI)
+     b.flat(paint,0,-26.46,.337,50.77,.16)
+     for(let k=0;k<6;k++)b.flat(paint,-23.91,-26.3-.94*k,.332,3.46,.46)
+   }
+ }else{
+   for(let q=0;q<4;q++){
+     b.axes(x,y,sides[q]);f.axes(x,y,sides[q])
+     const shore=q===1&&river(j-1)||q===3&&river(j+1)
+     const ramp=(q===0&&crossing(i)||q===2&&crossing(i+1))&&(river(j-1)||river(j+1))
+     if(!ramp&&!shore){
+       lamp(b,-25.15,-18,.57,-1)
+       if(r()<.73)car(b,r,-r(27.4,29.3),r(-14,14),.32,r()<.5?1:-1)
+       if(q===0||q===2){
+         // Remains of a signal mast with corroded street-name boards.
+         b.cyl(steel,-24.99,24.3,.56,.141,5.93,6)
+         b.rod(steel,[-24.99,24.3,6.46],[-30.5,24.3,6.46],.121)
+         b.box(black,-29.54,24.3,5.1,.56,.48,1.39)
+         for(let t=0;t<3;t++)b.rod([[43,92,77,3],ochre,red][t],[-29.54,24.51,5.37+.4*t],[-29.54,24.59,5.37+.4*t],.148,.148,7)
+         b.box(signs[1],-25.98,24.34,3.39,2.66,.102,.54)
+         b.box(paint,-25.99,24.28,3.63,2.39,.02,.073)
+       }
+       if(r()<.27){
+         b.box(stone,-29.05,16,.31,5.21,.82,.74)
+         for(let t=-3;t<=3;t++)b.box(t%2?yellow:black,-29.05+.73*t,16,1.05,.73,.68,.26)
+       }
+     }
+     for(let n=0;n<10;n++){
+       const y=r(-23,23),w=r(.52,1.15),s=r(.57,3.92)
+       b.box(moss,-24.86,y,.56,w,s,r(.02,.17))
+       if(n%2===0)tree(b,f,r,-24.89,y,.57,r(1.34,3.2),true)
+     }
+     for(let l=0;l<6;l++){
+       const x=r(-27,-24.6),y=r(-24,24)
+       b.box(r()>.27?stone:iron,x,y,x< -25.62?.31:.57,r(.22,.74),r(.21,1.21),r(.08,.38))
+     }
+   }
+ }
+ buildings.forEach((o,k)=>building(b,f,o,level,(i*219+j*137)*2+k))
+}
+export function generate(sx,sy,width,level,plants){
+ const b=new Batch(),f=new Batch()
+ f.plants=plants
+ for(let i=sx;i<sx+width;i++)for(let j=sy;j<sy+width;j++)district(b,f,i,j,level)
+ core.forEach((o,k)=>{
+   const i=Math.round(o.x/STEP),j=Math.round(o.y/STEP)
+   if(i>=sx&&i<sx+width&&j>=sy&&j<sy+width)original(b,f,o,k,level)
+ })
+ return {b,f}
+}
 
-  // Local blocks leave the existing lane and its original sight lines open.
-  const blocks=[
-    [-84,-5,31,29,16,6],[-39,-8,24,25,10,3],[39,-6,25,28,8,4],[80,-9,29,23,14,1],
-    [-106,-55,23,31,12,5],[-63,-53,31,27,19,0],[-14,-54,32,28,7,3],[30,-55,25,31,16,7],
-    [77,-54,28,28,10,5],[117,-43,26,22,18,8],
-    [-92,39,28,27,9,5],[97,36,31,30,17,1],[-114,83,26,32,18,2],[118,83,26,31,12,3],
-    [-166,131,31,30,23,7],[169,130,34,32,26,0]
-  ]
-  for (const b of blocks) build(...b,0,range(-.2,.2))
-  for(let i=-6;i<=6;i++){
-    for(let j=-4;j<=6;j++){
-      const x=i*52+range(-5,5), y=j*52+range(-5,5)
-      if(j>=-1 && (Math.abs(i)<3 || Math.abs(x)<Math.max(145,(y+23)*1.13+26))) continue
-      if(j===2 && Math.abs(i)===3) continue
-      const lod=j===-2 && Math.abs(i)<=1 ? 0 : Math.abs(i)>4 || j<-3 || j>4 ? 2 : 1
-      if(j===2 && Math.abs(i)===4) {
-        build(i*53, y, 29,30,17, i>0 ? 8 : 2,1,-.078)
-        continue
-      }
-      build(x,y,range(26,38),range(26,38),Math.floor(range(8,34)),Math.floor(rng()*9),lod,range(-.24,.24))
-    }
-  }
-  // Break up the waterline in the gaps between blocks, beyond the flight area.
-  for(let i=-6;i<=6;i++){
-    const h=14+Math.floor(range(0,20)+9*Math.cos(i*1.6))
-    build(i*62+range(-5,5),range(-297,-277),range(31,49),range(33,50),h,i*i%9,2,range(-.24,.24))
-  }
-  for (const dir of [-1,1]) {
-    for(let i=-2;i<=5;i++)
-      build(dir*range(369,392),i*62+range(-7,7),range(32,44),range(28,44),
-        Math.floor(range(11,38)),Math.floor(rng()*9),2,range(-.27,.27))
-    build(dir*308,267,36,39,32,1,1,.09)
-    build(dir*254,212,29,30,19,4,1,-.11)
-  }
-  for(const [id,batch] of batches){
-    const geometry=new THREE.BufferGeometry()
-    geometry.setAttribute('position',new THREE.Float32BufferAttribute(batch.p,3))
-    geometry.setAttribute('tint',new THREE.Uint8BufferAttribute(batch.t,4,true))
-    geometry.setIndex(batch.i)
-    geometry.computeBoundingSphere()
-    const mesh=new THREE.Mesh(geometry,material)
-    mesh.name='Outer district '+id
-    scene.add(mesh)
-  }
+// A small moving set of sectors. Each level adds detail to the same building,
+// so crossing a loading boundary never replaces its silhouette or footprint.
+const bands=[
+ {width:4,range:820,extent:158},
+ {width:2,range:306,extent:142},
+ {width:1,range:108,extent:12}
+]
+export function outskirts(scene,material,leaves){
+ const loaded=new Map()
+ const add=(b,f,name)=>{
+   const list=[b.mesh(material,name),f.mesh(leaves,name+' • foliage')].filter(Boolean)
+   for(const m of list){
+     if(name.startsWith('District 0:')||name.endsWith(' 0'))m.layers.enable(2)
+     scene.add(m)
+   }
+   return list
+ }
+ const fixed=[]
+ for(const [x,y,radius,draw] of landmarks){
+   for(const level of [0,1]){
+     const b=new Batch(),f=new Batch()
+     draw(b,f,level)
+     fixed.push({x,y,radius:radius+(level?365:860),list:add(b,f,'Landmark '+x+' '+level)})
+   }
+ }
+ let lastX=Infinity,lastY=Infinity
+ function update(x,y){
+   if(Math.hypot(x-lastX,y-lastY)<9)return false
+   lastX=x;lastY=y
+   for(const s of fixed)for(const m of s.list)m.visible=Math.hypot(s.x-x,s.y-y)<s.radius
+   const missing=new Set(loaded.keys())
+   for(const [level,{width,range,extent}] of bands.entries()){
+     const size=width*STEP,limit=range+extent
+     const ox=Math.floor((x+32)/size),oy=Math.floor((y+32)/size),steps=Math.ceil(limit/size)
+     for(let a=ox-steps;a<=ox+steps;a++)for(let d=oy-steps;d<=oy+steps;d++){
+       const dx=Math.max(0,Math.abs(a*size+size*.5-32-x)-size*.5)
+       const dy=Math.max(0,Math.abs(d*size+size*.5-32-y)-size*.5)
+       const dist=Math.hypot(dx,dy)
+       const key=level+':'+a+':'+d
+       if(dist>limit+40)continue
+       if(loaded.has(key)){missing.delete(key);continue}
+       if(dist>limit)continue
+       const {b,f}=generate(a*width,d*width,width,level)
+       loaded.set(key,add(b,f,'District '+key))
+     }
+   }
+   for(const key of missing){
+     for(const m of loaded.get(key)){scene.remove(m);m.geometry.dispose()}
+     loaded.delete(key)
+   }
+   return true
+ }
+ return update
 }
